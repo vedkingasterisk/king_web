@@ -1,0 +1,44 @@
+﻿.ka-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+  animation: ka-dismiss 0s 4s forwards;
+}
+.ka-veil {
+  position: absolute;
+  inset: 0;
+  background: white;
+}
+.ka-mark {
+  position: relative;
+  width: min(78vw, clamp(225px, 30vw, 356px));
+  height: auto;
+  aspect-ratio: 1024/423;
+  overflow: visible;
+  will-change: transform;
+  transform-origin: center;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .ka-mark {
+    width: clamp(250px, 34vw, 300px);
+  }
+}
+.ka-static .ka-build,
+.ka-static .ka-shine {
+  display: none;
+}
+.ka-static .ka-final {
+  opacity: 1;
+}
+[data-ka-flight] header nav a[href="/"] img {
+  opacity: 0;
+}
+@keyframes ka-dismiss {
+  to {
+    visibility: hidden;
+  }
+}

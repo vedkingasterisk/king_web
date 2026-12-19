@@ -1,0 +1,106 @@
+.ambient-host {
+  position: relative;
+  isolation: isolate;
+}
+
+.ambient-layer {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--ambient-opacity);
+  mask-image: radial-gradient(ellipse at 77% 46%, #000 7%, #000 33%, transparent 76%);
+}
+
+.ambient-layer[data-zone="hero"] { top: 110px; }
+.ambient-layer[data-zone="body"] {
+  bottom: auto;
+  height: min(43rem, 100%);
+  mask-image:
+    radial-gradient(ellipse at 83% 40%, #000 7%, #000 31%, transparent 76%),
+    linear-gradient(transparent, #000 14%, #000 65%, transparent);
+  mask-composite: intersect;
+}
+
+.ambient-art {
+  position: absolute;
+  inset: -2.5rem -2.5rem -2.5rem auto;
+  width: max(calc(100% + 5rem), 40rem);
+  transform: translate3d(var(--ambient-x, 0px), calc(var(--ambient-y, 0px) + var(--ambient-scroll, 0px)), 0);
+  transition: transform 400ms cubic-bezier(.2,.65,.25,1);
+}
+
+.ambient-art svg { display: block; width: 100%; height: 100%; }
+.ambient-art circle[data-ambient-dot] { transition: translate 460ms cubic-bezier(.2,.65,.25,1); }
+.ambient-layer[data-variant="matrix"] .ambient-art svg { animation: ambient-grid var(--ambient-duration) ease-in-out infinite alternate; }
+
+.ambient-light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 52% at 68% 38%, var(--ambient-fill), transparent 76%),
+    radial-gradient(ellipse 35% 44% at 84% 76%, var(--ambient-accent), transparent 82%);
+  animation: ambient-light-drift var(--ambient-duration) ease-in-out infinite alternate;
+}
+
+.ambient-wave,
+.ambient-contours {
+  transform-box: view-box;
+  transform-origin: 74% 49%;
+  animation: ambient-flow var(--ambient-duration) ease-in-out infinite alternate;
+}
+
+.ambient-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ambient-signal var(--ambient-duration) ease-in-out infinite alternate;
+}
+
+.ambient-packet {
+  stroke: var(--ambient-fill);
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  stroke-dasharray: .45 99.55;
+  animation: ambient-packet var(--ambient-duration) linear infinite;
+}
+.ambient-detail .ambient-packet { stroke: var(--ambient-accent); }
+
+.ambient-layer:not([data-running="true"]) :is(svg, .ambient-light, .ambient-contours, .ambient-wave, .ambient-ring, .ambient-packet) {
+  animation-play-state: paused;
+}
+
+@keyframes ambient-light-drift {
+  from { transform: translate3d(-9%, -7%, 0) scale(.94); opacity: .55; }
+  to { transform: translate3d(8%, 7%, 0) scale(1.1); opacity: 1; }
+}
+@keyframes ambient-flow {
+  from { transform: translate3d(-3%, 5%, 0) scaleY(.86) rotate(-3deg); }
+  to { transform: translate3d(4%, -5%, 0) scaleY(1.16) rotate(4deg); }
+}
+@keyframes ambient-grid {
+  from { opacity: .47; transform: translate3d(-1.5%, 1%, 0); }
+  to { opacity: 1; transform: translate3d(1.5%, -1%, 0); }
+}
+@keyframes ambient-signal {
+  from { transform: scale(.84); opacity: .32; }
+  to { transform: scale(1.18); opacity: 1; }
+}
+@keyframes ambient-packet {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -100; }
+}
+
+@media (max-width: 767px) {
+  .ambient-layer { mask-image: radial-gradient(ellipse at 92% 34%, #000 9%, transparent 73%); }
+  .ambient-layer .ambient-detail { display: none; }
+  .ambient-layer[data-zone="body"] { height: min(30rem, 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-layer *,
+  .ambient-layer svg circle[data-ambient-dot] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

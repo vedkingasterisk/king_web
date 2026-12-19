@@ -1,0 +1,58 @@
+import { lazy, Suspense } from "react";
+import { MotionConfig } from "framer-motion";
+
+import { Navbar } from "./components/Navbar";
+import { KingAsteriskPreloader } from "./components/KingAsteriskPreloader";
+import { KingAsteriskParticleBackground } from "./components/KingAsteriskParticleBackground";
+import { Footer } from "./components/Footer";
+import { FloatingActions } from "./components/FloatingActions";
+import { NeuralGridBackground } from "./components/NeuralGridBackground";
+import { useInternalNavigation } from "./useInternalNavigation";
+
+const CompanyPage = lazy(() => import("./components/CompanyPage"));
+const HomePage = lazy(() => import("./components/HomePage"));
+const ServicesPage = lazy(() => import("./components/ServicesPage"));
+const SolutionsPage = lazy(() => import("./components/SolutionsPage"));
+const PublicPage = lazy(() => import("./components/PublicPage"));
+const BlogPage = lazy(() => import("./components/BlogPage"));
+
+export function App() {
+  const { companyPage, servicePage, solutionPage, publicPage, internal, path } = useInternalNavigation();
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className={internal ? "neural-theme min-h-screen" : "min-h-screen bg-[#041426] text-[#14263B]"}>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-[#FF850B] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+
+        <Navbar key={path} />
+        <KingAsteriskPreloader />
+        {internal ? <NeuralGridBackground /> : <KingAsteriskParticleBackground />}
+
+        <main id="main-content">
+          <Suspense key={path} fallback={
+            <div className={internal ? "min-h-screen" : "min-h-screen bg-pearl"} role="status">
+              <span className="sr-only">Loading {companyPage?.label ?? servicePage?.label ?? solutionPage?.label ?? publicPage?.label ?? "homepage"}</span>
+            </div>
+          }>
+            {companyPage ? <CompanyPage page={companyPage} />
+              : servicePage ? <ServicesPage page={servicePage} />
+              : solutionPage ? <SolutionsPage page={solutionPage} />
+              : publicPage?.slug === "blog" ? <BlogPage page={publicPage.page} />
+              : publicPage ? <PublicPage page={publicPage} />
+              : <HomePage />}
+          </Suspense>
+        </main>
+
+        <Footer />
+        <FloatingActions />
+      </div>
+    </MotionConfig>
+  );
+}
+
+export default App;
