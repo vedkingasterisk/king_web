@@ -113,7 +113,7 @@ export function AnimatedBackground({
   useEffect(() => {
     const element = layer.current;
     const host = element?.parentElement;
-    if (!element || !host || element.closest(".neural-theme")) return;
+    if (!element || !host) return;
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const desktop = window.matchMedia("(min-width: 768px) and (pointer: fine)");
     const dots = Array.from(graphic.current?.querySelectorAll<SVGCircleElement>("[data-ambient-dot]") ?? [], (dot) => ({

@@ -3,8 +3,11 @@ import "./neural-grid.css";
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const tau = Math.PI * 2;
-const orange = "#FF8A24";
-const blue = "#6AD3FF";
+const orange = "#FF8500";
+const highlight = "#FF9D32";
+const blue = "#2476B8";
+const secondary = "#59ACE2";
+const connection = "#438BC4";
 
 type Position = { px: number; py: number };
 interface Point extends Position {
@@ -27,45 +30,71 @@ function createPoint(width: number, height: number): Point {
 
 type Signal = { from: Point; to: Point; progress: number; duration: number };
 
-// Read only visible content. Feather each zone out into the surrounding space.
+// Opaque section backgrounds sit under the canvas. Mask the finished frame so
+// even a long connection or ripple cannot cross a foreground image or control.
 function contentMask(root: HTMLElement, invalidate: () => void) {
-  const visible = new Map<Element, number>();
+  const protectedContent = [
+    "img", "video", "iframe", "canvas", "svg:not(.ambient-art svg)", "nav:not([aria-label=Breadcrumb])",
+    "form", "table", "a", "button", "input", "select", "textarea", "[role=button]",
+    "[role=img]", ".page-dark", ".demo-stage",
+  ].join(",");
+  const selector = protectedContent + ", nav,h1,h2,h3,h4,h5,h6,p,blockquote,summary,figcaption,label,li:not(:has(div,section,p))";
+  const visible = new Map<Element, boolean>();
+  const sizes = new ResizeObserver(invalidate);
+  sizes.observe(root);
   const observer = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting || !root.contains(target)) visible.delete(target);
-      else visible.set(target, target.matches("img,video,iframe") ? 0
-        : target.matches("form,table") ? .1
-        : target.matches("p,blockquote,summary,li:not(.journey li)") ? .2
-        : target.matches("h1,h2,h3,h4,h5,h6") ? .25
-        : target.matches(".editorial-hero") ? .9
-        : target.matches("#capabilities,#workflow,#projects,#articles") ? .55
-        : target.matches("section") ? .85 : .55);
+      if (isIntersecting && root.contains(target)) visible.set(target, target.matches(protectedContent));
+      else visible.delete(target);
     }
     invalidate();
-  }, { rootMargin: "50px" });
-  function scan() {
-    observer.disconnect();
-    visible.clear();
-    root.querySelectorAll("section,article,form,table,img,video,iframe,h1,h2,h3,h4,h5,h6,p,blockquote,summary,li:not(:has(div,section,p))")
-      .forEach(element => observer.observe(element));
+  }, { rootMargin: "120px" });
+
+  function track(node: Node, add: boolean) {
+    if (!(node instanceof Element)) return;
+    function update(element: Element) {
+      if (add) {
+        visible.set(element, element.matches(protectedContent));
+        observer.observe(element);
+        if (element.matches("img,video,iframe")) sizes.observe(element);
+      } else {
+        observer.unobserve(element);
+        sizes.unobserve(element);
+        visible.delete(element);
+      }
+    }
+    if (node.matches(selector)) update(node);
+    node.querySelectorAll(selector).forEach(update);
   }
-  const changes = new MutationObserver(scan);
+  const changes = new MutationObserver(records => {
+    for (const record of records) {
+      record.removedNodes.forEach(node => track(node, false));
+      record.addedNodes.forEach(node => track(node, true));
+    }
+    invalidate();
+  });
   changes.observe(root, { childList: true, subtree: true });
-  scan();
+  track(root, true);
   return {
-    read() {
-      const zones = Array.from(visible, ([element, level]) => ({ rect: element.getBoundingClientRect(), level }));
-      return (x: number, y: number) => {
-        let alpha = 1;
-        for (const { rect, level } of zones) {
-          if (level >= alpha || !rect.width || !rect.height) continue;
-          const edge = Math.max(0, rect.left - x, x - rect.right, rect.top - y, y - rect.bottom);
-          if (edge < 36) alpha = Math.min(alpha, level + (1 - level) * edge / 36);
-        }
-        return alpha;
-      };
+    apply(ctx: CanvasRenderingContext2D, width: number, height: number) {
+      const bounds = root.getBoundingClientRect();
+      if (bounds.bottom < height) ctx.clearRect(0, bounds.bottom, width, height);
+      if (bounds.top > 0) ctx.clearRect(0, 0, width, bounds.top);
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = .8;
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      for (const [element, exclude] of visible) {
+        const { x, y, width: w, height: h } = element.getBoundingClientRect();
+        if (!w || !h || y > height || y + h < 0) continue;
+        if (exclude) ctx.clearRect(x - 2, y - 2, w + 4, h + 4);
+        else ctx.rect(x, y, w, h);
+      }
+      ctx.fill();
+      ctx.restore();
     },
-    stop() { observer.disconnect(); changes.disconnect(); },
+    stop() { observer.disconnect(); sizes.disconnect(); changes.disconnect(); },
   };
 }
 
@@ -78,7 +107,6 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
     if (reduced.matches) resume();
   }
   const mask = contentMask(document.getElementById("main-content")!, redrawStatic);
-  let intensity = mask.read();
   const cursor = { px: 0, py: 0, x: 0, y: 0, active: false, opacity: 0 };
   let width = 1, height = 1, range = 165, limit = 7;
   let frame = 0, last = 0, delay = 0;
@@ -92,9 +120,9 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   }
 
   function line(a: Position, b: Position, color: string, opacity: number) {
-    ctx.globalAlpha = opacity * intensity((a.px + b.px) / 2, (a.py + b.py) / 2);
+    ctx.globalAlpha = opacity;
     ctx.strokeStyle = color;
-    ctx.lineWidth = .8;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(a.px, a.py);
     ctx.lineTo(b.px, b.py);
@@ -149,7 +177,7 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
             const distance = Math.hypot(p.px - q.px, p.py - q.py);
             if (distance >= range) continue;
             const strength = 1 - distance / range;
-            line(p, q, "#4EB2F0", (.08 + .37 * strength) * Math.min(1, strength * 8));
+            line(p, q, connection, (.12 + .18 * strength) * Math.min(1, strength * 8));
             if (distance > 32 && strength > .18) {
               p.neighbors.push(q);
               q.neighbors.push(p);
@@ -173,27 +201,22 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   function draw(now: number) {
     const dt = last ? Math.min(.08, (now - last) / 1000) : 0;
     last = now;
-    intensity = mask.read();
     ctx.clearRect(0, 0, width, height);
     const ease = 1 - Math.exp(-10 * dt);
     cursor.px += (cursor.x - cursor.px) * ease;
     cursor.py += (cursor.y - cursor.py) * ease;
     cursor.opacity += (Number(cursor.active) - cursor.opacity) * ease;
-    if (cursor.opacity > .01) {
-      ctx.globalAlpha = cursor.opacity;
-      glow(cursor.px, cursor.py, 230, "#4EB2F01C");
-    }
     for (const p of points) move(p, dt);
     connect();
     for (const p of points) {
-      if (p.proximity > .01) line(cursor, p, orange, p.proximity * .55);
-      const alpha = intensity(p.px, p.py);
-      ctx.globalAlpha = alpha * Math.min(1, .45 + p.depth * .5 + p.proximity + p.pulse);
-      glow(p.px, p.py, 8 + 8 * p.depth, p.pulse ? "#FF8A2466" : "#4EB2F050");
-      dot(p.px, p.py, .8 + 2 * p.depth, blue);
+      if (p.proximity > .01) line(cursor, p, orange, p.proximity * .3);
+      ctx.globalAlpha = Math.min(.7, .4 + p.depth * .3 + p.proximity * .15);
+      const color = p.depth < .35 ? secondary : blue;
+      glow(p.px, p.py, 7 + 5 * p.depth, color + "21");
+      dot(p.px, p.py, 1.5 + 2 * p.depth, color);
       if (p.pulse) {
-        ctx.globalAlpha = p.pulse * alpha;
-        dot(p.px, p.py, 3.6, "#FFB14F");
+        ctx.globalAlpha = p.pulse * .9;
+        dot(p.px, p.py, 3.5, highlight);
         ctx.beginPath();
         ctx.arc(p.px, p.py, 4 + 19 * (1 - p.pulse), 0, tau);
         ctx.strokeStyle = orange;
@@ -207,7 +230,7 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
       if (connected.length) {
         const count = signals.length ? 1 : Math.ceil(limit / 2);
         for (let i = 0; i < count; i++)
-          transmit(connected[Math.floor(Math.random() * connected.length)], i / count);
+          transmit(connected[Math.floor(Math.random() * connected.length)], count === 1 ? 0 : (i + .5) / count);
       }
       delay = 2.2 / limit;
     }
@@ -225,11 +248,11 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
       const x = from.px + (to.px - from.px) * t;
       const y = from.py + (to.py - from.py) * t;
       line(from, to, orange, .18 * Math.sin(Math.PI * t));
-      ctx.globalAlpha = intensity(x, y) * Math.min(1, t * 10);
-      glow(x, y, 15, "#FF8A24AA");
+      ctx.globalAlpha = (.7 + .2 * Math.sin(Math.PI * t)) * Math.min(1, t * 10);
+      glow(x, y, 11, orange + "66");
       dot(x, y, 2.6, orange);
-      dot(x, y, 1.6, "#FFB14F");
     }
+    mask.apply(ctx, width, height);
     if (!reduced.matches && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
@@ -284,6 +307,9 @@ function start(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   const options = { signal: events.signal, passive: true };
   window.addEventListener("resize", resize, options);
   window.addEventListener("scroll", redrawStatic, options);
+  document.addEventListener("animationend", redrawStatic, options);
+  document.addEventListener("transitionend", redrawStatic, options);
+  document.addEventListener("toggle", redrawStatic, { ...options, capture: true });
   window.addEventListener("pointermove", pointer, options);
   window.addEventListener("blur", leave, options);
   document.documentElement.addEventListener("pointerleave", leave, options);

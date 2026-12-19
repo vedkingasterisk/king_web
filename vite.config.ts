@@ -94,7 +94,6 @@ function pageHtml(html: string, page: { label: string; description: string; page
     <script type="application/ld+json">${JSON.stringify(crumbs)}</script></head>`);
   }
   return html
-    .replace("</head>", '<style>html #root:empty, html #boot-fallback { background:#061321; color:#bfd0e3 }</style></head>')
     .replace(/<title>[^<]*<\/title>/, `<title>${title} | KingAsterisk Technologies</title>`)
     .replace(/(<meta\s+name="description"\s+content=")[^"]*"/, `$1${page.description}"`)
     .replace(/^\s*<link rel="preload" as="image"[^>]*>\s*$/gm, "");

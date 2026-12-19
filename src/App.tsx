@@ -21,7 +21,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={internal ? "neural-theme min-h-screen" : "min-h-screen bg-[#041426] text-[#14263B]"}>
+      <div className="min-h-screen bg-[#041426] text-[#14263B]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-[#FF850B] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
@@ -35,7 +35,7 @@ export function App() {
 
         <main id="main-content">
           <Suspense key={path} fallback={
-            <div className={internal ? "min-h-screen" : "min-h-screen bg-pearl"} role="status">
+            <div className="min-h-screen bg-pearl" role="status">
               <span className="sr-only">Loading {companyPage?.label ?? servicePage?.label ?? solutionPage?.label ?? publicPage?.label ?? "homepage"}</span>
             </div>
           }>

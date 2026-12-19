@@ -1,101 +1,13 @@
-.neural-theme {
-  isolation: isolate;
-  background: #061321;
-  color: #bfd0e3;
-}
-.neural-theme .neural-grid {
+.neural-grid {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 1;
+  background: transparent;
   pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 82% 24%, #12447180, transparent 55%),
-    radial-gradient(ellipse at 12% 82%, #0b304e99, transparent 60%),
-    linear-gradient(145deg, #061321, #081827);
 }
 
-.neural-theme #main-content {
-  color-scheme: dark;
-  --line: rgb(147 195 229 / 24%);
-  --panel: rgb(11 32 51 / 80%);
-  --link: #83d6ff;
-}
-.neural-theme #main-content ::selection { background: #ffb14f; color: #061321; }
-.neural-theme #main-content .subpage-theme {
-  --page-ink: #f5f8ff;
-  --page-surface-bg: var(--panel);
-  background: transparent;
-  color: #bfd0e3;
-}
-.neural-theme #main-content .ambient-layer { display: none; }
-.neural-theme #main-content .editorial-hero {
-  color: #f5f8ff;
-  background: linear-gradient(#061321 0 90px, #06132119 160px, #06132119 85%, transparent);
-}
-.neural-theme #main-content :is(.page-surface, .page-band, .page-accent, .page-dark,
-  .demo-stage, .demo-control, .demo-timeline > *, .ivr-branch, details,
-  .bg-ice, .bg-pearl, .bg-white, [class*="bg-white/6"], [class*="bg-white/7"],
-  [class*="bg-white/8"], [class~="bg-ice/60"]):not(img, video, iframe, .editorial-art, button.bg-white:has(img)) {
-  background: var(--panel);
-  color: #bfd0e3;
-  box-shadow: none;
-}
-.neural-theme #main-content :is(section, article, details, summary, nav, li, ul, .page-surface,
-  .demo-stage, .demo-control, .demo-timeline > *, .ivr-branch, [class*="border-"]) {
-  border-color: var(--line);
-}
-.neural-theme #main-content :is(.text-midnight, .text-slate-dark, h1, h2, h3, h4, h5, h6, summary, strong) {
-  color: #f5f8ff;
-}
-.neural-theme #main-content :is(p, .text-slate-500, .text-slate-600, .text-slate-700,
-  .text-ice, [class*="text-ice/"], .editorial-hero nav, .public-field, .demo-stage) {
-  color: #bfd0e3;
-}
-.neural-theme #main-content :is(a, .text-royal, .text-sky-brand, .demo-label,
-  .demo-timeline li span, .ivr-branch span, .demo-control) {
-  color: var(--link);
-}
-.neural-theme #main-content :is(a:hover, summary:hover) { color: #ffb14f; }
-.neural-theme #main-content :is(button:hover, .editorial-section-nav a:hover, a.border:hover) {
-  background-color: #123958;
-  color: #ffb14f;
-}
-.neural-theme #main-content :is(button[aria-pressed="true"], a[aria-current="page"],
-  .demo-timeline li[aria-current="step"], .ivr-branch[data-active="true"]) {
-  color: #f5f8ff;
-  background: #123958;
-  border-color: #4eb2f0;
-  box-shadow: inset 3px 0 #ff8a24;
-}
-.neural-theme #main-content :is(a, button):is(.bg-orange-brand, .bg-royal, .bg-white.inline-flex, .bg-amber-brand) {
-  background: #ff850b;
-  color: #061321;
-}
-.neural-theme #main-content :is(a, button):is(.bg-orange-brand, .bg-royal, .bg-white.inline-flex, .bg-amber-brand):hover {
-  background: #ffb14f;
-  color: #061321;
-}
-.neural-theme #main-content :is(form:not([method="dialog"]), table, [aria-label="Select product"] ~ .grid > .page-surface, .bg-white[class*="sticky"]) {
-  background: rgb(8 24 39 / 92%);
-}
-.neural-theme #main-content :is(input, select, textarea, option) {
-  background: #081827;
-  border-color: #6385a3;
-  color: #f5f8ff;
-  outline-color: #6ad3ff;
-}
-.neural-theme #main-content :is(input, textarea)::placeholder { color: #a4bad1; }
-.neural-theme #main-content :is(.journey, .deployment)::before {
-  background: #4eb2f0;
-  box-shadow: 0 0 8px #4eb2f060;
-}
-.neural-theme #main-content .journey li::before { background: #0b2033; }
-.neural-theme #main-content .journey li:has([open])::before {
-  background: #ff8a24;
-  border-color: #ffb14f;
-}
 @media print {
-  .neural-theme .neural-grid { display: none; }
+  .neural-grid { display: none; }
 }
