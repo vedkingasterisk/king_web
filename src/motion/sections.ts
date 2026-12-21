@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 export function sections(root: HTMLElement, slug: string, mobile: boolean, signal: AbortSignal) {
-  if (root.hasAttribute("data-solution")) return;
+  if (root.hasAttribute("data-solution") || root.hasAttribute("data-public")) return;
   if (root.hasAttribute("data-service")) {
     // Only static chapter titles enter. Product interactions own their motion.
     root.querySelectorAll("[data-service-heading]").forEach(heading => {
@@ -52,10 +52,6 @@ export function sections(root: HTMLElement, slug: string, mobile: boolean, signa
     reveal("figcaption img", { clipPath: "circle(0% at 50% 50%)" });
   }
   if (slug === "career") reveal("details summary", { x: -16, opacity: 0 });
-  if (slug === "contact") {
-    reveal("#inquiry + * img, .public-map", mask);
-    reveal(".public-card svg", { scale: .65, opacity: 0 });
-  }
   if (slug === "services") reveal("#service-list img", { ...mask, duration: 1 });
   if (slug === "our-culture" && !mobile) {
     select('button[aria-haspopup="dialog"] img').forEach(img => {

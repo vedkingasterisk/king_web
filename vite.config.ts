@@ -81,6 +81,9 @@ export default defineConfig({
 
 function pageHtml(html: string, page: { label: string; description: string; page?: number }) {
   const title = page.page && page.page > 1 ? `${page.label} Page ${page.page}` : page.label;
+  if (page.page || PUBLIC_PAGES.some(item => item === page)) {
+    html = html.replace("</head>", '<link rel="icon" href="/images/kingasterisk/king-logo-with-out-bg.webp"></head>');
+  }
   const service = page === SERVICES_INDEX ? SERVICES_INDEX : SERVICE_PAGES.find(item => item === page);
   const solution = page === SOLUTIONS_INDEX ? SOLUTIONS_INDEX : SOLUTION_PAGES.find(item => item === page);
   if (solution) {

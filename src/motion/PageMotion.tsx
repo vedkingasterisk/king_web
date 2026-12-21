@@ -24,7 +24,7 @@ function interactions(root: HTMLElement, signal: AbortSignal, desktop: boolean) 
     current?.style.removeProperty("--pull-y");
     current = null;
   };
-  if (desktop) {
+  if (desktop && !root.hasAttribute("data-public")) {
     root.addEventListener("pointermove", e => {
       const target = e.target instanceof Element && e.pointerType === "mouse"
         ? e.target.closest<HTMLElement>(".editorial-hero a.inline-flex, form button[type=submit]") : null;
@@ -46,7 +46,7 @@ function interactions(root: HTMLElement, signal: AbortSignal, desktop: boolean) 
   let flight: Animation | undefined;
   root.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
-    const thumb = event.target.closest('button[aria-haspopup=dialog], #projects article button')?.querySelector("img");
+    const thumb = event.target.closest('button[aria-haspopup=dialog]')?.querySelector("img");
     if (!thumb) return;
     const from = thumb.getBoundingClientRect();
     cancelAnimationFrame(pending);

@@ -6,7 +6,6 @@ import { KingAsteriskPreloader } from "./components/KingAsteriskPreloader";
 import { KingAsteriskParticleBackground } from "./components/KingAsteriskParticleBackground";
 import { Footer } from "./components/Footer";
 import { FloatingActions } from "./components/FloatingActions";
-import { DigitalCallRoutingBackground } from "./components/DigitalCallRoutingBackground";
 import { useInternalNavigation } from "./useInternalNavigation";
 
 const CompanyPage = lazy(() => import("./components/CompanyPage"));
@@ -34,7 +33,7 @@ export function App() {
 
         <Navbar path={path} />
         <KingAsteriskPreloader />
-        {companyPage || servicePage || solutionPage ? null : internal ? <DigitalCallRoutingBackground /> : <KingAsteriskParticleBackground />}
+        {!internal && <KingAsteriskParticleBackground />}
 
         <main id="main-content">
           <Suspense key={path} fallback={
