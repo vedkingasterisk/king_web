@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ArrowUpRight, CirclePlay } from "lucide-react";
 
-export function ProductVideoPlayer({ label, image, video }: {
+export function ProductVideoPlayer({ label, image, video, showLink = true }: {
+  showLink?: boolean;
   label: string;
   image: string;
   video: { id: string; start?: number };
@@ -26,7 +27,7 @@ export function ProductVideoPlayer({ label, image, video }: {
           </button>
         )}
       </div>
-      <a href={`https://www.youtube.com/watch?v=${video.id}${video.start ? `&t=${video.start}s` : ""}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-royal/20 px-4 py-2.5 text-sm font-semibold text-royal transition-colors hover:bg-ice">Watch on YouTube <ArrowUpRight className="size-4" aria-hidden="true" /></a>
+      {showLink && <a href={`https://www.youtube.com/watch?v=${video.id}${video.start ? `&t=${video.start}s` : ""}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-royal/20 px-4 py-2.5 text-sm font-semibold text-royal transition-colors hover:bg-ice">Watch on YouTube <ArrowUpRight className="size-4" aria-hidden="true" /></a>}
     </>
   );
 }

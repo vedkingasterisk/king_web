@@ -33,14 +33,6 @@
   .editorial-page :is(.demo-timeline dd, .ivr-branch[data-active=true], .demo-timeline [aria-current=step]) {
     animation: body-entry .35s ease-out;
   }
-  .editorial-page :is(.public-card img, .editorial-faq-item, #screens figure img, .departments h3,
-    [aria-label="Select product"] ~ .grid li, .company figure figcaption, [aria-label="Workflow steps"] + div [role=status]) {
-    animation: body-entry .48s cubic-bezier(.22,1,.36,1) backwards;
-  }
-  .editorial-page :is(.public-card img, #screens figure img) { animation: media-entry .78s cubic-bezier(.22,1,.36,1); }
-  .editorial-page :is(.public-card,.editorial-faq-item, [aria-label="Select product"] ~ .grid li):nth-child(3n+2) { animation-delay: .09s; }
-  .editorial-page :is(.public-card,.editorial-faq-item, [aria-label="Select product"] ~ .grid li):nth-child(3n) { animation-delay: .18s; }
-  .editorial-page .public-card { animation: body-entry .5s cubic-bezier(.22,1,.36,1) backwards; }
   .ka-dropdown a { animation: menu-entry .34s cubic-bezier(.22,1,.36,1) backwards; }
   .ka-dropdown a:nth-child(2) { animation-delay: .04s; }
   .ka-dropdown a:nth-child(3) { animation-delay: .08s; }
@@ -55,7 +47,6 @@
   .ka-changing::view-transition-group(ka-page) { animation-duration: .4s; }
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .editorial-page .public-card:hover { translate: 0 -4px; }
   #about-overview li:hover svg { scale: 1.09; rotate: -5deg; }
   .editorial-page .public-card:hover .lucide-phone { rotate: -10deg; }
 }
@@ -66,3 +57,13 @@
 @keyframes branch-entry { from { transform: scaleX(0); } }
 @keyframes page-out { to { opacity: 0; transform: translateY(-8px); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(9px); } }
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .editorial-page :is(.public-card,.plans > div,.departments li) {
+    transition: translate .32s cubic-bezier(.22,1,.36,1), box-shadow .32s;
+  }
+  .editorial-page :is(.public-card,.plans > div,.departments li):hover { translate: 0 -4px; }
+  .public-card a:not([aria-hidden]) { text-underline-offset: .25em; }
+  .company .plans a:hover { translate: 0 -2px; }
+  .company .plans a { transition: translate .26s, background-color .26s; }
+}

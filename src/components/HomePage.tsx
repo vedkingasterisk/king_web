@@ -21,6 +21,28 @@ export default function HomePage() {
 
   useEffect(() => {
     const root = rootRef.current;
+    if (!root) return;
+    const preference = matchMedia("(prefers-reduced-motion: no-preference)");
+    let stop: (() => void) | undefined;
+    let disposed = false;
+    function sync() {
+      stop?.();
+      stop = undefined;
+      if (preference.matches) void import("../motion/reveals").then(({ viewportReveals }) => {
+        if (!disposed && preference.matches && !stop) stop = viewportReveals(root!, true);
+      }).catch(() => { /* Native content remains visible. */ });
+    }
+    sync();
+    preference.addEventListener("change", sync);
+    return () => {
+      disposed = true;
+      preference.removeEventListener("change", sync);
+      stop?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
     const hash = window.location.hash.slice(1);
     if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: "instant" });
     const desktop = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");

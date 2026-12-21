@@ -33,7 +33,7 @@ export const teamGroups = [
     "title": "Project Manager",
     "members": [
       {
-        "name": "MS. KRUPAL KHUNT",
+        "name": "MRS. KRUPAL PATEL",
         "role": "Project Manager",
         "image": "/images/kingasterisk/krupal-khunt.webp"
       }

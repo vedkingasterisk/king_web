@@ -22,14 +22,14 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
   const scene = scenes[slug];
   let cleanup: (() => void) | undefined;
 
-  from("nav", { x: -8, duration: .3 }, 0, copy);
+  from("nav", { x: -8, duration: .38 }, .08, copy);
   // Use the browser's actual line breaks and restore the original text nodes.
   const split = SplitText.create(heading, { type: "lines", mask: "lines", aria: "none" });
-  tl.from(split.lines, { yPercent: 105, duration: fast ? .38 : .6, ease: "power4.out",
-    stagger: { amount: slug === "faq" ? .22 : .15 }, onComplete: () => split.revert() }, .1);
-  from(":scope > p", { y: 9, stagger: .08 }, .32, copy);
+  tl.from(split.lines, { yPercent: 105, opacity: .15, duration: fast ? .72 : .8, ease: "power4.out",
+    stagger: .08, onComplete: () => split.revert() }, .14);
+  from(":scope > p", { y: 14, stagger: .08 }, .28, copy);
   from(":scope > ul li", { x: -12, stagger: .07 }, .52, copy);
-  if (!fast) from(":scope > a, :scope > div > a", { y: 10, stagger: .07, duration: .5 }, about ? 1 : .71, copy);
+  from(":scope > a, :scope > div > a", { y: 10, stagger: .07, duration: .5 }, .45, copy);
 
   if (about) {
     from("dl > div", { y: 8, stagger: .08 }, .46);
@@ -43,6 +43,9 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
   }
   const image = hero.querySelector<HTMLImageElement>("img");
   if (image && scene) cleanup = artwork(tl, image, scene, about, mobile, events);
+  else if (image && slug !== "our-team") {
+    from("img", { clipPath: "inset(12% 0% 88% 0%)", scale: 1.075, duration: 1 }, .36);
+  }
   switch (slug) {
     case "our-team":
       from("img", { clipPath: (i: number) => i ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)",
@@ -102,7 +105,9 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
       break;
     }
   }
+  if (tl.duration() > 1.42) tl.timeScale(tl.duration() / 1.42);
   const play = () => tl.play();
+  hero.addEventListener("focusin", () => tl.progress(1), { once: true, signal: events });
   if (document.documentElement.hasAttribute("data-ka-intro")) {
     window.addEventListener("ka-reveal", play, { once: true, signal: events });
   } else play();

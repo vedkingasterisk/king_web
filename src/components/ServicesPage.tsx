@@ -20,20 +20,7 @@ const darkLink = "inline-flex min-h-11 items-center justify-center gap-2 rounded
 const categories = ["All services", "Dialing", "Contact center", "Telephony"] as const;
 
 function ServiceHeading({ children, id }: { children: string; id?: string }) {
-  const reducedMotion = useReducedMotion();
-  return (
-    <motion.h2
-      id={id}
-      data-service-heading
-      className={title}
-      initial={reducedMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
-      whileInView={{ clipPath: "inset(0 0% 0 0)" }}
-      viewport={{ once: true }}
-      transition={{ duration: reducedMotion ? 0 : 0.55, ease: "easeOut" }}
-    >
-      {children}
-    </motion.h2>
-  );
+  return <h2 id={id} data-service-heading className={title}>{children}</h2>;
 }
 
 function Breadcrumb({ label }: { label?: string }) {

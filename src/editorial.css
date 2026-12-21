@@ -210,7 +210,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .editorial-art { animation: editorial-image-reveal .8s cubic-bezier(.2,.65,.25,1) both; }
+  .editorial-art:not(.editorial-hero *) { animation: editorial-image-reveal .8s cubic-bezier(.2,.65,.25,1) both; }
   .demo-live-path { animation: demo-draw 380ms ease-out both; }
   .ivr-branch[data-active="true"]::before { animation: ivr-route-in 220ms ease-out both; }
   .dialer-wave[data-speaking="true"] span { animation: dialer-signal .73s ease-in-out infinite alternate; }

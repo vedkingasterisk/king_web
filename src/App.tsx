@@ -34,7 +34,7 @@ export function App() {
 
         <Navbar path={path} />
         <KingAsteriskPreloader />
-        {internal ? <DigitalCallRoutingBackground /> : <KingAsteriskParticleBackground />}
+        {companyPage ? null : internal ? <DigitalCallRoutingBackground /> : <KingAsteriskParticleBackground />}
 
         <main id="main-content">
           <Suspense key={path} fallback={

@@ -47,3 +47,13 @@ Single-run Chrome PerformanceObserver samples on localhost. The desktop run star
 
 The longest recorded interaction was 232 ms in the Culture sweep, over the 200 ms target. A separate mobile gallery run recorded 112 ms. FAQ direct-link reload layout shift fell from 0.424 to 0.004 after adjusting the initial scroll. A fresh deep-link visit measured 0.009. See ../.runtime/audit/final.log, perf.log and faq-check.json for individual samples. The FAQ retest supersedes the initial direct-link measurement in final.log.
 
+
+## Phase 1 · 21 December 2026
+
+[Before and after screenshots](../audit/index.html) include both review routes and a homepage control. Chrome captured the baseline before editing. Updated captures scroll through the page and wait for image decoding, so offscreen media and fixed overlays can differ. The local browser sweep blocked third-party requests, including remote fonts and streaming.
+
+Compared the saved inventory with fresh HTML from the seven public Company pages. Normalized text and URL checks found the existing content groups, excluding decorative inline SVG markers and WordPress pricing tab fragments. The [team page](https://kingasterisk.com/our-team/) now lists MRS. KRUPAL PATEL as Project Manager. Updated the manifest and roster together and kept the original portrait. No missing content section was identified. Culture still lists 17 events including both 2023 birthdays. The downloaded PDF matched the local file byte for byte. The cover image comes directly from page one.
+
+The Company route skips the fixed routing canvas and uses an isolated light layer. Existing hero timelines, smooth scrolling, the review globe and gallery dialog remain in use. The team, year and FAQ controls use moving indicators. Pricing measures the selected panel and animates its height. Career Apply moves focus to the selected role.
+
+Chrome checked the nine routes at 320, 375, 390, 430, 768, 1024, 1280, 1440 and 1920 pixels with reduced motion. No document overflow or failed local images were detected. Normal-motion checks covered internal navigation, history, department selection, review controls, pricing switches, job selection and validation, video iframe creation, gallery keyboard controls, FAQ search, disclosure and hash reload, brochure preview and download. Shared routing canvases remained mounted on Services, Solutions, Portfolio, Blog and Contact. No application or purchase was submitted. Physical touch devices, streaming, external checkout destinations and field frame rates remain unverified.

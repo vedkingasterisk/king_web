@@ -1,9 +1,11 @@
+import { viewportReveals } from "./reveals";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function sections(root: HTMLElement, slug: string, mobile: boolean, signal: AbortSignal) {
+  signal.addEventListener("abort", viewportReveals(root), { once: true });
   const select = (selector: string) => root.querySelectorAll<HTMLElement>(selector);
   const timeline = (trigger: Element) => gsap.timeline({
     defaults: { ease: "power3.out", duration: .65 },
@@ -15,7 +17,7 @@ export function sections(root: HTMLElement, slug: string, mobile: boolean, signa
     });
   };
   const mask = { clipPath: "inset(0% 0% 100% 0%)", duration: .84 };
-  const pop = { opacity: 0, scale: .92, y: mobile ? 14 : 38, ease: "power4.out", duration: 1.1 };
+  const pop = { opacity: .1, scale: .955, y: mobile ? 14 : 38, ease: "power4.out", duration: 1.1 };
 
   if (slug === "about-us") {
     const intro = root.querySelector("#about-overview")!;
@@ -33,7 +35,7 @@ export function sections(root: HTMLElement, slug: string, mobile: boolean, signa
     reveal(".journey li", { opacity: 0, x: -12 });
     reveal(".company section[data-enter-view] img", { ...mask, duration: 1.05 });
   }
-  if (slug === "our-team") reveal(".departments li > div:last-child", { opacity: 0, y: 9 });
+
   if (slug === "clients-reviews") {
     reveal("figure .lucide-quote", { scale: .75, rotation: -8, opacity: 0 });
     reveal("figcaption img", { clipPath: "circle(0% at 50% 50%)" });
@@ -53,14 +55,18 @@ export function sections(root: HTMLElement, slug: string, mobile: boolean, signa
   }
   select("form:not([method=dialog])").forEach(form => {
     const fields = form.querySelectorAll("label");
-    if (fields.length) timeline(form).from(fields, { opacity: 0, y: 8, stagger: .065, clearProps: "opacity,transform" });
+    if (!fields.length || form.matches(":focus-within, :target")) return;
+    const intro = timeline(form).from(fields, {
+      opacity: .6, y: 8, stagger: .045, clearProps: "opacity,transform",
+    });
+    form.addEventListener("focusin", () => intro.progress(1), { signal, once: true });
   });
   select("#screens figure, [aria-label='Choose a screenshot'] + div").forEach(el => {
     if (mobile) timeline(el).from(el, { ...mask, clearProps: "clipPath" });
     else gsap.from(el, { scale: .94, ease: "none",
       scrollTrigger: { trigger: el, start: "top 85%", end: "top 30%", scrub: .85 } });
   });
-  reveal("[data-video-frame]", { ...mask, duration: 1.1 });
+
   reveal("#workflow .demo-stage, #try:not(.editorial-hero *) .demo-stage", pop);
   const workflow = root.querySelector("#workflow");
   if (workflow) {

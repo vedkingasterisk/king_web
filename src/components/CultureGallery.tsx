@@ -1,4 +1,5 @@
 ﻿import { originals, anniversary } from "../data/companyDetails";
+import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -53,29 +54,32 @@ export function CultureGallery() {
             Explore the moments our team has shared over the years.
           </p>
         </div>
-        <a
-          href="https://www.youtube.com/watch?v=oJ1xEopO-Tg"
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-royal/20 px-4 py-2.5 text-sm font-semibold text-royal transition-colors hover:bg-ice"
-        >
-          Watch our anniversary video{" "}
-          <ArrowUpRight className="size-4" aria-hidden="true" />
-        </a>
       </div>
 
       <section
-        className="mt-12 border-t border-slate-200 pt-8"
+        className="culture-film mt-12 border-t border-slate-200 pt-8"
         aria-labelledby="culture-film-title"
       >
-        <h3
-          id="culture-film-title"
-          className="font-display text-2xl font-bold text-midnight sm:text-3xl"
-        >
-          {anniversary[0]}
-        </h3>
-        <p className="my-6 max-w-4xl">{anniversary[1]}</p>
+        <div>
+          <h3
+            id="culture-film-title"
+            className="font-display text-2xl font-bold text-midnight sm:text-3xl"
+          >
+            {anniversary[0]}
+          </h3>
+          <p className="my-6 max-w-4xl">{anniversary[1]}</p>
+          <a
+            href="https://www.youtube.com/watch?v=oJ1xEopO-Tg"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-royal/20 px-4 py-2.5 text-sm font-semibold text-royal transition-colors hover:bg-ice"
+          >
+            Watch our anniversary video{" "}
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </a>
+        </div>
         <ProductVideoPlayer
+          showLink={false}
           label="KingAsterisk anniversary"
           image={albums[0].photos[0]}
           video={{ id: "oJ1xEopO-Tg" }}
@@ -94,6 +98,7 @@ export function CultureGallery() {
             onClick={() => setYear(option)}
             className="rounded-full border border-royal/15 bg-pearl px-4 py-2 text-sm font-semibold text-[var(--page-ink)] hover:bg-ice aria-pressed:border-transparent aria-pressed:bg-[var(--page-ink)] aria-pressed:text-white"
           >
+            {year === option && <motion.span data-indicator="" layoutId="year-line" transition={{duration:.32}} />}
             {option || "All years"}
           </button>
         ))}
@@ -103,7 +108,7 @@ export function CultureGallery() {
         </span>
       </div>
 
-      <ul className="mt-6 grid auto-rows-[minmax(15rem,auto)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="albums mt-6 grid auto-rows-[minmax(15rem,auto)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleAlbums.map((item, index) => (
           <EnterView
             as="li"

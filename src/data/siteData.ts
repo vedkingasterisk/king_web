@@ -33,7 +33,7 @@ export interface NavLinkItem {
 
 export const COMPANY_NAV: NavLinkItem[] = COMPANY_PAGES.map(({ slug, label, description }) => ({
   label,
-  href: slug === "brochure" ? "/documents/kingasterisk-brochure.pdf" : slug === "clients-reviews" ? "/client-reviews/" : `/${slug}/`,
+  href: slug === "clients-reviews" ? "/client-reviews/" : `/${slug}/`,
   description,
 }));
 

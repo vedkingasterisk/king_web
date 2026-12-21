@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Headphones, Layers3, Network, Workflow } from "lucide-react";
 import { solutionContent, type SolutionItem } from "../data/solutionContent";
 import { solutionMedia, type SolutionMedia } from "../data/solutionMedia";
@@ -25,19 +25,9 @@ function Breadcrumb({ name }: { name?: string }) {
 }
 
 function Chapter({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  const reduced = useReducedMotion();
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
-      <motion.h2
-        id={`${id}-title`}
-        className={heading}
-        initial={reduced ? false : { opacity: 0.45, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: reduced ? 0 : 0.44, ease: "easeOut" }}
-      >
-        {title}
-      </motion.h2>
+      <h2 id={`${id}-title`} className={heading}>{title}</h2>
       <div className="mt-5 sm:mt-7">{children}</div>
     </section>
   );

@@ -6,7 +6,7 @@ const entrances: Record<Reveal, gsap.TweenVars> = {
   editorial: { clipPath: "inset(15% 8% 15% 8%)", scale: 1.06, ease: "expo.out", duration: 1.2 },
   perspective: { scale: .92, rotationX: 7, rotationY: -3, transformPerspective: 1400, y: 24, duration: 1.15 },
   photo: { clipPath: "inset(100% 0% 0% 0%)", y: 16, duration: 1.05 },
-  page: { clipPath: "inset(0% 100% 0% 0%)", duration: .58 },
+  page: { transformPerspective: 1400, rotationY: -7, rotationX: 3, y: 18, duration: 1 },
   focus: { scale: .96, clipPath: "inset(6% 6% 6% 6%)", duration: .86 },
 };
 

@@ -32,7 +32,7 @@ import {
   teamGroups,
 } from "../data/companyContent";
 import { COMPANY_PAGES, type CompanyPageInfo } from "../data/companyRoutes";
-import { motion, useInView } from "framer-motion";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import {
   story,
   products,
@@ -44,7 +44,7 @@ import {
 import "../company.css";
 import { CultureGallery } from "./CultureGallery";
 import { EnterView } from "./EnterView";
-import { AnimatedBackground } from "./AnimatedBackground";
+import { CompanyAtmosphere } from "./CompanyAtmosphere";
 
 const container = "mx-auto w-full max-w-[1400px] px-4 sm:px-8 lg:px-12";
 const sectionTitle =
@@ -69,14 +69,14 @@ const clientLogos = [
   { name: "Talk Smart", image: "/images/kingasterisk/review-talk-smart.webp" },
 ];
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children, layout = false }: { title: string; children: ReactNode; layout?: boolean }) {
   return (
-    <section>
-      <EnterView>
+    <motion.section layout={layout ? "position" : false}>
+      <div>
         <h2 className={sectionTitle}>{title}</h2>
-      </EnterView>
+      </div>
       <div className="mt-7 sm:mt-9">{children}</div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -120,6 +120,21 @@ function Counter({ value, label }: { value: number; label: string }) {
 }
 
 function About() {
+  const timeline = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = timeline.current;
+    if (!list) return;
+    const steps = Array.from(list.querySelectorAll("li"));
+    const observer = new IntersectionObserver(entries => {
+      const current = entries.find(entry => entry.isIntersecting);
+      if (!current) return;
+      const index = steps.indexOf(current.target.closest("li")!);
+      steps.forEach((step, i) => step.classList.toggle("current", i === index));
+      list.style.setProperty("--progress", String(index / (steps.length - 1)));
+    }, {rootMargin: `-${innerHeight * .38}px 0px -${innerHeight * .45}px`});
+    steps.forEach(step => observer.observe(step.querySelector("summary") ?? step));
+    return () => observer.disconnect();
+  }, []);
   return (
     <>
       <section id="about-overview" className="space-y-6">
@@ -148,7 +163,7 @@ function About() {
             alt="KingAsterisk contact center expertise"
           />
         </div>
-        <ol className="journey">
+        <ol ref={timeline} className="journey">
           {story.milestones.map(([title, text], i) => (
             <li key={title}>
               <details open={i === 0}>
@@ -182,7 +197,6 @@ function About() {
           </div>
           {i === 2 ? (
             <div className="ambient-host relative grid grid-cols-2 gap-x-6 gap-y-24 py-12">
-              <AnimatedBackground variant="network" interaction="pointer" />
               <svg
                 className="absolute inset-0 h-full w-full"
                 viewBox="0 0 400 200"
@@ -246,8 +260,19 @@ function Team() {
 
   return (
     <>
+      <div className="staff-tabs" role="group" aria-label="Departments">
+        {["", ...teamGroups.map(group => group.title)].map(title => (
+          <button key={title} aria-pressed={department === title} onClick={() => {
+            setDepartment(title);
+            document.querySelector(".departments")?.scrollIntoView();
+          }}>
+            {title || "All departments"}
+            {department === title && <motion.span data-indicator="" layoutId="department-line" transition={{duration: .32}} />}
+          </button>
+        ))}
+      </div>
       <label
-        className={`${card} lg:sticky lg:top-24 z-10 bg-white flex flex-wrap items-center justify-between gap-3 font-semibold text-midnight`}
+        className={`${card} lg:hidden lg:sticky lg:top-24 z-10 bg-white flex flex-wrap items-center justify-between gap-3 font-semibold text-midnight`}
       >
         Browse by department
         <select
@@ -268,9 +293,9 @@ function Team() {
       </label>
       <div className="departments">
         {visible.map(({ title, members }) => (
-          <Section
+          <Section layout
             key={title}
-            title={title === "Team Leader" ? "Team Leaders" : title}
+            title={title}
           >
             {!members.length && (
               <p>There are no profiles listed for this department.</p>
@@ -279,8 +304,7 @@ function Team() {
               className={`grid grid-cols-1 items-start gap-5 min-[420px]:grid-cols-2 ${title === "Executive Team" ? "max-w-5xl sm:grid-cols-[1.2fr_1fr]" : "md:grid-cols-3 lg:grid-cols-5"}`}
             >
               {members.map((person, index) => (
-                <EnterView
-                  as="li"
+                <li
                   key={person.name}
                   className={`group overflow-hidden border-b border-slate-200 ${title === "Executive Team" && index === 1 ? "sm:mt-12" : ""}`}
                 >
@@ -290,7 +314,7 @@ function Team() {
                       alt={person.name}
                       loading="lazy"
                       decoding="async"
-                      className="aspect-[4/5] w-full object-cover object-[center_35%] transition-transform duration-500 motion-safe:group-hover:scale-105"
+                      className="aspect-[4/5] w-full object-cover object-[center_35%] transition-transform duration-500 motion-safe:group-hover:scale-[1.035]"
                     />
                   </div>
                   <div className="py-4">
@@ -308,7 +332,7 @@ function Team() {
                     </h3>
                     <p className="mt-1 text-sm text-slate-600">{person.role}</p>
                   </div>
-                </EnterView>
+                </li>
               ))}
             </ul>
           </Section>
@@ -347,7 +371,7 @@ function Reviews() {
   }
 
   return (
-    <Section title="What's Our Clients Say About Us">
+    <Section title="What Our Clients Say">
       <div className="mb-9 border-y border-slate-200 py-6 sm:py-9">
         <figure
           key={story}
@@ -358,10 +382,14 @@ function Reviews() {
           <blockquote className="mt-3 max-w-4xl font-display text-xl leading-relaxed font-semibold text-midnight sm:text-3xl">
             {orderedReviews[story].quote}
           </blockquote>
-          <figcaption className="mt-4 text-sm text-slate-700">
+          <figcaption className="mt-6 flex items-center gap-4 text-sm text-slate-700">
+            {orderedReviews[story].avatar && <img src={orderedReviews[story].avatar} alt="" className="size-14 rounded-lg object-contain" />}
             {orderedReviews[story].name} · {orderedReviews[story].project}
           </figcaption>
         </figure>
+        <div className="mt-6 h-0.5 bg-ice">
+          <motion.div className="h-full origin-left bg-[#FF850B]" animate={{scaleX:(story+1)/orderedReviews.length}} />
+        </div>
         <div
           className="mt-4 flex flex-wrap items-center gap-2"
           role="group"
@@ -568,9 +596,18 @@ function Reviews() {
 function Pricing() {
   const [active, setActive] = useState(0);
   const product = products[active];
+  const reduced = useReducedMotion();
+  const panel = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const node = panel.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setHeight(node.offsetHeight));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [active]);
   return (
     <section className="ambient-host relative">
-      <AnimatedBackground variant="blueprint" interaction="scroll" />
       <div
         role="group"
         aria-label="Select product"
@@ -597,13 +634,20 @@ function Pricing() {
       <h2 className="sr-only" aria-live="polite">
         {product.name}
       </h2>
-      <div
-        className="mt-9 grid items-stretch gap-5 md:grid-cols-3"
+      <motion.div animate={{height: height ?? "auto"}} transition={{duration:reduced ? 0 : .38}} style={{overflow:"clip",position:"relative"}}>
+      <AnimatePresence mode="popLayout" initial={false}>
+      <motion.div
+        ref={panel}
+        initial={{opacity:0}}
+        animate={{opacity:1}}
+        exit={{opacity:0}}
+        transition={{duration:reduced ? 0 : .3,ease:[.22,1,.36,1]}}
+        className="plans grid items-stretch gap-5 md:grid-cols-3"
         key={active}
       >
         {product.plans.map(({ title, price, period, features, href }, index) => (
           <EnterView
-            delay={index * .105}
+            delay={index * .075}
             key={title}
             className={card + " flex flex-col bg-white only:md:col-start-2"}
           >
@@ -634,7 +678,9 @@ function Pricing() {
             </a>
           </EnterView>
         ))}
-      </div>
+      </motion.div>
+      </AnimatePresence>
+      </motion.div>
     </section>
   );
 }
@@ -642,6 +688,7 @@ function Pricing() {
 function Career() {
   const [role, setRole] = useState(jobs[0].title);
   const [status, setStatus] = useState("");
+  const [resume, setResume] = useState("");
   const [busy, setBusy] = useState(false);
   const endpoint = (import.meta as ImportMeta & { env: Record<string, string> })
     .env.VITE_APPLICATION_ENDPOINT;
@@ -671,6 +718,7 @@ function Career() {
       if (!res.ok || (await res.json()).status !== "mail_sent") throw Error();
       setStatus("Application sent.");
       form.reset();
+      setResume("");
     } catch {
       setStatus(
         "Submission could not be confirmed. Please contact king@kingasterisk.com.",
@@ -712,8 +760,13 @@ function Career() {
               )}
               <a
                 href="#apply"
-                onClick={() => {
+                onClick={(event) => {
+                  event.preventDefault();
                   setRole(title);
+                  document.getElementById("apply")?.scrollIntoView({
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+                  });
+                  document.querySelector<HTMLSelectElement>("#apply select")?.focus({preventScroll:true});
                   setStatus("");
                 }}
                 className={primaryLink + " mt-6"}
@@ -830,14 +883,16 @@ function Career() {
               className={input}
               accept=".pdf,.txt"
               name="your-file"
-              onChange={(e) =>
+              onChange={(e) => {
+                setResume(e.target.files?.[0]?.name ?? "");
                 e.target.setCustomValidity(
                   e.target.value && !/\.(pdf|txt)$/i.test(e.target.value)
                     ? "Choose a PDF or TXT file."
                     : "",
-                )
-              }
+                );
+              }}
             />
+            <span role="status" className="text-sm text-royal">{resume && "Selected file · " + resume}</span>
           </label>
           {!endpoint && (
             <p className="text-sm font-normal">
@@ -926,7 +981,7 @@ function Faq() {
   }
 
   return (
-    <div ref={list} className="mx-auto grid w-full max-w-6xl gap-8">
+    <div ref={list} className="knowledge mx-auto grid w-full max-w-6xl gap-8">
       <div className="z-20 bg-white py-3 lg:sticky lg:top-24">
         <SearchField
           label="Search questions"
@@ -946,6 +1001,7 @@ function Faq() {
               onClick={() => setCategory(topic)}
               className="transition-colors min-h-11 border-b-2 border-transparent px-3 text-left text-sm font-semibold text-slate-700 hover:bg-ice aria-pressed:border-royal aria-pressed:text-royal"
             >
+              {category === topic && <motion.span data-indicator="" layoutId="topic-line" transition={{duration:.32}} />}
               {topic || "All topics"}
             </button>
           ))}
@@ -964,6 +1020,7 @@ function Faq() {
           Collapse all
         </button>
       </div>
+      <div className="answers">
       {!total && (
         <div>
           <p className="text-slate-700">
@@ -1035,11 +1092,13 @@ function Faq() {
         </a>
       </section>
     </div>
+    </div>
   );
 }
 
 function Brochure() {
-  const [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   return (
     <>
       <EnterView
@@ -1061,7 +1120,7 @@ function Brochure() {
           type="button"
           className={secondaryLink}
           aria-expanded={preview}
-          onClick={() => setPreview((open) => !open)}
+          onClick={() => { setLoaded(false); setPreview(!preview); }}
         >
           {preview ? "Hide preview" : "Preview brochure"}{" "}
           <ChevronDown
@@ -1070,11 +1129,15 @@ function Brochure() {
           />
         </button>
         {preview && (
-          <iframe
-            title="KingAsterisk brochure PDF preview"
-            src={brochure}
-            className="h-[min(70vh,48rem)] min-h-80 w-full rounded-2xl border border-royal/15 bg-pearl"
-          />
+          <div className="relative h-[60svh] w-full overflow-hidden rounded-2xl border border-royal/15 bg-pearl md:h-[min(72vh,900px)]">
+            {!loaded && <p role="status" className="absolute inset-0 grid place-items-center">Loading PDF…</p>}
+            <iframe
+              title="KingAsterisk brochure PDF preview"
+              src={brochure}
+              onLoad={() => setLoaded(true)}
+              className="relative size-full"
+            />
+          </div>
         )}
       </EnterView>
       <a
@@ -1152,19 +1215,8 @@ const pages = {
     image: cultureEvents[0]?.photos[0],
   },
   faq: { Content: Faq, image: undefined },
-  brochure: { Content: Brochure, image: companyPhoto },
+  brochure: { Content: Brochure, image: "/documents/cover.png" },
 };
-
-const companyBackgrounds = {
-  "about-us": { variant: "network", interaction: "scroll", speed: 32 },
-  "our-team": { variant: "network", density: "low", opacity: 0.075, speed: 36 },
-  "clients-reviews": { variant: "light", opacity: 0.08, speed: 33 },
-  pricing: { variant: "blueprint", density: "low", opacity: 0.075, speed: 30 },
-  career: { variant: "matrix", interaction: "pointer", speed: 27 },
-  "our-culture": { variant: "wave", density: "low", opacity: 0.075, speed: 34 },
-  faq: { variant: "wave", density: "low", opacity: 0.07, speed: 38 },
-  brochure: { variant: "contour", opacity: 0.078, speed: 33 },
-} as const;
 
 export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
   const { Content, image } = pages[page.slug];
@@ -1221,7 +1273,7 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
   }, [page.slug]);
 
   return (
-    <div className="company subpage-theme editorial-page text-slate-dark">
+    <div data-company={page.slug} className="company subpage-theme editorial-page text-slate-dark">
       <section
         id="top"
         className="editorial-hero ambient-host pt-36 pb-9 sm:pt-36 sm:pb-14"
@@ -1229,7 +1281,7 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
           page.slug === "faq" || page.slug === "pricing" ? "support" : "company"
         }
       >
-        <AnimatedBackground {...companyBackgrounds[page.slug]} />
+        <CompanyAtmosphere tone={isAbout || page.slug === "pricing" ? "glass" : career || culture || page.slug === "clients-reviews" ? "daylight" : "pearl"} />
         <div
           className={`${heroLayout} relative z-10 grid items-center gap-7 ${image || aside ? "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}
         >
@@ -1252,7 +1304,7 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
                   : culture
                     ? "Life at KingAsterisk"
                     : page.slug === "faq"
-                      ? "Got Questions ? We’re Here to Help"
+                      ? "Got Questions? We’re Here to Help"
                       : page.label}
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-ice sm:text-lg">
@@ -1303,11 +1355,6 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
           </div>
           {image ? (
             <div className="relative">
-              {isAbout && (
-                <div className="absolute -top-10 right-0 -z-10 w-3/4 opacity-10">
-                  <Globe />
-                </div>
-              )}
               <img
                 src={image}
                 alt={page.label}
@@ -1349,15 +1396,6 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
       <div
         className={`${container} ambient-host grid min-w-0 gap-12 py-10 sm:gap-16 sm:py-16`}
       >
-        <AnimatedBackground
-          variant={
-            page.slug === "career" || page.slug === "faq" ? "contour" : "light"
-          }
-          zone="body"
-          density="low"
-          opacity={0.052}
-          speed={36}
-        />
         <Content />
         {["faq", "career", "our-team"].includes(page.slug) && (
           <section className="grid items-center gap-8 rounded-3xl bg-ice p-6 sm:p-10 md:grid-cols-[2fr_1fr]">
