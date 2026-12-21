@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowRight, Headphones, Network, PhoneCall, PhoneIncoming, Server, Workflow } from "lucide-react";
+import { Building2, Headphones, Languages, Mail, Megaphone, Network, PhoneCall, PhoneIncoming, Server, Workflow } from "lucide-react";
 import type { ServiceSlug } from "../data/serviceRoutes";
+import { DialerComparison, leads, Advance } from "./DialerWorkspaces";
 
 const button = "demo-control";
 const departments = [
@@ -10,25 +11,39 @@ const departments = [
   { key: "0", title: "Operator", result: "Transfer the caller to the operator." },
 ];
 
-export function IvrDemo() {
+export function IvrDemo({ compact = false }: { compact?: boolean } = {}) {
   const [digit, setDigit] = useState("");
   const selected = departments.find((item) => item.key === digit);
+  const result = <>
+    <p role="status" className="mt-4 min-h-12 text-sm font-medium text-royal">{selected?.result ?? (digit ? `The menu has no option for ${digit}. Try 1, 2, 3, or 0.` : "Waiting for a keypad choice.")}</p>
+    <button type="button" className={button} onClick={() => setDigit("")}>Reset keypad</button>
+  </>;
   return (
-    <div className="demo-stage grid gap-6 p-5 sm:p-7 md:grid-cols-[.7fr_1.3fr]" aria-label="Simulated IVR keypad and routing">
-      <div>
-        <p className="demo-label">IVR simulation</p>
+    <div className="demo-stage phone-menu" onKeyDown={event => {
+      if (!event.metaKey && !event.altKey && !event.ctrlKey && /^[0-9*#]$/.test(event.key)) {
+        event.preventDefault();
+        setDigit(event.key);
+      }
+    }} aria-label="Simulated IVR keypad and routing">
+      <div className={compact ? undefined : "ivr-keys"}>
+        <p className="demo-label">Fictional call · IVR</p>
         <p className="mt-2 text-sm text-slate-600">Press 1 for sales, 2 for support, 3 for billing, or 0 for the operator.</p>
         <div role="group" aria-label="Phone keypad" className="mt-4 grid max-w-[17rem] grid-cols-3 gap-2">
           {"123456789*0#".split("").map((key) => <button type="button" key={key} aria-pressed={digit === key} className={`${button} text-lg`} onClick={() => setDigit(key)}>{key}</button>)}
         </div>
       </div>
-      <div className="min-w-0 self-center">
+      <div className={compact ? "min-w-0 self-center" : "ivr-menu"}>
         <div className="flex items-center gap-2 font-semibold text-midnight"><PhoneIncoming className="size-5 text-royal" aria-hidden="true" /> Caller hears menu</div>
         <ul className="ivr-branches mt-4 grid gap-2">
           {departments.map((item) => <li key={item.key} data-active={selected === item} className="ivr-branch"><span>{item.key}</span>{item.title}</li>)}
         </ul>
-        <p role="status" className="mt-4 min-h-12 text-sm font-medium text-royal">{selected?.result ?? (digit ? `The menu has no option for ${digit}. Try 1, 2, 3, or 0.` : "Waiting for a keypad choice.")}</p>
+        {compact && result}
       </div>
+      {!compact && <div className="ivr-result">
+        <div className="demo-label">Selected destination</div>
+        <h3>{selected?.title ?? (digit ? "Invalid choice" : "Choose a key")}</h3>
+        {result}
+      </div>}
     </div>
   );
 }
@@ -56,81 +71,272 @@ export function NetworkDemo({ title, stages }: { title: string; stages: readonly
   );
 }
 
-const methods = [
-  { slug: "auto-dialer", name: "Auto", path: ["Campaign starts", "List dials automatically", "Connected call reaches the configured destination"] },
-  { slug: "power-dialer", name: "Power", path: ["Agent finishes the previous call", "System dials the next contact", "Agent handles the call"] },
-  { slug: "preview-dialer", name: "Preview", path: ["Customer record opens", "Agent reviews and chooses to dial", "The call connects"] },
-  { slug: "predictive-dialer", name: "Predictive", path: ["System estimates agent availability", "Campaign paces outbound attempts", "An answered call routes to an available agent"] },
-  { slug: "progressive-dialer", name: "Progressive", path: ["An agent becomes available", "One contact is dialed for that agent", "The agent handles the outcome"] },
-] as const;
-
-function DialerComparison({ slug }: { slug: ServiceSlug }) {
-  const [mode, setMode] = useState(Math.max(0, methods.findIndex((method) => method.slug === slug)));
-  const [step, setStep] = useState(0);
-  const method = methods[mode];
-  return <div className="demo-stage p-5 sm:p-8">
-    <p className="demo-label">Compare dialing methods</p>
-    <div role="group" aria-label="Dialing method" className="mt-3 flex flex-wrap gap-2">{methods.map(({ name }, index) => <button key={name} type="button" aria-pressed={mode === index} className={button} onClick={() => { setMode(index); setStep(0); }}>{name}</button>)}</div>
-    <ol className="demo-timeline mt-5 grid gap-2 sm:grid-cols-3">
-      {method.path.map((stage, index) => <li key={stage} aria-current={step === index ? "step" : undefined}><span>{index + 1}</span>{index <= step ? stage : "Waiting"}</li>)}
-    </ol>
-    <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" className={button} onClick={() => setStep((step + 1) % method.path.length)}>{step === method.path.length - 1 ? "Reset sequence" : "Advance sample call"}<ArrowRight className="size-4" aria-hidden="true" /></button><p role="status" className="text-sm text-slate-700">{method.path[step]}</p></div>
-  </div>;
+function Readout({ labels, values, current }: { labels: readonly string[]; values: readonly string[]; current?: number }) {
+  return <dl className="sample-readout" aria-live="polite">
+    {labels.map((label, index) => <div key={label} aria-current={index === current ? "step" : undefined}>
+      <dt>{label}</dt><dd>{values[index]}</dd>
+    </div>)}
+  </dl>;
 }
 
-const scenarios: Partial<Record<ServiceSlug, { title: string; action: string; headings: readonly string[]; states: readonly (readonly string[])[] }>> = {
-  "call-center-dialer": { title: "Contact center desk", action: "Simulate incoming call", headings: ["Call queue", "Agent availability", "Conversation"], states: [["Empty", "2 available", "Idle"], ["1 caller waiting", "2 available", "Routing requested"], ["Queue cleared", "1 available · 1 occupied", "Caller connected"], ["Empty", "2 available", "Call outcome logged"]] },
-  "voice-broadcasting-software": { title: "Voice broadcast delivery", action: "Simulate campaign", headings: ["Recipient A", "Recipient B", "Recipient C"], states: [["Queued", "Queued", "Queued"], ["Dialing", "Dialing", "Dialing"], ["Message played", "No answer", "Responded"]] },
-  "crm-dialer": { title: "CRM calling workspace", action: "Simulate incoming call", headings: ["Caller", "CRM record", "Activity history"], states: [["Waiting", "No record open", "Idle"], ["Incoming sample call", "Searching for a match", "Idle"], ["Connected", "Sample customer matched", "Call in progress"], ["Ended", "Record still open", "Sample outcome saved"]] },
+const scenarios = {
+  "call-center-dialer": {
+    title: "A customer wants to change a delivery address",
+    actions: ["Simulate incoming call", "Route to Nia", "Finish conversation"],
+    headings: ["Support queue", "Agent Nia", "Conversation"],
+    states: [
+      ["Empty", "Available", "Idle"], ["Mira waiting", "Available", "Waiting for assignment"],
+      ["Queue cleared", "Connected to Mira", "Can I change the address before dispatch?"],
+      ["Empty", "Available", "Address change logged"],
+    ],
+  },
+  "voice-broadcasting-software": {
+    title: "Your appointment is tomorrow. Press 1 to confirm.",
+    actions: ["Start broadcast", "Check responses", "Retry Leon"],
+    headings: leads,
+    states: [
+      ["Queued", "Queued", "Queued"], ["Dialing", "Dialing", "Dialing"],
+      ["Message delivered", "No answer", "Pressed 1 · Confirmed"],
+      ["Message delivered", "Delivered on retry", "Pressed 1 · Confirmed"],
+    ],
+  },
 };
 
-function StatusDemo({ scenario }: { scenario: NonNullable<(typeof scenarios)[ServiceSlug]> }) {
+function StatusDemo({ scenario }: { scenario: (typeof scenarios)[keyof typeof scenarios] }) {
   const [step, setStep] = useState(0);
-  return <div className="demo-stage p-5 sm:p-8">
-    <p className="demo-label">{scenario.title} · Simulation</p>
-    <dl className="demo-timeline mt-4 grid gap-2 sm:grid-cols-3" aria-live="polite">{scenario.headings.map((label, index) => <div key={label}><dt className="text-sm font-semibold text-royal">{label}</dt><dd key={step} className="solution-state-change mt-1 text-base font-semibold text-midnight">{scenario.states[step][index]}</dd></div>)}</dl>
-    <button type="button" className={`${button} mt-5`} onClick={() => setStep((step + 1) % scenario.states.length)}>{step === 0 ? scenario.action : step + 1 === scenario.states.length ? "Reset simulation" : "Advance simulation"}<ArrowRight className="size-4" aria-hidden="true" /></button>
+  const done = step + 1 === scenario.states.length;
+  if (scenario === scenarios["voice-broadcasting-software"]) return <div className="dispatch-map">
+    <div className="source">
+      <Megaphone size={30} aria-hidden />
+      <p className="demo-label">Fictional scenario · Step {step + 1} of {scenario.states.length}</p>
+      <h3>{scenario.title}</h3>
+      <Advance action={scenario.actions[step]} onClick={() => setStep(done ? 0 : step + 1)} />
+    </div>
+    <svg viewBox="0 0 150 300" preserveAspectRatio="none" aria-hidden="true">
+      {[50,150,250].map(y => <path key={y} d={`M0 150 C85 150 65 ${y} 150 ${y}`} fill="none" stroke="#103e70" strokeWidth="2" />)}
+      {step > 0 && <path key={step} d="M0 150H150" pathLength="1" className="demo-live-path" />}
+    </svg>
+    <ul aria-live="polite">{scenario.headings.map((name,i) => <li key={name}>
+      <Mail size={20} aria-hidden /><strong>{name}</strong><span>{scenario.states[step][i]}</span>
+    </li>)}</ul>
+  </div>;
+  return <div className="demo-stage sample">
+    <p className="demo-label">Fictional scenario · Step {step + 1} of {scenario.states.length}</p>
+    <h3>{scenario.title}</h3>
+    <Readout labels={scenario.headings} values={scenario.states[step]} />
+    <Advance action={scenario.actions[step]} onClick={() => setStep(done ? 0 : step + 1)} />
   </div>;
 }
+
+function CrmDemo() {
+  const [stage, setStage] = useState(0);
+  const [note, setNote] = useState("Would like a Saturday viewing");
+  const [outcome, setOutcome] = useState("Callback requested");
+  const editing = stage === 1;
+  return <div className="sample customer-desk">
+      <div className="call-ticket">
+        <PhoneIncoming size={26} aria-hidden />
+        <p className="demo-label">Fictional property inquiry · Local session only</p>
+        <h3>Mira Shah · Lead 024</h3>
+        <p role="status">{["Incoming call matched to record", "Connected · Can I visit on Saturday?", "Ended · Record updated"][stage]}</p>
+        <label>Call notes<textarea rows={2} disabled={!editing} value={note} maxLength={240} onChange={e => setNote(e.target.value)} /></label>
+        <label>Disposition<select disabled={!editing} value={outcome} onChange={e => setOutcome(e.target.value)}>
+          <option>Callback requested</option><option>Viewing booked</option><option>Closed</option>
+        </select></label>
+        <Advance action={["Answer call", "End call and save"][stage]} onClick={() => {
+          if (stage === 2) { setNote("Would like a Saturday viewing"); setOutcome("Callback requested"); }
+          setStage((stage + 1) % 3);
+        }} />
+      </div>
+      <div className="activity">
+        <h4>Activity history</h4>
+        <ol className="timeline" aria-live="polite">{stage === 2 && <li><strong>{outcome}</strong> · {note}</li>}<li>Today · Incoming inquiry</li><li>Yesterday · Requested the Hill Road listing</li></ol>
+      </div>
+  </div>;
+}
+
+const locales = [
+  ["English", "en", "Incoming call", "Customer record", "Order inquiry"],
+  ["Français", "fr", "Appel entrant", "Fiche client", "Suivi de commande"],
+  ["Español", "es", "Llamada entrante", "Ficha del cliente", "Consulta de pedido"],
+  ["Italiano", "it", "Chiamata in arrivo", "Scheda cliente", "Richiesta sull’ordine"],
+  ["Bahasa Indonesia", "id", "Panggilan masuk", "Data pelanggan", "Pertanyaan pesanan"],
+  ["Deutsch", "de", "Eingehender Anruf", "Kundendaten", "Bestellanfrage"],
+  ["Ελληνικά", "el", "Εισερχόμενη κλήση", "Καρτέλα πελάτη", "Ερώτηση παραγγελίας"],
+  ["Русский", "ru", "Входящий звонок", "Карточка клиента", "Вопрос о заказе"],
+  ["日本語", "ja", "着信", "顧客情報", "注文のお問い合わせ"],
+  ["Filipino", "fil", "Papasok na tawag", "Tala ng customer", "Tanong tungkol sa order"],
+  ["Nederlands", "nl", "Inkomend gesprek", "Klantgegevens", "Vraag over bestelling"],
+  ["Bahasa Melayu", "ms", "Panggilan masuk", "Rekod pelanggan", "Pertanyaan pesanan"],
+  ["हिन्दी", "hi", "इनकमिंग कॉल", "ग्राहक विवरण", "ऑर्डर की जानकारी"],
+];
 
 function LanguageDemo() {
   const [locale, setLocale] = useState(0);
-  const locales = [["English", "Incoming call", "Customer record"], ["Français", "Appel entrant", "Fiche client"], ["Español", "Llamada entrante", "Ficha del cliente"]];
-  return <div className="demo-stage grid gap-5 p-5 sm:grid-cols-2 sm:p-8">
+  const [, lang, incoming, record, request] = locales[locale];
+  return <div className="sample language-desk">
     <div>
-      <label className="grid gap-2 font-semibold text-midnight">Sample agent language<select value={locale} onChange={(event) => setLocale(Number(event.currentTarget.value))} className={button}>{locales.map(([language], index) => <option key={language} value={index}>{language}</option>)}</select></label>
-      <a href="/#live-demo" className="mt-3 inline-flex text-sm font-semibold text-royal underline underline-offset-4">Open the live language demo</a>
+      <label><Languages size={20} aria-hidden /> Sample agent language<select value={locale} onChange={e => setLocale(+e.target.value)}>{locales.map(([name], index) => <option key={name} value={index}>{name}</option>)}</select></label>
+      <p>Only this fictional workspace changes. The site language stays the same.</p>
     </div>
-    <div className="border-l border-slate-300 pl-4 text-midnight" role="status"><p className="text-sm text-slate-600">Sample agent workspace</p><p lang={["en", "fr", "es"][locale]} className="mt-2 leading-relaxed">{locales[locale][1]}<br />{locales[locale][2]}</p></div>
+    <div lang={lang} role="status" className="rounded-xl bg-white p-5">
+      <p className="demo-label">{incoming}</p>
+      <h3>{record} · Mira</h3>
+      <p>{request} #024</p>
+    </div>
   </div>;
 }
 
 function AvatarDemo() {
   const [prompt, setPrompt] = useState(0);
   const prompts = [
-    ["Greeting", "Thanks for taking the call. Is now a good time to talk?"],
-    ["Product information", "I can share a summary and send the details after our call."],
-    ["Wrap-up", "Thank you for your time. I’ll note the agreed next step."],
+    ["Greeting", "Hello, who’s calling?", "This is the reservations desk. Is now a good time to discuss your trip?"],
+    ["Product information", "Does the room include breakfast?", "Breakfast is included with the garden suite."],
+    ["Wrap-up", "Please send me the room details.", "I’ll send the details after our call. Thank you for your time."],
   ];
-  return <div className="demo-stage grid gap-4 p-5 sm:grid-cols-[.7fr_1.3fr] sm:p-8">
+  return <div className="sample response-library">
     <div>
-      <p className="demo-label">Agent-guided response simulation</p>
-      <div role="group" aria-label="Choose a recorded response" className="mt-4 flex flex-wrap gap-2">{prompts.map(([label], index) => <button key={label} type="button" className={button} aria-pressed={prompt === index} onClick={() => setPrompt(index)}>{label}</button>)}</div>
+      <p className="demo-label">Fictional hotel call · Transcript only</p>
+      <div role="group" aria-label="Choose a recorded response" className="sample-actions">
+        {prompts.map(([label], index) => <button key={label} type="button" className={button} aria-pressed={prompt === index} onClick={() => setPrompt(index)}>{label}</button>)}
+      </div>
     </div>
-    <div className="border-l border-slate-300 pl-4">
-      <p className="text-sm font-semibold text-royal">Sample prompt transcript</p>
-      <p key={prompt} role="status" className="solution-state-change mt-2 font-display text-lg leading-relaxed text-midnight">{prompts[prompt][1]}</p>
+    <div className="transcript" role="status">
+      <p>Guest · {prompts[prompt][1]}</p>
+      <blockquote className="mt-4 rounded-xl bg-white p-5 text-midnight">Agent clip · {prompts[prompt][2]}</blockquote>
     </div>
   </div>;
 }
 
-export function ServiceDemo({ slug, flow }: { slug: ServiceSlug; flow: [string, string][] }) {
-  const scenario = scenarios[slug];
-  if (scenario) return <StatusDemo scenario={scenario} />;
-  if (slug === "ivr-solution") return null;
-  if (methods.some((method) => method.slug === slug)) return <DialerComparison slug={slug} />;
-  if (slug === "multi-language-dialer") return <LanguageDemo />;
-  if (slug === "avatar-dialer") return <AvatarDemo />;
-  if (slug === "custom-vicidial") return null;
-  return <NetworkDemo title="Explore the sample call path" stages={flow} />;
+const stages = [
+  ["SIP trunk", "A call to the shop arrives on a SIP trunk. Asterisk reads the number the customer dialed."],
+  ["Dial plan", "The shop is open, so the dial plan sends the caller to the daytime menu."],
+  ["IVR", "The caller chooses repairs. The menu sends that choice to the support queue."],
+  ["Extension", "The queue offers the call to the available technician at extension 204."],
+];
+
+const destinations = [
+  ["Auto-attendant", "The caller presses 1 for sales. The menu connects extension 201."],
+  ["Queue", "Support is busy. The caller waits until extension 202 becomes available."],
+  ["Forwarding", "Extension 201 is away. Forward the call to extension 203."],
+  ["Voicemail", "After hours, take a message for extension 204 and notify the team by email."],
+];
+
+function CompactPath({ pbx, node, setNode }: { pbx: boolean; node: number; setNode: (value: number) => void }) {
+  const choices = pbx ? destinations : stages;
+  const x = (i: number) => 50 + i * 100;
+  return <div className="demo-stage sample">
+    <p className="demo-label">{pbx ? "Incoming call · Choose a route" : "Repairs desk · Select a stage"} · Fictional</p>
+    <svg viewBox="0 0 400 72" aria-hidden="true" className="mt-3 w-full">
+      <path d={pbx ? "M200 4V24" : "M50 56H350"} stroke={pbx ? "#103E70" : "#95b4ce"} strokeWidth="3" />
+      {!pbx && node > 0 && <path d={`M50 56H${x(node)}`} stroke="#103E70" strokeWidth="3" />}
+      {choices.map(([label], i) => {
+        const color = (pbx ? i === node : i <= node) ? "#103E70" : "#63788c";
+        return <g key={label} onClick={() => setNode(i)} className="cursor-pointer">
+          {pbx && <path d={`M200 24 Q${x(i)} 24 ${x(i)} 56`} stroke={color} fill="none" strokeWidth="3" />}
+          <circle cx={x(i)} cy={56} r="15" stroke={node === i ? "#ff850b" : "none"} strokeWidth="2" fill={color} />
+          <text x={x(i)} y="61" textAnchor="middle" fill="#fff">{i + 1}</text>
+        </g>;
+      })}
+    </svg>
+    <div className="path-options">
+      {choices.map(([name], i) => <button key={name} type="button" aria-pressed={i === node} onClick={() => setNode(i)}>{i + 1}. {name}</button>)}
+    </div>
+    <p className="mt-4 min-h-20" role="status">{choices[node][1]}</p>
+  </div>;
+}
+
+function DialPlan({compact}: {compact: boolean}) {
+  const [node, setNode] = useState(0);
+  if (compact) return <CompactPath pbx={false} node={node} setNode={setNode} />;
+  const x = (i: number) => 50 + i * 100;
+  return <div className="demo-stage sample dial-plan">
+    <div>
+      <p className="demo-label">Repairs desk · Select a stage · Fictional</p>
+      <div className="path-options">
+        {stages.map(([name], i) => <button key={name} type="button" aria-pressed={i === node} onClick={() => setNode(i)}>{i + 1}. {name}</button>)}
+      </div>
+      <label>Jump to stage<select value={node} onChange={e => setNode(+e.target.value)}>
+        {stages.map(([name], i) => <option key={name} value={i}>{i+1}. {name}</option>)}
+      </select></label>
+    </div>
+    <div className="plan-panel">
+      <svg viewBox="0 0 400 94" aria-hidden="true">
+        <path d="M50 36H350" stroke="#95b4ce" strokeWidth="3" />
+        {node > 0 && <path key={node} d={`M50 36H${x(node)}`} pathLength="1" className="demo-live-path" />}
+        {stages.map(([label], i) => <g key={label} onClick={() => setNode(i)} className="cursor-pointer">
+          <circle cx={x(i)} cy="36" r="18" stroke={node === i ? "#ff850b" : "none"} strokeWidth="2" fill={i <= node ? "#103E70" : "#546b82"} />
+          <text x={x(i)} y="41" textAnchor="middle" fill="#fff">{i + 1}</text>
+          <text x={x(i)} y="77" textAnchor="middle" fontSize="12" fill="#103e70">{label}</text>
+        </g>)}
+      </svg>
+      <h3>{stages[node][0]}</h3>
+      <p role="status">{stages[node][1]}</p>
+    </div>
+  </div>;
+}
+
+function Switchboard({compact}: {compact: boolean}) {
+  const [dest, setDest] = useState(0);
+  if (compact) return <CompactPath pbx node={dest} setNode={setDest} />;
+  return <div className="switchboard">
+    <p className="demo-label">Incoming call · Choose a route · Fictional</p>
+    <div className="path-options">
+      <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+        {destinations.map(([name], i) => <path key={name} d={`M300 100 L${i < 2 ? 180 : 420} ${i % 2 ? 150 : 50} H${i < 2 ? 75 : 525}`}
+          fill="none" stroke={i === dest ? "#ff850b" : "#b9cedf"} strokeWidth={i === dest ? 4 : 2} />)}
+      </svg>
+      <div className="exchange"><Building2 aria-hidden />PBX</div>
+      {destinations.map(([name], i) => <button key={name} type="button" aria-pressed={dest === i} onClick={() => setDest(i)}>
+        <span>{name}</span><small>Ext. 20{i+1}</small>
+      </button>)}
+    </div>
+    <p role="status">{destinations[dest][1]}</p>
+  </div>;
+}
+
+const loads = [
+  ["Normal", [10,10,10], "Each node takes an equal share of new calls."],
+  ["Heavy load", [18,18,18], "The same three nodes share a larger batch."],
+  ["Interruption", [27,0,27], "B is offline. New calls go to A and C if capacity allows. Active calls may be interrupted."],
+  ["Recovery", [18,18,18], "B passes its health check and rejoins the rotation for new calls."],
+] as const;
+
+function Cluster({compact}: {compact: boolean}) {
+  const [load, setLoad] = useState(0);
+  const [, counts, description] = loads[load];
+  return <div className={compact ? "demo-stage sample" : "topology"}>
+    <p className="demo-label">Fictional cluster · Illustrative call counts</p>
+    <div className="sample-actions">{loads.map(([title], i) => <button type="button" key={title} className={button} aria-pressed={load === i} onClick={() => setLoad(i)}>{title}</button>)}</div>
+    <h3 className="text-center">{!compact && <Network aria-hidden size={22} />}Load balancer · {counts.reduce<number>((a,b) => a + b, 0)} calls</h3>
+    <svg viewBox="0 0 300 35" aria-hidden="true" className="w-full">
+      <path d="M150 0V12" stroke="#103e70" strokeWidth="2" />
+      {counts.map((n,i) => <path key={i} d={`M150 12H${50+i*100}V35`} fill="none" stroke={n ? "#103e70" : "#8b9cad"} strokeWidth={n ? 1 + n/9 : 1} strokeDasharray={n ? undefined : "3 3"} />)}
+    </svg>
+    <div className={compact ? "grid grid-cols-3 gap-2 text-center" : "servers"} aria-live="polite">
+      {counts.map((n,i) => <div key={i} data-online={!!n} className={compact ? "rounded-lg bg-white p-2" : undefined}>
+        {!compact && <Server size={23} aria-hidden />}
+        <strong>{!compact && "Node "}{"ABC"[i]} · {n}</strong>
+        <div className="sample-bar"><div style={{width:n/30*100+"%"}} /></div>
+        {n ? "Online" : "Offline"}
+      </div>)}
+    </div>
+    <p role="status" className="mt-3 min-h-16">{description}</p>
+  </div>;
+}
+
+export function ServiceDemo({ slug, compact = false }: { slug: ServiceSlug; compact?: boolean }) {
+  switch (slug) {
+    case "ivr-solution": return <IvrDemo compact={compact} />;
+    case "asterisk-development": return <DialPlan compact={compact} />;
+    case "pbx-solution": return <Switchboard compact={compact} />;
+    case "cluster-dialer-setup": return <Cluster compact={compact} />;
+    case "multi-language-dialer": return <LanguageDemo />;
+    case "avatar-dialer": return <AvatarDemo />;
+    case "crm-dialer": return <CrmDemo />;
+    case "custom-vicidial": return null;
+    case "voice-broadcasting-software":
+    case "call-center-dialer": return <StatusDemo scenario={scenarios[slug]} />;
+    default: return <DialerComparison slug={slug} />;
+  }
 }

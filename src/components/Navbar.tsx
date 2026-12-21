@@ -28,6 +28,7 @@ export function Navbar({ path }: { path: string }) {
   const [activeMenu, setActiveMenu] = useState<MenuKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileAccordion, setMobileAccordion] = useState<MenuKey>(null);
+  const solutionsTrigger = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export function Navbar({ path }: { path: string }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (document.activeElement?.closest("#solutions-menu")) solutionsTrigger.current?.focus();
         setActiveMenu(null);
         setMobileOpen(false);
       }
@@ -182,13 +184,26 @@ export function Navbar({ path }: { path: string }) {
                   <button
                     key={item.key}
                     type="button"
+                    ref={item.key === "solutions" ? solutionsTrigger : undefined}
+                    aria-controls={item.key === "solutions" && isOpen ? "solutions-menu" : undefined}
                     aria-expanded={isOpen}
                     aria-haspopup="true"
                     onMouseEnter={() => openMenu(item.key)}
                     onMouseLeave={scheduleClose}
-                    onFocus={() => {if(item.key!=="company")openMenu(item.key)}}
-                    onKeyDown={e=>{if(item.key==="company"&&e.key==="ArrowDown"){e.preventDefault();openMenu("company");requestAnimationFrame(()=>document.querySelector<HTMLElement>('header a[href="/about-us/"]')?.focus())}}}
-                    onClick={e => setActiveMenu(isOpen && (item.key!=="company"||!e.detail) ? null : item.key)}
+                    onFocus={() => { if (item.key === "services") openMenu(item.key); }}
+                    onKeyDown={event => {
+                      if (item.key === "services" || event.key !== "ArrowDown") return;
+                      event.preventDefault();
+                      openMenu(item.key);
+                      const first = item.key === "company" ? 'header a[href="/about-us/"]' : "#solutions-menu a";
+                      requestAnimationFrame(() => document.querySelector<HTMLElement>(first)?.focus());
+                    }}
+                    onClick={event => {
+                      if (item.key === "solutions") {
+                        openMenu("solutions");
+                        if (!event.detail) requestAnimationFrame(() => document.querySelector<HTMLElement>("#solutions-menu a")?.focus());
+                      } else setActiveMenu(isOpen && (item.key !== "company" || !event.detail) ? null : item.key);
+                    }}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14px] font-medium transition-colors ${
                       isOpen
                         ? "bg-white/10 text-white"
@@ -386,18 +401,19 @@ export function Navbar({ path }: { path: string }) {
                 )}
 
                 {activeMenu === "solutions" && (
-                  <div className="grid grid-cols-12 gap-7">
+                  <div id="solutions-menu" onFocus={cancelClose} onBlur={event => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) scheduleClose();
+                  }} className="grid max-h-[calc(100dvh-185px)] grid-cols-12 gap-5 overflow-y-auto overscroll-contain">
                     <div className="col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#061D35]/90 p-6">
                       <div>
                         <p className="font-mono text-[11px] tracking-[0.2em] text-[#FFB45C] uppercase">
                           Specialized Solutions
                         </p>
                         <h3 className="mt-2.5 text-xl font-bold text-white">
-                          Connected VoIP, Mobile &amp; CRM Systems
+                          Calling, operations and development
                         </h3>
                         <p className="mt-2.5 text-sm leading-relaxed text-white/65">
-                          Tailored solutions deployed on your server infrastructure and aligned with
-                          your existing tools.
+                          Explore {SOLUTIONS_NAV.length} ways to connect calls, records and the tools your team uses.
                         </p>
                       </div>
                       <a
@@ -408,12 +424,12 @@ export function Navbar({ path }: { path: string }) {
                         <ArrowUpRight className="h-4 w-4" />
                       </a>
                     </div>
-                    <div className="col-span-8 grid grid-cols-2 gap-3.5">
+                    <div className="col-span-8 grid grid-cols-2 gap-2">
                       {SOLUTIONS_NAV.map((sol) => (
                         <a
                           key={sol.label}
                           href={sol.href}
-                          className="group rounded-xl border border-white/[0.07] bg-white/[0.02] p-5 transition-all hover:border-[#65B7EA]/35 hover:bg-white/[0.05]"
+                          className="group rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 transition-all hover:border-[#65B7EA]/35 hover:bg-white/[0.05]"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-[15px] font-semibold text-white group-hover:text-[#65B7EA] transition-colors">
@@ -422,7 +438,7 @@ export function Navbar({ path }: { path: string }) {
                             <ArrowUpRight className="h-4 w-4 text-white/35 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF850B]" />
                           </div>
                           {sol.description && (
-                            <p className="mt-2 text-[13px] leading-relaxed text-white/60">
+                            <p className="mt-1 text-[13px] leading-snug text-white/75 [@media(max-height:740px)]:hidden">
                               {sol.description}
                             </p>
                           )}

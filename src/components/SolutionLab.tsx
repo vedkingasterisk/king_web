@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import {
-  ArrowRight, Check, CirclePause, Clock3, Headphones, Layers3, Mic, MicOff, Monitor, Network, PhoneCall, PhoneIncoming, PhoneOff, Radio, Smartphone, UserRound,
+  ArrowRight, Check, CirclePause, Headphones, Layers3, Mic, MicOff, Monitor, Network, PhoneCall, PhoneIncoming, PhoneOff, Radio, Smartphone, UserRound,
 } from "lucide-react";
-import type { SolutionSlug } from "../data/solutionRoutes";
+import { CopyText } from "./SolutionParts";
 
 const control = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-sm font-semibold text-[var(--page-ink)] transition-colors hover:bg-white/80 disabled:opacity-40";
 const darkControl = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40";
@@ -24,10 +24,10 @@ export function BrowserCall() {
     ended: "Sample call ended",
   }[status];
   return (
-    <div className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="demo-label">Browser dialer simulation</p>
-        <div role="group" aria-label="Device view" className="flex gap-2">
+    <div className="device-demo">
+      <div className="device-switch">
+        <p className="eyebrow">Browser dialer simulation</p>
+        <div role="group" aria-label="Device view" className="flex flex-wrap gap-2">
           <button type="button" className="demo-control" aria-pressed={!desktop} onClick={() => setDesktop(false)}><Smartphone className="size-4" aria-hidden="true" />Mobile</button>
           <button type="button" className="demo-control" aria-pressed={desktop} onClick={() => setDesktop(true)}><Monitor className="size-4" aria-hidden="true" />Desktop</button>
         </div>
@@ -71,7 +71,7 @@ export function BrowserCall() {
   );
 }
 
-function CallRouting() {
+export function CallRouting() {
   const routes = [
     { name: "Business hours", rule: "Support is open", destination: "Support queue", next: "Ring an available agent" },
     { name: "After hours", rule: "Office is closed", destination: "After-hours greeting", next: "Send to voicemail" },
@@ -106,78 +106,71 @@ function CallRouting() {
   );
 }
 
-function CrmWorkflow() {
-  const [stage, setStage] = useState<"waiting" | "record" | "logged" | "follow-up">("waiting");
-  const stageText = { waiting: "Waiting for a sample call", record: "Incoming call matched to a customer record", logged: "Sample call saved to activity history", "follow-up": "Follow-up task assigned to the account team" }[stage];
-  return (
-    <div className="page-surface page-surface-alt grid items-center gap-6 rounded-3xl border p-5 sm:p-8 md:grid-cols-[1fr_1.05fr]">
-      <div>
-        <h3 className={panelTitle}>See a call turn into a follow-up</h3>
-        <p className="mt-3 max-w-prose leading-relaxed text-slate-700">Log a sample call and create a task without leaving the customer’s record.</p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {stage === "waiting" ? (
-            <button type="button" className={control} onClick={() => setStage("record")}><PhoneIncoming className="size-4" aria-hidden="true" />Simulate incoming call</button>
-          ) : stage === "record" ? (
-            <button type="button" className={control} onClick={() => setStage("logged")}><PhoneCall className="size-4" aria-hidden="true" />Log sample call</button>
-          ) : stage === "logged" ? (
-            <button type="button" className={control} onClick={() => setStage("follow-up")}><Clock3 className="size-4" aria-hidden="true" />Create follow-up</button>
-          ) : (
-            <button type="button" className={control} onClick={() => setStage("waiting")}>Reset sample</button>
-          )}
-        </div>
-      </div>
-      <div className="page-dark min-w-0 rounded-2xl p-5 text-white sm:p-6">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ice"><UserRound className="size-4" aria-hidden="true" /> Sample customer</p>
-        <p className="mt-2 font-display text-2xl font-bold">{stage === "waiting" ? "No record open" : "Demo account"}</p>
-        <ul className="mt-4 grid gap-2 text-sm">
-          <li className="rounded-lg bg-white/10 px-3 py-2.5">{stage === "waiting" ? "Caller ID matcher ready" : "Sample customer record matched"}</li>
-          {(stage === "logged" || stage === "follow-up") && <li className="solution-state-change flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2.5"><Check className="size-4 text-sky-brand" aria-hidden="true" /> Call activity saved</li>}
-          {stage === "follow-up" && <li className="solution-state-change flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2.5"><Check className="size-4 text-sky-brand" aria-hidden="true" /> Follow-up task created</li>}
-        </ul>
-        <p role="status" className="sr-only">{stageText}</p>
-      </div>
-    </div>
-  );
-}
-
 const projects = [
   { name: "Contact Center Software", icon: Headphones, text: "Build an agent workspace around the contact channels, campaigns, and supervisor reports your operation uses.", checkpoints: ["Agent and admin roles", "Campaign workflows", "Operational reporting"], href: "/services/call-center-dialer/" },
   { name: "Voice Messaging Solutions", icon: Radio, text: "Create voice messaging for alerts and notifications, with controls for audiences, recording, and responses.", checkpoints: ["Approved contact lists", "Message scheduling", "Delivery and response logging"], href: "/services/voice-broadcasting-software/" },
   { name: "PBX", icon: Layers3, text: "Design business call handling around extensions, forwarding, voicemail, queues, and conferencing.", checkpoints: ["Extension and queue plan", "Business-hours routing", "Voicemail and conferencing"], href: "/services/pbx-solution/" },
 ];
 
-function ProductOptions() {
-  const [selected, setSelected] = useState(0);
-  const { name, icon: Icon, text, checkpoints, href } = projects[selected];
-  return (
-    <div className="page-surface page-surface-warm rounded-3xl border p-5 sm:p-8">
-      <h3 className={panelTitle}>Choose a product to explore</h3>
-      <div role="group" aria-label="Custom product types" className="mt-5 flex flex-wrap gap-2">
-        {projects.map(({ name: option }, index) => (
-          <button key={option} type="button" aria-pressed={index === selected} onClick={() => setSelected(index)} className={`${control} aria-pressed:bg-[var(--page-ink)] aria-pressed:text-white`}>{option}</button>
-        ))}
-      </div>
-      <div key={name} className="solution-state-change page-dark mt-5 grid gap-5 rounded-2xl p-5 text-white sm:grid-cols-[1.25fr_1fr] sm:p-7">
-        <div>
-          <Icon className="mb-3 size-6 text-sky-brand" aria-hidden="true" />
-          <h4 className="font-display text-xl font-bold">{name}</h4>
-          <p className="mt-2 leading-relaxed text-ice">{text}</p>
-          <a href={href} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white underline underline-offset-4">Explore this service <ArrowRight className="size-4" aria-hidden="true" /></a>
-        </div>
-        <ul aria-label="Project checkpoints" className="grid content-center gap-2 text-sm">
-          {checkpoints.map((item) => <li key={item} className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2.5"><Check className="size-4 shrink-0 text-sky-brand" aria-hidden="true" />{item}</li>)}
-        </ul>
-      </div>
-      <p role="status" className="sr-only">Showing {name}.</p>
+
+const handoff = [
+  ["Waiting for a sample call","Simulate incoming call","Caller ID matcher ready"],
+  ["Incoming call","Log sample call","Caller ID matched to account 024"],
+  ["Call completed","Create follow-up","Call activity saved"],
+  ["Follow-up requested","Reset sample","Follow-up task created"],
+];
+
+export function CrmWorkflow() {
+  const [step,setStep]=useState(0);
+  const fields=[
+    ["Account",step>0?"Demo account · 024":"No record open"],
+    ["History",step>1?"Incoming call logged":"No activity"],
+    ["Next action",step>2?"Call back · Account team":"Unassigned"],
+  ];
+  return <section className="handoff" id="try" data-solution-entry aria-labelledby="try-title">
+    <h2 id="try-title" className="eyebrow">Sample customer · ID 024</h2>
+    <div className="events">
+      <h3>Call events</h3>
+      <ol>{handoff.map(([title],i)=><li key={title} aria-current={step===i?"step":undefined} data-done={step>i}>
+        <span>0{i+1}</span>{title}
+      </li>)}</ol>
+      <button className="action" onClick={()=>setStep((step+1)%handoff.length)}>{handoff[step][1]} <ArrowRight size={16}/></button>
     </div>
-  );
+    <div className="record">
+      <h3>CRM record</h3>
+      <dl>{fields.map(([name,value],i)=><div key={name} data-changed={i+1===step}>
+        <dt>{name}{step>i && <small>Updated at step 0{i+2}</small>}</dt><dd>{value}</dd>
+      </div>)}</dl>
+      <p role="status">{handoff[step][2]}</p>
+    </div>
+  </section>;
 }
 
-export function SolutionLab({ slug }: { slug: SolutionSlug }) {
-  switch (slug) {
-    case "browser-based-mobile-dialer": return <BrowserCall />;
-    case "voip-development": return <CallRouting />;
-    case "crm-development": return <CrmWorkflow />;
-    case "custom-product-development": return <ProductOptions />;
-  }
+const priorities=["Integration","Reporting","Scalability","Access controls"];
+export function ProductOptions() {
+  const [selected,select]=useState(0);
+  const [chosen,setChosen]=useState<string[]>([]);
+  const {name,icon:Icon,text,checkpoints,href}=projects[selected];
+  const brief=[name,text,...checkpoints.map(point=>"• "+point),"Priorities — "+(chosen.join(", ")||"To be discussed")].join("\n");
+  return <section id="try" className="builder" data-solution-entry>
+    <div>
+      <h2 id="try-title">What should we build for your team?</h2>
+      <div className="choice" role="group" aria-label="Custom product types">
+        {projects.map(({name,icon:Symbol},i)=><button key={name} aria-pressed={selected===i} onClick={()=>select(i)}>
+          <Symbol size={20}/>{name}{selected===i && <Check size={17}/>}
+        </button>)}
+      </div>
+      <fieldset><legend>Choose your priorities</legend>
+        {priorities.map(priority=><label key={priority}><input type="checkbox" checked={chosen.includes(priority)}
+          onChange={e=>setChosen(e.target.checked?[...chosen,priority]:chosen.filter(p=>p!==priority))}/>{priority}</label>)}
+      </fieldset>
+      <button className="text-link" onClick={()=>{select(0);setChosen([]);}}>Reset brief</button>
+    </div>
+    <article className="document">
+      <span className="eyebrow">Local draft · Nothing submitted</span>
+      <h3 role="status"><Icon size={22}/>{name}</h3>
+      <CopyText key={brief} value={brief} label="Brief"/>
+      <a className="text-link" href={href}>Explore this service <ArrowRight size={16}/></a>
+    </article>
+  </section>;
 }

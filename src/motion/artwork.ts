@@ -132,6 +132,7 @@ export function artwork(tl: gsap.core.Timeline, img: HTMLImageElement, scene: Sc
   tl.from(targets, { opacity: 0, ease: "power4.out", ...start,
     ...(about && !mobile ? { filter: "blur(4px)" } : {}),
     ...(mobile ? { rotationX: 0, rotationY: 0, y: 12, duration: .7 } : {}),
+    ...(img.closest(".services") ? { duration: mobile ? .84 : .96 } : {}),
     clearProps: "transform,opacity,filter,clipPath" }, .2);
   if (scene.depth && !mobile) {
     // The parent of the image is also the copy grid, so activate depth on the image alone after assembly.

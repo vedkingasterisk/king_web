@@ -35,6 +35,9 @@ const services = {
 
 const solutions = {
   solutions: "Solutions",
+  "solutions/route-grid": "Route Grid",
+  "solutions/voip-billing-software": "VoIP Billing Software",
+  "solutions/ai-integration": "AI Integration",
   "solutions/browser-based-mobile-dialer": "Browser Based Mobile Dialer",
   "solutions/voip-development": "VoIP Development",
   "solutions/crm-development": "CRM Integration",

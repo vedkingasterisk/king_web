@@ -1,8 +1,9 @@
 import type { SolutionSlug } from "./solutionRoutes";
 
-export type SolutionMedia = { hero: string; directoryImage?: string; gallery?: { src: string; label: string }[]; video?: string; photos?: string[] };
+export type SolutionScreen = { src: string; label: string };
+type ImageMedia = { hero: string; directoryImage?: string; gallery?: SolutionScreen[]; video?: string; photos?: string[] };
 
-export const solutionMedia: Record<SolutionSlug | "index", SolutionMedia> = {
+export const solutionMedia = {
   "index": {
     "hero": "/images/kingasterisk/solution-index.webp"
   },
@@ -98,5 +99,10 @@ export const solutionMedia: Record<SolutionSlug | "index", SolutionMedia> = {
     "photos": [
       "/images/kingasterisk/solution-custom-crm.webp"
     ]
-  }
-};
+  },
+  "route-grid": { preview: "routes" },
+  "voip-billing-software": { preview: "receipt" },
+  "ai-integration": { preview: "transcript" },
+} satisfies Record<SolutionSlug | "index", ImageMedia | { preview: "routes" | "receipt" | "transcript" }>;
+
+export type IllustratedSolution = { [K in SolutionSlug]: typeof solutionMedia[K] extends ImageMedia ? K : never }[SolutionSlug];

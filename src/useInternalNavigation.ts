@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { getCompanyPage } from "./data/companyRoutes";
-import { getServicePage } from "./data/serviceRoutes";
-import { getSolutionPage } from "./data/solutionRoutes";
+import { getServicePage, serviceHref } from "./data/serviceRoutes";
+import { getSolutionPage, solutionHref } from "./data/solutionRoutes";
 import { getPublicPage } from "./data/publicRoutes";
 
 export function resolvePage(path: string) {
@@ -29,6 +29,13 @@ export function useInternalNavigation() {
     // Static company pages include route-specific social and breadcrumb tags.
     const metadata = 'link[rel="canonical"],meta[property^="og:"],script[type="application/ld+json"]';
     document.head.querySelectorAll(metadata).forEach(tag => tag.remove());
+    if (route.servicePage || route.solutionPage) {
+      const canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      canonical.href = "https://kingasterisk.com" + (route.servicePage
+        ? serviceHref(route.servicePage.slug) : solutionHref(route.solutionPage!.slug));
+      document.head.append(canonical);
+    }
     if (route.companyPage) {
       const slug = route.companyPage.slug;
       const url = "https://kingasterisk.com/" + (slug === "clients-reviews" ? "client-reviews" : slug) + "/";

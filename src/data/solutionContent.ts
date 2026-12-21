@@ -1,4 +1,4 @@
-import type { SolutionSlug } from "./solutionRoutes";
+import type { IllustratedSolution } from "./solutionMedia";
 
 export type SolutionItem = {
   title: string;
@@ -17,7 +17,7 @@ type SolutionContent = {
   resource?: { label: string; href: string };
 };
 
-export const solutionContent: Record<SolutionSlug, SolutionContent> = {
+export const solutionContent: Record<IllustratedSolution, SolutionContent> = {
   "browser-based-mobile-dialer": {
     headline: "Your calling workspace, wherever the team works",
     description: "Make and receive contact center calls from a compatible browser on Android, iPhone, or desktop. WebRTC brings calling and account controls into the same online workspace.",
@@ -26,6 +26,7 @@ export const solutionContent: Record<SolutionSlug, SolutionContent> = {
       title: "What is a browser-based mobile dialer?",
       text: "It’s a calling interface that runs in a web browser. Agents can sign in and use their call controls on compatible devices, with the organization’s telephony setup connecting the calls. The same workflow can travel with an agent from their desk to their phone.",
     },
+    resource: { label: "Read browser dialer articles", href: "https://kingasterisk.com/category/browser-based-mobile-dialers/" },
     featureTitle: "Calling tools for mobile teams",
     features: [
       { title: "Make and receive calls", text: "Reach customers and teammates from the browser on a compatible phone, tablet, or computer." },

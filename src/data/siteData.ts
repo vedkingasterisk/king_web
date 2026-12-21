@@ -1,3 +1,4 @@
+import { SOLUTION_PAGES, solutionHref } from "./solutionRoutes";
 import { COMPANY_PAGES } from "./companyRoutes";
 
 export const SITE_META = {
@@ -97,28 +98,9 @@ export const SERVICES_NAV: NavLinkItem[] = [
   },
 ];
 
-export const SOLUTIONS_NAV: NavLinkItem[] = [
-  {
-    label: "Browser Based Mobile Dialer",
-    href: "/solutions/browser-based-mobile-dialer/",
-    description: "WebRTC calling right inside mobile browsers, no app install.",
-  },
-  {
-    label: "VoIP Development",
-    href: "/solutions/voip-development/",
-    description: "Custom internet-based voice and SIP communication systems.",
-  },
-  {
-    label: "CRM Integration",
-    href: "/solutions/crm-development/",
-    description: "Connect your CRM with calling workflows, APIs, and VICIdial.",
-  },
-  {
-    label: "Custom Product Development",
-    href: "/solutions/custom-product-development/",
-    description: "Tailored software engineered around your unique workflows.",
-  },
-];
+export const SOLUTIONS_NAV: NavLinkItem[] = SOLUTION_PAGES.map(({slug, label, description}) => ({
+  label, description, href: solutionHref(slug),
+}));
 
 export interface HeroSlide {
   id: string;

@@ -12,7 +12,7 @@ export function viewportReveals(root: HTMLElement, home = false) {
   const seen = new WeakSet<Element>();
   const waiting = new Set<Element>();
   const active = new Map<HTMLElement, gsap.core.Timeline>();
-  const skip = (el: HTMLElement) => el.matches(".sr-only, [aria-live], :target, :target *, :focus-within") ||
+  const skip = (el: HTMLElement) => el.matches(".services [data-video-frame]") || el.matches(".sr-only, [aria-live], :target, :target *, :focus-within") ||
     el.closest("dialog, #top, .editorial-hero, #about-overview, #about-overview + section, [hidden]");
 
   function enter(el: HTMLElement, index: number) {

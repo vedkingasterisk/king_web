@@ -5,6 +5,17 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 export function sections(root: HTMLElement, slug: string, mobile: boolean, signal: AbortSignal) {
+  if (root.hasAttribute("data-solution")) return;
+  if (root.hasAttribute("data-service")) {
+    // Only static chapter titles enter. Product interactions own their motion.
+    root.querySelectorAll("[data-service-heading]").forEach(heading => {
+      gsap.from(heading, {
+        y: 12, opacity: .72, duration: .45, clearProps: "transform,opacity",
+        scrollTrigger: { trigger: heading, start: "top 92%", once: true },
+      });
+    });
+    return;
+  }
   signal.addEventListener("abort", viewportReveals(root), { once: true });
   const select = (selector: string) => root.querySelectorAll<HTMLElement>(selector);
   const timeline = (trigger: Element) => gsap.timeline({
@@ -46,7 +57,6 @@ export function sections(root: HTMLElement, slug: string, mobile: boolean, signa
     reveal(".public-card svg", { scale: .65, opacity: 0 });
   }
   if (slug === "services") reveal("#service-list img", { ...mask, duration: 1 });
-  if (slug === "solutions") reveal("[aria-label='Choose a business goal'] button", { opacity: 0, x: -12 });
   if (slug === "our-culture" && !mobile) {
     select('button[aria-haspopup="dialog"] img').forEach(img => {
       gsap.fromTo(img, { scale: 1.04 }, { scale: 1, ease: "none",
@@ -62,6 +72,7 @@ export function sections(root: HTMLElement, slug: string, mobile: boolean, signa
     form.addEventListener("focusin", () => intro.progress(1), { signal, once: true });
   });
   select("#screens figure, [aria-label='Choose a screenshot'] + div").forEach(el => {
+    if (el.closest(".services")) return;
     if (mobile) timeline(el).from(el, { ...mask, clearProps: "clipPath" });
     else gsap.from(el, { scale: .94, ease: "none",
       scrollTrigger: { trigger: el, start: "top 85%", end: "top 30%", scrub: .85 } });

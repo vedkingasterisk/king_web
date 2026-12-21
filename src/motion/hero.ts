@@ -7,9 +7,23 @@ import { scenes } from "./heroScenes";
 gsap.registerPlugin(SplitText, DrawSVGPlugin);
 
 export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, events: AbortSignal) {
-  const hero = root.querySelector<HTMLElement>(".editorial-hero")!;
-  const heading = hero.querySelector("h1")!;
-  const copy = heading.parentElement!;
+  if (root.hasAttribute("data-solution")) {
+    const nodes = root.querySelectorAll("[data-solution-entry]");
+    if (!nodes.length || location.hash) return () => {};
+    const intro = gsap.from(nodes, {
+      paused: true, y: 12, opacity: .74, stagger: .075, duration: .65,
+      ease: "power3.out", clearProps: "transform,opacity",
+    });
+    if (document.documentElement.hasAttribute("data-ka-intro")) {
+      window.addEventListener("ka-reveal", () => intro.play(), { once: true, signal: events });
+    } else intro.play();
+    return () => { intro.revert(); };
+  }
+  const service = root.hasAttribute("data-service");
+  const hero = root.querySelector<HTMLElement>(".editorial-hero");
+  const heading = hero?.querySelector<HTMLElement>(service ? "[data-service-title]" : "h1");
+  const copy = service ? hero?.querySelector<HTMLElement>("[data-service-copy]") : heading?.parentElement;
+  if (!hero || !heading || !copy || (service && location.hash)) return () => {};
   const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out", duration: .55 } });
   const from = (selector: string, vars: gsap.TweenVars, at: number, scope: Element = hero) => {
     const nodes = scope.querySelectorAll(selector);
@@ -41,7 +55,7 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
       }, .5);
     }
   }
-  const image = hero.querySelector<HTMLImageElement>("img");
+  const image = hero.querySelector<HTMLImageElement>(service ? "[data-service-art]" : "img");
   if (image && scene) cleanup = artwork(tl, image, scene, about, mobile, events);
   else if (image && slug !== "our-team") {
     from("img", { clipPath: "inset(12% 0% 88% 0%)", scale: 1.075, duration: 1 }, .36);
@@ -105,7 +119,7 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
       break;
     }
   }
-  if (tl.duration() > 1.42) tl.timeScale(tl.duration() / 1.42);
+  if (!root.matches(".services") && tl.duration() > 1.42) tl.timeScale(tl.duration() / 1.42);
   const play = () => tl.play();
   hero.addEventListener("focusin", () => tl.progress(1), { once: true, signal: events });
   if (document.documentElement.hasAttribute("data-ka-intro")) {
