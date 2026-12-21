@@ -9,7 +9,7 @@ export function ProductVideoPlayer({ label, image, video }: {
   const [playing, setPlaying] = useState(false);
   return (
     <>
-      <div className="mt-6 aspect-video overflow-hidden rounded-2xl bg-midnight">
+      <div data-video-frame className="mt-6 aspect-video overflow-hidden rounded-2xl bg-midnight">
         {playing ? (
           <iframe
             title={`${label} video walkthrough`}

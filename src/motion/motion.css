@@ -1,0 +1,68 @@
+/* All motion-only styles are opt-in. Static pages retain their own cascade. */
+@media (prefers-reduced-motion: no-preference) {
+  html.lenis { scroll-behavior: auto; }
+  .editorial-page :is(.editorial-hero a.inline-flex, form button[type=submit]) {
+    translate: var(--pull-x, 0px) var(--pull-y, 0px);
+    transition-property: color, background-color, border-color, translate, scale;
+    transition-duration: 230ms;
+    transition-timing-function: cubic-bezier(.22,1,.36,1);
+  }
+  .editorial-page :is(button, a.inline-flex):active { scale: .98; }
+  .editorial-page :is(.lucide-arrow-right,.lucide-arrow-up-right,.lucide-chevron-down,
+    summary svg, #about-overview li svg, .lucide-plus, .public-card) {
+    transition: translate 260ms ease, rotate 260ms ease, scale 260ms ease,
+      box-shadow 230ms ease, border-color 230ms ease, background-color 230ms ease;
+  }
+  .editorial-page :is(button,a):hover .lucide-arrow-right { translate: 3px; }
+  .editorial-page a:hover .lucide-arrow-up-right { translate: 2px -2px; }
+  .editorial-page details:not(.editorial-faq-item)[open] > summary .lucide-plus { rotate: 45deg; }
+  .editorial-page .editorial-faq-item[open] > summary .lucide-plus { rotate: 180deg; }
+  .editorial-page details[open] > summary .lucide-chevron-down { rotate: 180deg; }
+  .editorial-page details[open] > :is(p,div) { animation: body-entry 340ms ease-out; }
+  .editorial-page:not(.company) details::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    overflow: clip;
+    transition: height .34s ease, content-visibility .34s allow-discrete;
+  }
+  .editorial-page:not(.company) details[open]::details-content { height: auto; }
+  .journey li::before { transition: border-color .28s, background-color .28s, scale .28s; }
+  .journey li:has(details[open])::before { animation: point-settle .4s ease; }
+  .editorial-page .ivr-branch[data-active=true]::before { animation: branch-entry .35s ease-out; }
+  .editorial-page :is(.demo-control,.ivr-branch,.demo-timeline > *) { transition: background-color .24s, border-color .24s, color .24s, scale .2s; }
+  .editorial-page :is(.demo-timeline dd, .ivr-branch[data-active=true], .demo-timeline [aria-current=step]) {
+    animation: body-entry .35s ease-out;
+  }
+  .editorial-page :is(.public-card img, .editorial-faq-item, #screens figure img, .departments h3,
+    [aria-label="Select product"] ~ .grid li, .company figure figcaption, [aria-label="Workflow steps"] + div [role=status]) {
+    animation: body-entry .48s cubic-bezier(.22,1,.36,1) backwards;
+  }
+  .editorial-page :is(.public-card img, #screens figure img) { animation: media-entry .78s cubic-bezier(.22,1,.36,1); }
+  .editorial-page :is(.public-card,.editorial-faq-item, [aria-label="Select product"] ~ .grid li):nth-child(3n+2) { animation-delay: .09s; }
+  .editorial-page :is(.public-card,.editorial-faq-item, [aria-label="Select product"] ~ .grid li):nth-child(3n) { animation-delay: .18s; }
+  .editorial-page .public-card { animation: body-entry .5s cubic-bezier(.22,1,.36,1) backwards; }
+  .ka-dropdown a { animation: menu-entry .34s cubic-bezier(.22,1,.36,1) backwards; }
+  .ka-dropdown a:nth-child(2) { animation-delay: .04s; }
+  .ka-dropdown a:nth-child(3) { animation-delay: .08s; }
+  .ka-dropdown a:nth-child(n+4) { animation-delay: .12s; }
+  .ka-changing #main-content { view-transition-name: ka-page; }
+  .ka-changing::view-transition { pointer-events: none; }
+  .ka-changing::view-transition-group(root) { animation: none; }
+  .ka-changing::view-transition-old(root) { display: none; }
+  .ka-changing::view-transition-new(root) { animation: none; }
+  .ka-changing::view-transition-old(ka-page) { animation: page-out .36s ease-in both; }
+  .ka-changing::view-transition-new(ka-page) { animation: page-in .4s ease-out both; }
+  .ka-changing::view-transition-group(ka-page) { animation-duration: .4s; }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .editorial-page .public-card:hover { translate: 0 -4px; }
+  #about-overview li:hover svg { scale: 1.09; rotate: -5deg; }
+  .editorial-page .public-card:hover .lucide-phone { rotate: -10deg; }
+}
+@keyframes body-entry { from { opacity: .15; translate: 0 8px; } }
+@keyframes point-settle { 50% { scale: 1.14; } }
+@keyframes media-entry { from { clip-path: inset(8% 4% 12% 4%); } to { clip-path: inset(0%); } }
+@keyframes menu-entry { from { opacity: 0; translate: -6px 0; } }
+@keyframes branch-entry { from { transform: scaleX(0); } }
+@keyframes page-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(9px); } }

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./editorial.css";
 @import "./ambient.css";
+@import "./motion/motion.css";
 
 @theme {
   --color-midnight: #041426;
@@ -121,22 +122,6 @@ html.lenis body {
   background-color: rgb(255 255 255 / 20%);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .public-hero-copy > * {
-    animation: public-hero-copy-in 650ms cubic-bezier(.21, .7, .3, 1) both;
-  }
-
-  .public-hero-copy > h1 { animation-delay: 80ms; }
-  .public-hero-copy > p { animation-delay: 160ms; }
-  .public-hero-copy > a { animation-delay: 240ms; }
-
-
-}
-
-@keyframes public-hero-copy-in {
-  from { opacity: .25; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 .public-card {
   transition: box-shadow 200ms ease, border-color 200ms ease;

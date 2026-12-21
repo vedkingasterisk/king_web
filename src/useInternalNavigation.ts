@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { getCompanyPage } from "./data/companyRoutes";
 import { getServicePage } from "./data/serviceRoutes";
 import { getSolutionPage } from "./data/solutionRoutes";
@@ -60,7 +61,6 @@ export function useInternalNavigation() {
     function changePage() {
       if (location.pathname === path) return;
       setPath(location.pathname);
-      window.scrollTo({ top: 0, behavior: "instant" });
     }
     function click(event: MouseEvent) {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
@@ -69,8 +69,17 @@ export function useInternalNavigation() {
       if (!link || link.target || link.hasAttribute("download") || link.origin !== location.origin ||
           link.pathname === path || !resolvePage(link.pathname).page) return;
       event.preventDefault();
-      history.pushState(null, "", link.href);
-      changePage();
+      const navigate = () => {
+        history.pushState(null, "", link.href);
+        flushSync(changePage);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      };
+      const html = document.documentElement;
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          html.classList.contains("ka-changing")) return navigate();
+      html.classList.add("ka-changing");
+      const transition = document.startViewTransition(navigate);
+      transition.finished.finally(() => html.classList.remove("ka-changing"));
     }
     document.addEventListener("click", click);
     window.addEventListener("popstate", changePage);

@@ -15,9 +15,12 @@ const ServicesPage = lazy(() => import("./components/ServicesPage"));
 const SolutionsPage = lazy(() => import("./components/SolutionsPage"));
 const PublicPage = lazy(() => import("./components/PublicPage"));
 const BlogPage = lazy(() => import("./components/BlogPage"));
+const PageMotion = lazy(() => import("./motion/PageMotion"));
 
 export function App() {
   const { companyPage, servicePage, solutionPage, publicPage, internal, path } = useInternalNavigation();
+  const slug = companyPage?.slug || publicPage?.slug || servicePage?.slug || solutionPage?.slug ||
+    (servicePage ? "services" : "solutions");
 
   return (
     <MotionConfig reducedMotion="user">
@@ -29,7 +32,7 @@ export function App() {
           Skip to main content
         </a>
 
-        <Navbar key={path} />
+        <Navbar path={path} />
         <KingAsteriskPreloader />
         {internal ? <DigitalCallRoutingBackground /> : <KingAsteriskParticleBackground />}
 
@@ -45,6 +48,7 @@ export function App() {
               : publicPage?.slug === "blog" ? <BlogPage page={publicPage.page} />
               : publicPage ? <PublicPage page={publicPage} />
               : <HomePage />}
+            {internal && <PageMotion slug={slug} />}
           </Suspense>
         </main>
 

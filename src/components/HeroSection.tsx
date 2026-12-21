@@ -78,14 +78,22 @@ export function HeroSection() {
     const video = videoRef.current;
     if (!video) return;
 
-    if (isPaused) {
-      video.pause();
-    } else {
-      void video.play().catch(() => {
-        // The poster is displayed if the browser blocks playback.
-      });
+    let visible = false;
+    function updatePlayback() {
+      if (!visible || isPaused || prefersReducedMotion || document.hidden) video?.pause();
+      else void video?.play().catch(() => { /* Keep the original poster. */ });
     }
-  }, [isPaused, loadVideo]);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      updatePlayback();
+    });
+    observer.observe(video);
+    document.addEventListener("visibilitychange", updatePlayback);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updatePlayback);
+    };
+  }, [isPaused, loadVideo, prefersReducedMotion]);
 
   return (
     <section

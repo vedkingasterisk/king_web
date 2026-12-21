@@ -32,7 +32,7 @@ import {
   teamGroups,
 } from "../data/companyContent";
 import { COMPANY_PAGES, type CompanyPageInfo } from "../data/companyRoutes";
-import { motion, animate, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import {
   story,
   products,
@@ -109,25 +109,11 @@ function SearchField({
 }
 
 function Counter({ value, label }: { value: number; label: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const visible = useInView(ref, { once: true });
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    if (!visible || reduced) return;
-    const controls = animate(0, value, {
-      duration: 1.2,
-      onUpdate: (n) => {
-        if (ref.current)
-          ref.current.textContent = Math.round(n).toLocaleString("en-US");
-      },
-    });
-    return () => controls.stop();
-  }, [visible, value, reduced]);
   return (
     <div>
       <dt className="text-sm font-medium">{label}</dt>
       <dd className="mt-1 text-3xl font-bold text-royal tabular-nums">
-        <span ref={ref}>{value.toLocaleString("en-US")}</span>+
+        <span data-count={value}>{value.toLocaleString("en-US")}</span>+
       </dd>
     </div>
   );
@@ -615,8 +601,9 @@ function Pricing() {
         className="mt-9 grid items-stretch gap-5 md:grid-cols-3"
         key={active}
       >
-        {product.plans.map(({ title, price, period, features, href }) => (
+        {product.plans.map(({ title, price, period, features, href }, index) => (
           <EnterView
+            delay={index * .105}
             key={title}
             className={card + " flex flex-col bg-white only:md:col-start-2"}
           >

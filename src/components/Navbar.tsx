@@ -22,13 +22,20 @@ import { useWebsiteLanguage, WEBSITE_LANGUAGES } from "../utils/useWebsiteLangua
 
 type MenuKey = "company" | "services" | "solutions" | null;
 
-export function Navbar() {
+export function Navbar({ path }: { path: string }) {
   const { language, changeLanguage } = useWebsiteLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState<MenuKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileAccordion, setMobileAccordion] = useState<MenuKey>(null);
   const closeTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    setActiveMenu(null);
+    setMobileOpen(false);
+    setMobileAccordion(null);
+    return () => { if (closeTimer.current !== null) clearTimeout(closeTimer.current); };
+  }, [path]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -256,10 +263,10 @@ export function Navbar() {
               initial={{ opacity: 0, y: 10, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.985 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               onMouseEnter={cancelClose}
               onMouseLeave={scheduleClose}
-              className="mx-auto mt-2.5 hidden max-w-[1180px] px-4 lg:block"
+              className="ka-dropdown mx-auto mt-2.5 hidden max-w-[1180px] px-4 lg:block"
             >
               <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#041426]/95 p-7 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
                 {activeMenu === "company" && (

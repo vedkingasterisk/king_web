@@ -114,8 +114,6 @@ body:has(.company dialog[open]) {
   .company [data-visible="false"] .route {
     animation-play-state: paused;
   }
-  .company .editorial-hero img,
-  .company dialog img,
   .company figure > blockquote {
     animation: unmask 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
