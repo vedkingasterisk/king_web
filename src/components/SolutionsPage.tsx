@@ -10,7 +10,7 @@ import "../solutions.css";
 const pages: Record<SolutionSlug, {body:ComponentType; sections:Record<string,string>}> = {
   "browser-based-mobile-dialer": {body:BrowserDialer, sections:{
     try:"Call simulator",screens:"Screen tour",overview:"Overview","mobile-access":"Smartphone access",
-    features:"Calling tools",video:"Video",benefits:"Benefits",efficiency:"Efficiency",
+    features:"Calling tools",video:"Video",benefits:"Benefits",
   }},
   "voip-development": {body:VoiceDevelopment, sections:{
     try:"Voice path",overview:"Overview",features:"Capabilities",routing:"Routing scenarios",partner:"Why KingAsterisk",process:"Delivery phases",benefits:"Trade-offs",
@@ -23,7 +23,7 @@ const pages: Record<SolutionSlug, {body:ComponentType; sections:Record<string,st
     try:"Project brief",overview:"Overview",process:"Delivery",features:"Decisions","custom-crm":"Custom CRM",benefits:"Long-term value",
   }},
   "route-grid": {body:RouteGrid, sections:{try:"Routing simulation",overview:"Rules",features:"Selection",benefits:"Exceptions"}},
-  "voip-billing-software": {body:Billing, sections:{try:"Call calculator",overview:"Call record",features:"Increments",benefits:"Review"}},
+  "voip-billing-software": {body:Billing, sections:{try:"Call calculator",screens:"Billing screens",overview:"Call record",features:"Increments",benefits:"Review"}},
   "ai-integration": {body:Notes, sections:{try:"Transcript",overview:"Sources",features:"Review",benefits:"CRM fields"}},
 };
 

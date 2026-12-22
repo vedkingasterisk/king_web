@@ -167,7 +167,7 @@ export interface SolutionItem {
   title: string;
   description: string;
   href: string;
-  iconName: "headset" | "sliders" | "network" | "database" | "phone-call" | "globe";
+  iconName: "headset" | "sliders" | "network" | "database" | "phone-call" | "globe" | "sparkles";
   tags: string[];
 }
 
@@ -225,6 +225,14 @@ export const CONTACT_CENTER_SOLUTIONS: SolutionItem[] = [
     href: "/services/multi-language-dialer/",
     iconName: "globe",
     tags: ["English", "Spanish", "German", "Global Markets"],
+  },
+  {
+    id: "ai-integration",
+    title: "AI Integration",
+    description: "Turn call transcripts into summaries and follow-up tasks that agents can review before saving a CRM note.",
+    href: "/solutions/ai-integration/",
+    iconName: "sparkles",
+    tags: ["Call transcript", "AI summary", "CRM note"],
   },
 ];
 

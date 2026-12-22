@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import type { Screen } from "../data/serviceMedia";
 
@@ -11,10 +11,12 @@ const vicidialScreenNotes = [
   "Compare campaign rows and open the settings for the campaign you want to change.",
 ];
 
-export function Screens({ items, panorama = false, vicidial = false, supporting = false }: {
+export function Screens({ items, panorama = false, vicidial = false, supporting = false, selection }: {
   items: Screen[]; panorama?: boolean; vicidial?: boolean; supporting?: boolean;
+  selection?: { index: number; choose: (index: number) => void; fallback?: ReactNode };
 }) {
-  const [selected, setSelected] = useState(0);
+  const [localIndex, setSelected] = useState(0);
+  const selected = selection?.index ?? localIndex;
   const [guided, setGuided] = useState(vicidial);
   const touch = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -46,11 +48,12 @@ export function Screens({ items, panorama = false, vicidial = false, supporting 
     };
   }, [guided, items.length]);
   const item = items[selected];
-  const source = item.original ?? item.image;
+  const source = item?.original ?? item?.image;
   function move(index: number) {
     setGuided(false);
     const next = (index + items.length) % items.length;
-    setSelected(next);
+    if (selection) selection.choose(next);
+    else setSelected(next);
     const strip = screenChoices.current;
     if (strip && strip.scrollWidth > strip.clientWidth) {
       const choice = strip.querySelectorAll("button")[next];
@@ -79,7 +82,7 @@ export function Screens({ items, panorama = false, vicidial = false, supporting 
     <a className="demo-control" target="_blank" rel="noreferrer" href={source}>Open full image <ArrowUpRight size={16} aria-hidden /></a>
   </>;
   return <div className="screen-tour" data-tour={vicidial} data-panorama={panorama} onKeyDown={keys}>
-    <figure ref={stage}>
+    {item ? <figure ref={stage}>
       <div className="screen-frame" onTouchStart={e => { touch.current = e.touches.length === 1 ? e.touches[0].clientX : null; }}
         onTouchEnd={e => {
           if (touch.current === null) return;
@@ -109,7 +112,7 @@ export function Screens({ items, panorama = false, vicidial = false, supporting 
           {vicidial && <button type="button" className="demo-control guide-switch" aria-pressed={guided} onClick={() => setGuided(!guided)}>Follow scroll</button>}
         </div>
       </figcaption>
-    </figure>
+    </figure> : selection?.fallback}
     {items.length > 1 && <div ref={screenChoices} role="group" aria-label={supporting ? "Choose an example" : "Choose a product screen"} className="screen-options">
       {items.map(({ label, image }, index) => (
         <button type="button" key={image} aria-label={label} aria-pressed={selected === index} onClick={() => move(index)}>
@@ -119,20 +122,20 @@ export function Screens({ items, panorama = false, vicidial = false, supporting 
         </button>
       ))}
     </div>}
-    <dialog ref={dialog} aria-label="Full screen product image" onClose={() => { setOpen(false); enlarge.current?.focus({preventScroll:true}); }}>
+    {item && <dialog ref={dialog} aria-label="Full screen product image" onClose={() => { setOpen(false); enlarge.current?.focus({preventScroll:true}); }}>
       <div className="sample-actions">
         <button type="button" className="demo-control" onClick={() => dialog.current?.close()}><X size={18} aria-hidden /> Close</button>
         {controls}
         <strong role="status">{item.label}</strong>
       </div>
       {open && <img alt={item.label} src={source} />}
-    </dialog>
+    </dialog>}
   </div>;
 }
 
-export function Examples({ items, label }: { items: Screen[]; label: string }) {
-  const [open, setOpen] = useState(false);
-  return <details id="examples" className="service-examples" onToggle={event => setOpen(event.currentTarget.open)}>
+export function Examples({ items, label, defaultOpen = false }: { items: Screen[]; label: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return <details id="examples" open={open} className="service-examples" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{label} ({items.length})</summary>
     {open && <Screens supporting items={items} />}
   </details>;

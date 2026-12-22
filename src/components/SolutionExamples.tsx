@@ -1,6 +1,8 @@
 import {useRef, useState} from "react";
 import { ArrowRight, Check, FileText, RotateCcw, X } from "lucide-react";
 import { destinations, rankRoutes, rateCall, reviewedNote, suggestions, transcript, type Carrier, type Destination, type Policy, type Rule } from "../data/solutionExamples";
+import { solutionMedia } from "../data/solutionMedia";
+import { Gallery } from "./SolutionGallery";
 import { Chapter, Closing, CopyText } from "./SolutionParts";
 
 function Actions({primary,secondary}: {primary:string;secondary:string}) {
@@ -114,6 +116,7 @@ export function Billing() {
         <small>Rounded once to the nearest cent, half up. Sample rates exclude taxes and fees. This is not a quotation.</small>
       </article>
     </section>
+    <Gallery items={solutionMedia["voip-billing-software"].gallery} variant="billing" />
     <div className="explanation">
       <Chapter id="overview" title="Read the call record"><p>Start with the destination, connection status and answered duration. These are the details a rating workflow uses to match a call to the selected rule.</p></Chapter>
       <Chapter id="features" title="Compare billing increments"><p>One plan rounds each started minute up to a full minute. Another bills the first minute and then rounds the remaining time to six-second intervals. Change the rule to see how the same call is rated.</p></Chapter>

@@ -100,7 +100,23 @@ html.lenis body {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.live-demo-player:fullscreen > iframe {
+.live-demo-viewport {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  width: 100%;
+  max-height: 70svh;
+  background: #f5f6fa;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
+@media (max-width: 600px) {
+  .live-demo-viewport { aspect-ratio: 42 / 100; max-height: 80svh; }
+}
+
+.live-demo-player:fullscreen > .live-demo-viewport {
+  aspect-ratio: auto;
+  max-height: none;
   height: 100%;
   min-height: 0;
 }
@@ -226,10 +242,10 @@ html.lenis body {
 
 /* Signature subtle glassmorphism */
 .glass-nav-dark {
-  background: rgba(4, 20, 38, 0.72);
+  background: rgba(6, 29, 53, 0.97);
   backdrop-filter: blur(18px) saturate(145%);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(172, 220, 255, 0.48);
   box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 

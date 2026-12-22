@@ -45,9 +45,14 @@ for(const page of [SOLUTIONS_INDEX,...SOLUTION_PAGES]){
     for(const file of [m.hero,m.directoryImage,...m.photos??[],...m.gallery?.map(s=>s.src)??[]].filter(Boolean)) await access("dist"+file);
     if(m.gallery){
       const browser=page.slug==="browser-based-mobile-dialer";
-      assert.equal(m.gallery.length,browser?7:9);
-      assert.equal(m.video,browser?"_weiraZ9wz8":"Fxuxg5xk6k8");
-      assert.ok(output.includes("watch?v="+m.video));
+      const billing=page.slug==="voip-billing-software";
+      assert.equal(m.gallery.length,browser?7:billing?10:9);
+      if (billing) {
+        for(const screen of m.gallery) assert.ok(output.includes(screen.label));
+      } else {
+        assert.equal(m.video,browser?"_weiraZ9wz8":"Fxuxg5xk6k8");
+        assert.ok(output.includes("watch?v="+m.video));
+      }
       for(const [index,screen] of m.gallery.entries())assert.equal(screen.src,"/images/kingasterisk/solution-"+page.slug+"-screen-"+(index+1)+".webp");
     }
   });

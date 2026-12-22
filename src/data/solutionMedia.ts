@@ -1,6 +1,6 @@
 import type { SolutionSlug } from "./solutionRoutes";
 
-export type SolutionScreen = { src: string; label: string };
+export type SolutionScreen = { src: string; label: string; description?: string };
 type ImageMedia = { hero: string; directoryImage?: string; gallery?: SolutionScreen[]; video?: string; photos?: string[] };
 
 export const solutionMedia = {
@@ -40,9 +40,6 @@ export const solutionMedia = {
       }
     ],
     "video": "_weiraZ9wz8",
-    "photos": [
-      "/images/kingasterisk/solution-browser-efficiency.webp"
-    ],
     "directoryImage": "/images/kingasterisk/solution-browser-directory.webp"
   },
   "voip-development": {
@@ -101,8 +98,22 @@ export const solutionMedia = {
     ]
   },
   "route-grid": { preview: "routes" },
-  "voip-billing-software": { preview: "receipt" },
+  "voip-billing-software": {
+    preview: "receipt",
+    gallery: [
+      { label: "Billing overview", description: "Compare balances, revenue and recent transactions in one view." },
+      { label: "Dashboard", description: "Check active numbers, call volume and traffic by server." },
+      { label: "Rate plans", description: "Set per-minute or per-second rates, minimum durations and connection fees." },
+      { label: "Balances and rates", description: "Check the balance, rate plan and credit limit for each account." },
+      { label: "Recharge", description: "Add funds, adjust a balance or review pending requests." },
+      { label: "DID numbers", description: "Assign phone numbers to users and select the server that receives each call." },
+      { label: "Servers", description: "Review Asterisk servers, channel limits and routing status." },
+      { label: "Logs", description: "Filter call records, routing events and account activity by date." },
+      { label: "Users", description: "Manage roles and check which numbers and servers belong to each user." },
+      { label: "Sign in", description: "Access the DID management and routing portal." },
+    ].map((screen, i) => ({ ...screen, src: `/images/kingasterisk/solution-voip-billing-software-screen-${i+1}.webp` })),
+  },
   "ai-integration": { preview: "transcript" },
-} satisfies Record<SolutionSlug | "index", ImageMedia | { preview: "routes" | "receipt" | "transcript" }>;
+} satisfies Record<SolutionSlug | "index", ImageMedia | { preview: "routes" | "receipt" | "transcript"; gallery?: SolutionScreen[] }>;
 
 export type IllustratedSolution = { [K in SolutionSlug]: typeof solutionMedia[K] extends ImageMedia ? K : never }[SolutionSlug];

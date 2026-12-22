@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import "../services.css";
 import "../serviceLayouts.css";
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Maximize2, Minimize2,
+  ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Headphones, Maximize2, MessageCircle, Minimize2, Timer,
 } from "lucide-react";
 import { ProductVideoPlayer } from "./ProductVideoPlayer";
 import { ServiceDemo } from "./TelephonyDemos";
@@ -170,7 +170,7 @@ function Resources({ page }: { page: ServicePageInfo }) {
   const vicidial = slug === "custom-vicidial";
   const media = serviceMedia[slug];
   return <div className="resources">
-    <Examples items={media.illustrations} label={vicidial ? "More custom dashboards and reports" : "View feature examples"} />
+    <Examples defaultOpen={slug === "ivr-solution"} items={media.illustrations} label={vicidial ? "More custom dashboards and reports" : "View feature examples"} />
     {articles[slug] && <a className={`${outline} mt-4`} href={`https://kingasterisk.com/category/${articles[slug]}`}>Read related articles <ArrowUpRight size={16} aria-hidden /></a>}
     {vicidial && <aside className="mt-6 grid gap-3">
       <a className="font-semibold text-royal underline" href="/portfolios/">Browse customization projects</a>
@@ -199,11 +199,14 @@ function parts(page: ServicePageInfo) {
   const flow = <ol className="flow-notes">
     {content.flow.map(([name, detail], i) => <li key={name}><span>0{i+1}</span><h3>{name}</h3><p>{detail}</p></li>)}
   </ol>;
-  const topic = (i: number, layout = "columns") => {
+  const topic = (i: number, layout = "columns", icons?: typeof Timer[]) => {
     const group = content.topics[i];
     return <article className={`topic ${layout}`} key={group.title}>
       <h3>{group.title}</h3>
-      <dl>{group.items.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+      <dl>{group.items.map(([name, text], index) => {
+        const Icon = icons?.[index];
+        return <div key={name}><dt>{Icon && <Icon aria-hidden />}{name}</dt><dd>{text}</dd></div>;
+      })}</dl>
     </article>;
   };
   const capabilities = <ServiceHeading>{`What ${label} can do`}</ServiceHeading>;
@@ -341,13 +344,13 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
       <Chapter id="workflow"><Pair>{art}<div>{heading}{flow}</div></Pair></Chapter>
     </>,
   }),
-  "multi-language-dialer": ({heading,stage,gallery,flow,topic,capabilities,video}) => ({
-    order:["workflow","video","capabilities","screens"], closing:"columns",
+  "multi-language-dialer": ({heading,stage,flow,topic,capabilities,video}) => ({
+    order:["workflow","screens","video","capabilities"], closing:"columns",
     opening:<div className="language-map">{heading}{stage}</div>,
     chapters:<>
       <Chapter>{video}</Chapter>
       <Chapter id="capabilities">{capabilities}{flow}{topic(0,"editorial")}{topic(2)}</Chapter>
-      <Pair>{topic(1,"list")}{gallery}</Pair>
+      {topic(1,"editorial")}
     </>,
   }),
   "avatar-dialer": ({heading,stage,video,art,flow,topic,capabilities}) => ({
@@ -362,7 +365,7 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
     order:["ivr-keypad","workflow","capabilities"], closing:"band",
     chapters:<>
       <Chapter id="workflow" style="branch-flow">{heading}{flow}</Chapter>
-      <Chapter id="capabilities"><Pair>{art}<div>{capabilities}{topic(1,"list")}</div></Pair>{topic(0,"matrix")}{topic(2)}</Chapter>
+      <Chapter id="capabilities"><Pair>{art}<div>{capabilities}{topic(1,"list")}</div></Pair>{topic(0,"matrix")}{topic(2,"columns ivr-benefits",[Timer,MessageCircle,Headphones])}</Chapter>
     </>,
   }),
   "voice-broadcasting-software": ({heading,stage,art,flow,topic,capabilities,gallery}) => ({
@@ -427,7 +430,15 @@ function ServiceHero({page, target, action}: {page: ServicePageInfo; target: Sec
         }}>
           <ServiceDemo slug={slug} compact={!expanded} />
         </div>
-      </div> : <img data-service-art src={vicidial ? media.gallery?.[0].image : media.hero}
+      </div> : slug === "avatar-dialer" ? (
+        <div className="avatar-art" aria-hidden="true">
+          <img data-service-art className="editorial-art w-full" src={media.hero} alt="" fetchPriority="high" />
+          <div className="avatar-wave">
+            {[22,45,75,50,96,62,36,82,68,42,21].map((height,i) =>
+              <span key={i} style={{height: height+"%", animationDelay: (2+i*.055)+"s"}} />)}
+          </div>
+        </div>
+      ) : <img data-service-art src={vicidial ? media.gallery?.[0].image : media.hero}
         alt={vicidial ? "VICIdial administrator workspace" : slug === "call-center-dialer" ? "Contact center dashboard" : ""}
         fetchPriority="high" className="editorial-art w-full object-contain" />}
     </div>

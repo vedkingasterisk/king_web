@@ -1,6 +1,10 @@
 import { motion } from "framer-motion";
 import {
+  ArrowRight,
   ArrowUpRight,
+  AudioLines,
+  FileCheck2,
+  Sparkles,
   Database,
   Globe,
   Headphones,
@@ -18,10 +22,11 @@ const ICONS: Record<SolutionItem["iconName"], typeof Headphones> = {
   database: Database,
   "phone-call": PhoneCall,
   globe: Globe,
+  sparkles: Sparkles,
 };
 
 export function SolutionsBento() {
-  const [ccSoftware, customVici, asteriskDev, crmInt, pbx, multiLang] =
+  const [ccSoftware, customVici, asteriskDev, crmInt, pbx, multiLang, ai] =
     CONTACT_CENTER_SOLUTIONS;
 
   return (
@@ -332,6 +337,47 @@ export function SolutionsBento() {
                 </div>
               </div>
             </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.6 }}
+            className="md:col-span-12"
+          >
+            <SpotlightCard
+              spotColor="rgba(101, 183, 234, .2)"
+              className="group grid items-center gap-8 rounded-3xl border border-[#65B7EA]/30 bg-[#EAF5FC] p-7 sm:p-10 lg:grid-cols-2 lg:p-12"
+            >
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="grid size-11 place-items-center rounded-xl bg-[#041426] text-[#FFB45C]">
+                    <Sparkles size={21} aria-hidden />
+                  </span>
+                  <span className="font-mono text-[11px] tracking-widest text-slate-500">07</span>
+                </div>
+                <h3 className="mt-6 font-display text-2xl font-bold text-[#041426] sm:text-3xl">{ai.title}</h3>
+                <p className="mt-3 max-w-lg text-[15.5px] leading-[1.7] text-slate-600">{ai.description}</p>
+                <a href={ai.href} aria-label="Learn more about AI Integration"
+                  className="mt-7 inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#103E70]">
+                  <span>Learn more</span><ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </div>
+              <ol className="flex items-center justify-between gap-1 sm:gap-3">
+                {[AudioLines, Sparkles, FileCheck2].map((Icon, i) => (
+                  <li key={ai.tags[i]} className="flex flex-1 items-center gap-1 last:flex-none sm:gap-3">
+                    <div className="flex w-16 flex-col items-center gap-3 text-center text-xs font-semibold text-[#103E70] sm:w-28 sm:text-sm">
+                      <span className={`grid size-14 place-items-center rounded-2xl shadow-lg shadow-sky-900/10 sm:size-20 ${i===1 ? "bg-[#103E70] text-[#FFB45C]" : "bg-white"}`}>
+                        <Icon aria-hidden className="size-6 sm:size-8" />
+                      </span>
+                      {ai.tags[i]}
+                    </div>
+                    {i < 2 && <ArrowRight aria-hidden className="mb-8 min-w-3 flex-1 text-[#4385b0]" />}
+                  </li>
+                ))}
+              </ol>
+            </SpotlightCard>
           </motion.div>
         </div>
       </div>

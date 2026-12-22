@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Building2, Headphones, Languages, Mail, Megaphone, Network, PhoneCall, PhoneIncoming, Server, Workflow } from "lucide-react";
+import { Building2, Database, HardDrive, Headphones, Languages, Mail, Megaphone, Monitor, Network, PhoneCall, PhoneIncoming, Server, Workflow } from "lucide-react";
+import { Screens } from "./ServiceScreens";
+import { serviceMedia } from "../data/serviceMedia";
 import type { ServiceSlug } from "../data/serviceRoutes";
 import { DialerComparison, leads, Advance } from "./DialerWorkspaces";
 
@@ -171,19 +173,50 @@ const locales = [
   ["हिन्दी", "hi", "इनकमिंग कॉल", "ग्राहक विवरण", "ऑर्डर की जानकारी"],
 ];
 
+const languageScreens = serviceMedia["multi-language-dialer"].gallery!;
+const sampleControls: Record<string, string[]> = {
+  en: ["Answer", "Hold", "Transfer"],
+  fr: ["Répondre", "Attente", "Transférer"],
+  fil: ["Sagutin", "I-hold", "Ilipat"],
+  nl: ["Opnemen", "Wachtstand", "Doorverbinden"],
+  ms: ["Jawab", "Tahan", "Pindahkan"],
+};
+
 function LanguageDemo() {
-  const [locale, setLocale] = useState(0);
-  const [, lang, incoming, record, request] = locales[locale];
-  return <div className="sample language-desk">
-    <div>
-      <label><Languages size={20} aria-hidden /> Sample agent language<select value={locale} onChange={e => setLocale(+e.target.value)}>{locales.map(([name], index) => <option key={name} value={index}>{name}</option>)}</select></label>
-      <p>Only this fictional workspace changes. The site language stays the same.</p>
+  const [locale, setLocale] = useState(2);
+  const [name, lang, incoming, record, request] = locales[locale];
+  const index = languageScreens.findIndex(screen => screen.lang === lang);
+  return <div className="language-preview">
+    <div className="sample language-desk">
+      <div>
+        <label><Languages size={20} aria-hidden /> Sample agent language
+          <select value={locale} onChange={e => setLocale(+e.target.value)} aria-controls="screens">
+            {locales.map(([name], index) => <option key={name} value={index}>{name}</option>)}
+          </select>
+        </label>
+        <p>Only this fictional workspace changes. The site language stays the same.</p>
+      </div>
+      <div lang={lang} role="status" className="rounded-xl bg-white p-5">
+        <p className="demo-label">{incoming}</p>
+        <h3>{record} · Mira</h3>
+        <p>{request} #024</p>
+      </div>
     </div>
-    <div lang={lang} role="status" className="rounded-xl bg-white p-5">
-      <p className="demo-label">{incoming}</p>
-      <h3>{record} · Mira</h3>
-      <p>{request} #024</p>
-    </div>
+    <section id="screens" aria-label="Product screens">
+      <Screens items={languageScreens} selection={{
+        index,
+        choose: next => setLocale(locales.findIndex(([,code]) => code === languageScreens[next].lang)),
+        fallback: index < 0 && <figure className="agent-sample">
+          <figcaption>{name} · Sample interface</figcaption>
+          <div lang={lang}>
+            <p><PhoneIncoming aria-hidden />{incoming}</p>
+            <strong>{record} · Mira</strong>
+            <p>{request} #024</p>
+            <ul>{sampleControls[lang].map(action => <li key={action}>{action}</li>)}</ul>
+          </div>
+        </figure>,
+      }} />
+    </section>
   </div>;
 }
 
@@ -296,30 +329,40 @@ function Switchboard({compact}: {compact: boolean}) {
 }
 
 const loads = [
-  ["Normal", [10,10,10], "Each node takes an equal share of new calls."],
-  ["Heavy load", [18,18,18], "The same three nodes share a larger batch."],
-  ["Interruption", [27,0,27], "B is offline. New calls go to A and C if capacity allows. Active calls may be interrupted."],
-  ["Recovery", [18,18,18], "B passes its health check and rejoins the rotation for new calls."],
+  ["Normal", [8,8,7,7], "All four Asterisk servers share new calls."],
+  ["Heavy load", [14,14,13,13], "All four Asterisk servers share a larger batch."],
+  ["Interruption", [18,0,18,18], "B is offline. New calls go to A, C and D if capacity allows. Active calls may be interrupted."],
+  ["Recovery", [14,14,13,13], "B passes its health check and rejoins the rotation for new calls."],
 ] as const;
 
 function Cluster({compact}: {compact: boolean}) {
   const [load, setLoad] = useState(0);
   const [, counts, description] = loads[load];
-  return <div className={compact ? "demo-stage sample" : "topology"}>
+  return <div className={compact ? "cluster demo-stage sample" : "cluster topology"}>
     <p className="demo-label">Fictional cluster · Illustrative call counts</p>
+    <h2>Example Dialer Cluster Architecture</h2>
     <div className="sample-actions">{loads.map(([title], i) => <button type="button" key={title} className={button} aria-pressed={load === i} onClick={() => setLoad(i)}>{title}</button>)}</div>
+    <div className="cluster-services">
+      <div><Monitor aria-hidden />1 Dedicated Web Server</div>
+      <div><Database aria-hidden />1 Dedicated Database Server</div>
+    </div>
     <h3 className="text-center">{!compact && <Network aria-hidden size={22} />}Load balancer · {counts.reduce<number>((a,b) => a + b, 0)} calls</h3>
-    <svg viewBox="0 0 300 35" aria-hidden="true" className="w-full">
-      <path d="M150 0V12" stroke="#103e70" strokeWidth="2" />
-      {counts.map((n,i) => <path key={i} d={`M150 12H${50+i*100}V35`} fill="none" stroke={n ? "#103e70" : "#8b9cad"} strokeWidth={n ? 1 + n/9 : 1} strokeDasharray={n ? undefined : "3 3"} />)}
+    <svg viewBox="0 0 400 35" preserveAspectRatio="none" aria-hidden="true" className="w-full">
+      <path d="M200 0V12M50 12H350" fill="none" stroke="currentColor" strokeWidth="2" />
+      {counts.map((n,i) => <path key={i} d={`M${50+i*100} 12V35`} stroke={n ? "currentColor" : "#8b9cad"} strokeWidth={n ? 1 + n/9 : 1} strokeDasharray={n ? undefined : "3 3"} />)}
     </svg>
-    <div className={compact ? "grid grid-cols-3 gap-2 text-center" : "servers"} aria-live="polite">
-      {counts.map((n,i) => <div key={i} data-online={!!n} className={compact ? "rounded-lg bg-white p-2" : undefined}>
-        {!compact && <Server size={23} aria-hidden />}
-        <strong>{!compact && "Node "}{"ABC"[i]} · {n}</strong>
-        <div className="sample-bar"><div style={{width:n/30*100+"%"}} /></div>
+    <p className="cluster-nodes">4 Dedicated Asterisk Servers</p>
+    <div className="servers" aria-live="polite">
+      {counts.map((n,i) => <div key={i} data-online={!!n}>
+        <Server size={20} aria-hidden />
+        <strong>{!compact && "Node "}{"ABCD"[i]} · {n}</strong>
+        <div className="sample-bar"><div style={{width:n/20*100+"%"}} /></div>
         {n ? "Online" : "Offline"}
       </div>)}
+    </div>
+    <div className="cluster-services">
+      <div><Database aria-hidden />1 Slave Database Server</div>
+      <div><HardDrive aria-hidden />1 Recording or Backup Server</div>
     </div>
     <p role="status" className="mt-3 min-h-16">{description}</p>
   </div>;

@@ -283,7 +283,9 @@ export function Navbar({ path }: { path: string }) {
               onMouseLeave={scheduleClose}
               className="ka-dropdown mx-auto mt-2.5 hidden max-w-[1180px] px-4 lg:block"
             >
-              <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#041426]/95 p-7 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+              <div className={`overflow-hidden rounded-2xl border p-7 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl ${
+                scrolled ? "border-sky-200/45 bg-[#041426]" : "border-white/12 bg-[#041426]/95"
+              }`}>
                 {activeMenu === "company" && (
                   <div className="grid grid-cols-12 gap-8">
                     <div className="col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#061D35]/90 p-6">

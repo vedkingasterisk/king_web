@@ -38,10 +38,6 @@ export function BrowserDialer() {
       <Video slug={slug} label="Browser Based Mobile Dialer"/>
       <Chapter id="benefits" title={c.benefitTitle}><Topics items={c.benefits}/></Chapter>
     </div>
-    <Chapter id="efficiency" title="Make everyday browser calling easier" style="with-image">
-      <img src={media.photos[0]} alt="Mobile teams using a browser dialer" loading="lazy"/>
-      <p>Keep the customer’s details, call controls and disposition in one session so an agent can finish the record before the next call.</p>
-    </Chapter>
     <Closing question="Which devices do your agents use to take calls?"/>
   </>;
 }
@@ -164,7 +160,7 @@ export function CustomerRecords() {
     <Chapter id="custom-crm" title="Custom CRM development">
       <p>Build a centralized workspace for leads, conversations, opportunities, and sales activity, with reporting and permissions tailored to the roles on your team.</p>
     </Chapter>
-    <Gallery items={media.gallery} crm/>
+    <Gallery items={media.gallery} variant="crm"/>
     <Video slug={slug} label="CRM Integration"/>
     <Chapter id="benefits" title={c.benefitTitle}><Topics items={c.benefits}/></Chapter>
     <Closing question="Which call details should appear in your customer records?">

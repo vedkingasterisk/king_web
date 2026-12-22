@@ -108,11 +108,11 @@
 }
 
 /* Browser workspace and gallery */
-.solutions .tour:not(.crm-tour) figure { display:grid; grid-template-columns:1fr 1fr; gap:6%; align-items:center; }
-.solutions .tour:not(.crm-tour) figcaption { display:grid; justify-content:start; gap:1.3rem; }
-.solutions .tour:not(.crm-tour) .gallery-nav { order:1; justify-content:start; }
-.solutions .tour:not(.crm-tour) .gallery-nav span {flex:0 1 auto;}
-.solutions .tour:not(.crm-tour) figcaption p { max-width:38ch; font-size:1.1rem; }
+.solutions .tour:not(.dashboard-tour) figure { display:grid; grid-template-columns:1fr 1fr; gap:6%; align-items:center; }
+.solutions .tour:not(.dashboard-tour) figcaption { display:grid; justify-content:start; gap:1.3rem; }
+.solutions .tour:not(.dashboard-tour) .gallery-nav { order:1; justify-content:start; }
+.solutions .tour:not(.dashboard-tour) .gallery-nav span {flex:0 1 auto;}
+.solutions .tour:not(.dashboard-tour) figcaption p { max-width:38ch; font-size:1.1rem; }
 .solutions .device-title,.solutions .device-note { text-align:center; }
 .solutions .device-title h1 { font-size:clamp(1.9rem,3.5vw,3.25rem); }
 .solutions .device-title .lead { margin:.55rem auto 1.3rem; }
@@ -191,12 +191,16 @@
 .solutions .field-map > div { display:grid; grid-template-columns:30% 1fr; gap:1rem; padding:1rem; border-top:var(--line); }
 .solutions .field-map dt::after { content:"→"; float:right; color:var(--blue); }
 .solutions .field-map dd { margin:0; }
-.solutions .crm-tour { display:grid; grid-template-columns:14rem minmax(0,1fr); gap:1rem; }
-.solutions .crm-tour figure { margin-top:0; }
-.solutions .crm-tour .filmstrip { display:grid; align-content:start; }
-.solutions .crm-tour .filmstrip button { text-align:left; padding:.6rem 1rem; }
-.solutions .crm-tour .filmstrip .eyebrow {font-size:.66rem;}
+.solutions .dashboard-tour { display:grid; grid-template-columns:14rem minmax(0,1fr); gap:1rem; }
+.solutions .dashboard-tour figure { margin-top:0; }
+.solutions .dashboard-tour .filmstrip { display:grid; align-content:start; }
+.solutions .dashboard-tour .filmstrip button { text-align:left; padding:.6rem 1rem; }
+.solutions .dashboard-tour .filmstrip .eyebrow {font-size:.66rem;}
 .solutions[data-solution=crm-development] #video { display:grid; grid-template-columns:1fr 2fr; align-items:center; gap:2rem; }
+.solutions[data-solution=voip-billing-software] .enlarge { overflow:hidden; }
+.solutions[data-solution=voip-billing-software] .enlarge img { height:auto; aspect-ratio:1.94; }
+.solutions[data-solution=voip-billing-software] .filmstrip button { min-height:44px; }
+.solutions[data-solution=voip-billing-software] .filmstrip button:hover { border-color:var(--blue); }
 /* Brief */
 .solutions .brief-title { font-size:1.2rem; color:var(--blue); letter-spacing:-.015em; }
 .solutions .builder { display:grid; grid-template-columns:.95fr 1.05fr; gap:6%; margin-top:1rem; }
@@ -213,8 +217,8 @@
 .solutions .document textarea { border:0; padding:0; margin:1rem 0; min-height:15rem; line-height:1.85; }
 .solutions .decision-guide dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media(max-width:959px){
-  .solutions .crm-tour {display:block;}
-  .solutions .crm-tour .filmstrip {display:flex;margin-bottom:1rem;}
+  .solutions .dashboard-tour {display:block;}
+  .solutions .dashboard-tour .filmstrip {display:flex;margin-bottom:1rem;}
   .solutions .watch-pair {display:block;}
 }
 @media(max-width:740px){
@@ -350,11 +354,11 @@
 .solutions .device-demo .dialer-device[data-device=desktop] { width:100%; }
 @media(max-width:740px){
   .solutions .phone-name { display:block; margin:0 0 .65rem; }
-  .solutions .tour:not(.crm-tour) figure {display:block;}
-  .solutions .tour:not(.crm-tour) figcaption {gap:.5rem;}
-  .solutions .tour:not(.crm-tour) .gallery-nav {order:-1;justify-content:space-between;}
-  .solutions .tour:not(.crm-tour) .gallery-nav span {flex:1;}
-  .solutions .tour:not(.crm-tour) .enlarge img {height:clamp(18rem,49vh,28rem);}
+  .solutions .tour:not(.dashboard-tour) figure {display:block;}
+  .solutions .tour:not(.dashboard-tour) figcaption {gap:.5rem;}
+  .solutions .tour:not(.dashboard-tour) .gallery-nav {order:-1;justify-content:space-between;}
+  .solutions .tour:not(.dashboard-tour) .gallery-nav span {flex:1;}
+  .solutions .tour:not(.dashboard-tour) .enlarge img {height:clamp(18rem,49vh,28rem);}
   .solutions:not([data-solution=directory]) .crumbs span[aria-current] { display:none; }
   .solutions .crumbs nav { font-size:.8rem; }
   .solutions .billing-title h1 { font-size:1.95rem; }

@@ -46,12 +46,6 @@ export const story = {
       "label": "Create Your Solution"
     },
     {
-      "title": "Discover the Extent of Our Telephony Features",
-      "text": "With more than 15 years of experience, we have developed our services to encompass a wide array of features, from managing personalized dialer setups to the extensive capabilities of integrated broadcasting. Our expertise in platforms like Asterisk, VICIdial, and PBX ensures that you have access to a rich toolkit. Our solutions deliver the comprehensive features needed to drive efficiency and achieve exceptional customer engagement.",
-      "href": "https://kingasterisk.com/blog/",
-      "label": "Explore Our Insights"
-    },
-    {
       "title": "Integrated Communication Tools for Platforms",
       "text": "Envision a setting where all your communication tools are housed within one seamless, user-friendly platform. That’s the truth KingAsterisk Technologies provides. Our cohesive platform effortlessly combines various communication channels, optimizing your operations and improving teamwork. We simplify the challenges of managing various systems, enabling your business with a unified communication approach.",
       "href": "https://kingasterisk.com/contact",
@@ -63,11 +57,6 @@ export const story = {
       "href": "https://kingasterisk.com/services/",
       "label": "View Information"
     }
-  ],
-  "features": [
-    "Customizable features, designed to enhance customer interactions.",
-    "Integrations and enhanced features, all encompassed in our strong platform.",
-    "Equipping your business with the resources to attain expansion."
   ],
   "social": [
     [

@@ -82,9 +82,9 @@ for(const width of [1440,390]) for(const [index,url] of urls.entries()){
       await hit("Reset sample");await text(".record","No record open");
       await hit("Vtiger CRM");await text("#platforms","Link Vtiger");await hit("SuiteCRM");
     }
-    if(index===1||index===3){
+    if(index===1||index===3||index===6){
       const choices=root.locator(".filmstrip button");
-      const count=index===1?7:9;
+      const count=index===1?7:index===6?10:9;
       assert.equal(await choices.count(),count);
       for(let i=0;i<count;i++){
         await choices.nth(i).click();
@@ -110,6 +110,8 @@ for(const width of [1440,390]) for(const [index,url] of urls.entries()){
         await text("figcaption","3 of "+count);
       }
       assert.equal(await root.locator("iframe").count(),0);
+    }
+    if(index===1||index===3){
       await root.locator("[data-video-frame] button").click();
       const video=root.locator("iframe");
       assert.ok((await video.getAttribute("src")).includes(index===1?"_weiraZ9wz8":"Fxuxg5xk6k8"));

@@ -180,22 +180,15 @@ function About() {
           as="section"
           className="grid items-center gap-9 border-t border-slate-200 pt-10 md:grid-cols-2 lg:gap-20"
         >
-          <div className={i % 2 ? "md:order-last" : ""}>
+          <div className={i === 2 ? "md:order-last" : ""}>
             <h2 className={sectionTitle}>{title}</h2>
             <p className="mt-5">{text}</p>
-            {i === 1 && (
-              <ul className="my-4 list-disc space-y-2 pl-6 marker:text-orange-500">
-                {story.features.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-            )}
             <a href={href} className={secondaryLink + " mt-6"}>
               {label}
               <ArrowRight size={16} />
             </a>
           </div>
-          {i === 2 ? (
+          {i === 1 ? (
             <div className="ambient-host relative grid grid-cols-2 gap-x-6 gap-y-24 py-12">
               <svg
                 className="absolute inset-0 h-full w-full"
@@ -229,7 +222,7 @@ function About() {
                 loading="lazy"
                 alt={title}
                 className="mx-auto max-h-96"
-                src={aboutPhotos[[2, 3, 0, 4][i]]}
+                src={aboutPhotos[i === 0 ? 2 : 4]}
               />
               {i === 0 && (
                 <ol className="deployment flex flex-wrap justify-between gap-2 pt-5 text-sm font-bold">

@@ -93,8 +93,16 @@ async function checkDemo(root, slug) {
       }
       break;
     case "multi-language-dialer":
-      await root.locator("select").selectOption("2");
+      for(const [locale,screen] of [[3,1],[4,2],[5,3],[6,4],[7,6],[8,7],[12,8],[2,5]]) {
+        await root.locator("select").selectOption(String(locale));
+        assert.equal(await root.locator("#screens .screen-frame img").getAttribute("src"),
+          "/images/services/multi-language-dialer-"+screen+".png");
+      }
       await check("Ficha del cliente");
+      await root.locator("select").selectOption("1");
+      await check("Répondre");
+      await root.locator("#screens .screen-options button").first().click();
+      assert.equal(await root.locator("select").inputValue(),"3");
       assert.equal(await root.evaluate(el=>el.ownerDocument.documentElement.lang),"en");
       break;
     case "avatar-dialer":
@@ -106,7 +114,7 @@ async function checkDemo(root, slug) {
     case "ivr-solution":
       await click("2");
       await check("support queue");
-      await root.locator('[aria-pressed=true]').press("9");
+      await root.locator('#ivr-keypad [aria-pressed=true]').press("9");
       await check("no option for 9");
       await click("Reset keypad");
       await check("Waiting for a keypad choice");
@@ -115,6 +123,7 @@ async function checkDemo(root, slug) {
       await sequence(["Dialing","No answer","Delivered on retry","Queued"]);
       break;
     case "cluster-dialer-setup":
+      assert.equal(await root.locator(".servers > div").count(),4);
       await click("Heavy load");
       await check("54 calls");
       await click("Interruption");
@@ -223,8 +232,16 @@ for (const width of [1440,390]) for (const slug of slugs) {
       assert.equal(url.pathname,"/embed/"+link.searchParams.get("v"));
       if(slug==="multi-language-dialer") assert.equal(url.searchParams.get("start"),"15");
     }
-    await root.locator(".service-examples summary").click();
-    await root.locator(".service-examples figure img").evaluate(img=>img.decode());
+    const examples = root.locator(".service-examples");
+    assert.equal(await examples.evaluate(el=>el.open),slug==="ivr-solution");
+    if (slug==="ivr-solution") {
+      await examples.locator("summary").click();
+      assert.equal(await examples.evaluate(el=>el.open),false);
+    }
+    await examples.locator("summary").click();
+    const image = examples.locator("figure img");
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(img=>img.decode());
     assert.deepEqual(errors,[]);
   });
 }

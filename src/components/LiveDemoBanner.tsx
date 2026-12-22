@@ -35,6 +35,7 @@ export function LiveDemoBanner() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const previewRef = useRef<HTMLIFrameElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const isMultilingual = selected.id === "multilingual";
@@ -53,6 +54,26 @@ export function LiveDemoBanner() {
 
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const frame = previewRef.current;
+    if (!viewport || !frame) return;
+    // The remote login pages stack their panels below the desktop breakpoint.
+    // Give the iframe room for the full layout, then fit it to the inline player.
+    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      if (!width || !height) return;
+      const portrait = width < height;
+      const scale = Math.min(1, width / (portrait ? 420 : 1200), height / (portrait ? 1000 : 800));
+      // A wider phone layout also makes the portal's stacked artwork taller.
+      const frameWidth = portrait ? 420 : Math.ceil(width / scale);
+      frame.style.width = frameWidth + "px";
+      frame.style.height = Math.ceil(height / scale) + "px";
+      frame.style.transform = `translateX(${(width - frameWidth * scale) / 2}px) scale(${scale})`;
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
   }, []);
 
   async function toggleFullscreen() {
@@ -81,7 +102,7 @@ export function LiveDemoBanner() {
       <div className="bg-hairline-grid-dark pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
 
       <div className="relative z-10 mx-auto max-w-[1120px] px-3 sm:px-6">
-        <div data-lenis-prevent className="max-h-[calc(100svh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/12 bg-gradient-to-br from-[#061D35]/95 via-[#041426]/95 to-[#103E70]/45 p-3 shadow-[0_32px_80px_-28px_rgba(0,0,0,0.75)] sm:p-5">
+        <div className="rounded-2xl border border-white/12 bg-gradient-to-br from-[#061D35]/95 via-[#041426]/95 to-[#103E70]/45 p-3 shadow-[0_32px_80px_-28px_rgba(0,0,0,0.75)] sm:p-5">
           <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-3 sm:gap-4">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -160,7 +181,10 @@ export function LiveDemoBanner() {
                       <button
                         type="button"
                         aria-controls="live-demo-preview"
-                        onClick={() => previewRef.current?.focus()}
+                        onClick={() => {
+                          playerRef.current?.scrollIntoView({ block: "center" });
+                          previewRef.current?.focus({ preventScroll: true });
+                        }}
                         className="btn-orange inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold"
                       >
                         <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -200,15 +224,17 @@ export function LiveDemoBanner() {
                       </button>
                     </div>
                   )}
-                  <iframe
-                    id="live-demo-preview"
-                    ref={previewRef}
-                    src={previewUrl}
-                    title={`${previewTitle} live demo`}
-                    loading="lazy"
-                    sandbox="allow-forms allow-same-origin allow-scripts"
-                    className="block h-[clamp(10rem,46svh,28rem)] w-full border-t border-white/10 bg-white"
-                  />
+                  <div className="live-demo-viewport" ref={viewportRef}>
+                    <iframe
+                      id="live-demo-preview"
+                      ref={previewRef}
+                      src={previewUrl}
+                      title={`${previewTitle} live demo`}
+                      loading="lazy"
+                      sandbox="allow-forms allow-same-origin allow-scripts"
+                      className="absolute inset-0 size-full origin-top-left bg-white"
+                    />
+                  </div>
                 </div>
               </div>
             </motion.div>

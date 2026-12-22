@@ -20,14 +20,17 @@ const crmSteps = ["Sign in to administer the workspace.", "Review activity at a 
   "Organize campaign activity.", "Find an existing customer.", "Review a new lead.", "Follow a sales opportunity.",
   "Compare sales and service activity.", "Manage users and access."];
 
-export function Gallery({items,crm=false}: {items:SolutionScreen[]; crm?:boolean}) {
+export function Gallery({items,variant="browser"}: {items:SolutionScreen[]; variant?:"browser"|"crm"|"billing"}) {
+  const crm = variant === "crm";
+  const browser = variant === "browser";
+  const title = browser ? "Follow a browser session" : crm ? "Find your way around the CRM" : "Explore the VoIP billing dashboard";
   const [selected,setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const touch = useRef<number|null>(null);
   const item = items[selected];
-  const description = (crm ? crmSteps : browserSteps)[selected];
+  const description = item.description ?? (crm ? crmSteps : browserSteps)[selected];
   function choose(index:number,focus=false) {
     const next = (index+items.length)%items.length;
     setSelected(next);
@@ -51,8 +54,8 @@ export function Gallery({items,crm=false}: {items:SolutionScreen[]; crm?:boolean
     <span role="status">{selected+1} of {items.length} · {item.label}</span>
     <button className="secondary" aria-label="Next screenshot" onClick={()=>choose(selected+1)}><ChevronRight size={18}/></button>
   </div>;
-  return <Chapter id="screens" title={crm?"Find your way around the CRM":"Follow a browser session"}>
-    <div className={crm?"tour crm-tour":"tour"} onKeyDown={keys}
+  return <Chapter id="screens" title={title}>
+    <div className={browser?"tour":"tour dashboard-tour"} onKeyDown={keys}
       onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0].clientX:null;}}
       onTouchEnd={e=>{
         if (touch.current===null || strip.current?.contains(e.target as Node)) return;
@@ -63,7 +66,7 @@ export function Gallery({items,crm=false}: {items:SolutionScreen[]; crm?:boolean
       <div className="filmstrip" ref={strip} role="group" aria-label="Choose a screenshot">
         {items.map(({src,label},i)=><button key={src} onClick={()=>choose(i)} aria-pressed={selected===i}>
           {crm ? <span className="eyebrow">{["Access","Monitor","Messages","Outreach","Customers","Pipeline","Pipeline","Insights","Access"][i]}</span> :
-            <img loading="lazy" alt="" src={src}/>}
+            browser ? <img loading="lazy" alt="" src={src}/> : null}
           {label}
         </button>)}
       </div>
@@ -72,7 +75,7 @@ export function Gallery({items,crm=false}: {items:SolutionScreen[]; crm?:boolean
           <img loading="lazy" src={item.src} alt={item.label}/><Maximize2 size={22}/>
         </button>
         <figcaption>
-          {!crm && <h3>{stages[selected]}</h3>}
+          {browser && <h3>{stages[selected]}</h3>}
           {controls}<p>{description}</p><a className="text-link" href={item.src} target="_blank" rel="noreferrer">Open full image</a></figcaption>
       </figure>
       <dialog ref={dialog} aria-label="Enlarged product screen" onClose={()=>trigger.current?.focus({preventScroll:true})}>

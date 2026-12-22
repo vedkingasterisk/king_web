@@ -1,6 +1,6 @@
 import type { ServiceSlug } from "./serviceRoutes";
 
-export type Screen = { image: string; label: string; original?: string };
+export type Screen = { image: string; label: string; original?: string; lang?: string };
 
 interface ServiceMedia {
   hero: string;
@@ -255,14 +255,14 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
   },
   "multi-language-dialer": {
     gallery: [
-      { image: "/images/services/multi-language-dialer-1.png", label: "Italian" },
-      { image: "/images/services/multi-language-dialer-2.png", label: "Indonesian" },
-      { image: "/images/services/multi-language-dialer-3.png", label: "German" },
-      { image: "/images/services/multi-language-dialer-4.png", label: "Greek" },
-      { image: "/images/services/multi-language-dialer-5.png", label: "Spanish" },
-      { image: "/images/services/multi-language-dialer-6.png", label: "Russian" },
-      { image: "/images/services/multi-language-dialer-7.png", label: "Japanese" },
-      { image: "/images/services/multi-language-dialer-8.png", label: "Hindi" },
+      { image: "/images/services/multi-language-dialer-1.png", lang: "it", label: "Italian" },
+      { image: "/images/services/multi-language-dialer-2.png", lang: "id", label: "Indonesian" },
+      { image: "/images/services/multi-language-dialer-3.png", lang: "de", label: "German" },
+      { image: "/images/services/multi-language-dialer-4.png", lang: "el", label: "Greek" },
+      { image: "/images/services/multi-language-dialer-5.png", lang: "es", label: "Spanish" },
+      { image: "/images/services/multi-language-dialer-6.png", lang: "ru", label: "Russian" },
+      { image: "/images/services/multi-language-dialer-7.png", lang: "ja", label: "Japanese" },
+      { image: "/images/services/multi-language-dialer-8.png", lang: "hi", label: "Hindi" },
     ],
     illustrations: [
       { image: "/images/services/multi-language-dialer-language-detection.png", label: "Language detection" },
