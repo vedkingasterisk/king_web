@@ -20,17 +20,22 @@ const crmSteps = ["Sign in to administer the workspace.", "Review activity at a 
   "Organize campaign activity.", "Find an existing customer.", "Review a new lead.", "Follow a sales opportunity.",
   "Compare sales and service activity.", "Manage users and access."];
 
-export function Gallery({items,variant="browser"}: {items:SolutionScreen[]; variant?:"browser"|"crm"|"billing"}) {
+export function Gallery({items,variant="browser"}: {items:SolutionScreen[]; variant?:"browser"|"crm"|"billing"|"custom"}) {
   const crm = variant === "crm";
   const browser = variant === "browser";
-  const title = browser ? "Follow a browser session" : crm ? "Find your way around the CRM" : "Explore the VoIP billing dashboard";
+  const title = {
+    browser: "Follow a browser session",
+    crm: "Find your way around the CRM",
+    billing: "Explore the VoIP billing dashboard",
+    custom: "Custom product screens",
+  }[variant];
   const [selected,setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const touch = useRef<number|null>(null);
   const item = items[selected];
-  const description = item.description ?? (crm ? crmSteps : browserSteps)[selected];
+  const description = item.description ?? (crm ? crmSteps[selected] : browser ? browserSteps[selected] : undefined);
   function choose(index:number,focus=false) {
     const next = (index+items.length)%items.length;
     setSelected(next);
@@ -76,7 +81,7 @@ export function Gallery({items,variant="browser"}: {items:SolutionScreen[]; vari
         </button>
         <figcaption>
           {browser && <h3>{stages[selected]}</h3>}
-          {controls}<p>{description}</p><a className="text-link" href={item.src} target="_blank" rel="noreferrer">Open full image</a></figcaption>
+          {controls}{description && <p>{description}</p>}<a className="text-link" href={item.src} target="_blank" rel="noreferrer">Open full image</a></figcaption>
       </figure>
       <dialog ref={dialog} aria-label="Enlarged product screen" onClose={()=>trigger.current?.focus({preventScroll:true})}>
         <button className="secondary" onClick={()=>dialog.current?.close()}><X size={17}/> Close</button>

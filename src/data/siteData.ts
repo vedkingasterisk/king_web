@@ -324,33 +324,6 @@ export interface VicidialTab {
 
 export const VICIDIAL_TABS: VicidialTab[] = [
   {
-    id: "admin",
-    tabLabel: "VICIdial Admin Customization",
-    shortLabel: "Admin Panel",
-    heading: "VICIdial Admin Panels Built Around Your Needs",
-    description:
-      "We customize VICIdial admin panels, menus, dashboards, settings, user controls, and management screens to make daily administration simpler and more efficient.",
-    ctaLabel: "Explore VICIdial Admin",
-    ctaHref: "https://demo.kingasterisk.com/",
-    screenshotUrl: "/images/kingasterisk/admin-dashboard-2.webp",
-    screenshotAlt: "VICIdial Admin Dashboard customized by KingAsterisk",
-    highlights: ["Custom Menus & Dashboards", "User Controls & Permissions", "Streamlined Settings"],
-  },
-  {
-    id: "agent",
-    tabLabel: "VICIdial Agent Customization",
-    shortLabel: "Agent Screen",
-    heading: "VICIdial Agent Screens Designed for Better Workflows",
-    description:
-      "We customize VICIdial agent screens, call controls, lead views, dispositions, layouts, and agent tools to fit your team’s calling process.",
-    ctaLabel: "Explore VICIdial Agent",
-    ctaHref: "https://demo.kingasterisk.com/",
-    screenshotUrl:
-      "/images/kingasterisk/agent-dashboard-live-call-2-1.webp",
-    screenshotAlt: "VICIdial Agent Live Call Dashboard customized by KingAsterisk",
-    highlights: ["Tailored Lead Views", "One-Click Call Controls", "Custom Dispositions"],
-  },
-  {
     id: "admin-login",
     tabLabel: "VICIdial Admin Login",
     shortLabel: "Admin Login",
@@ -359,9 +332,22 @@ export const VICIDIAL_TABS: VicidialTab[] = [
       "We customize the VICIdial admin login experience, access controls, navigation, branding, and user permissions to create a cleaner management interface.",
     ctaLabel: "Explore Admin Login",
     ctaHref: "https://demo.kingasterisk.com/",
-    screenshotUrl: "/images/kingasterisk/admin-agent-login-1.webp",
+    screenshotUrl: "/images/home/vicidial/admin-login.webp",
     screenshotAlt: "VICIdial Admin Login screen customized by KingAsterisk",
     highlights: ["Custom Branding", "Access Controls", "Clean Management Entry"],
+  },
+  {
+    id: "admin",
+    tabLabel: "VICIdial Admin Customization",
+    shortLabel: "Admin Panel",
+    heading: "VICIdial Admin Panels Built Around Your Needs",
+    description:
+      "We customize VICIdial admin panels, menus, dashboards, settings, user controls, and management screens to make daily administration simpler and more efficient.",
+    ctaLabel: "Explore VICIdial Admin",
+    ctaHref: "https://demo.kingasterisk.com/",
+    screenshotUrl: "/images/home/vicidial/admin.webp",
+    screenshotAlt: "VICIdial Admin Dashboard customized by KingAsterisk",
+    highlights: ["Custom Menus & Dashboards", "User Controls & Permissions", "Streamlined Settings"],
   },
   {
     id: "agent-login",
@@ -372,9 +358,22 @@ export const VICIDIAL_TABS: VicidialTab[] = [
       "We customize the VICIdial agent login experience with tailored layouts, branding, navigation, and access options that help agents reach their daily tools quickly.",
     ctaLabel: "Explore Agent Login",
     ctaHref: "https://demo.kingasterisk.com/",
-    screenshotUrl: "/images/kingasterisk/agent-login-1.webp",
+    screenshotUrl: "/images/home/vicidial/agent-login.webp",
     screenshotAlt: "VICIdial Agent Login screen customized by KingAsterisk",
     highlights: ["Branded Login Layout", "Campaign Selection", "Fast Agent Onboarding"],
+  },
+  {
+    id: "agent",
+    tabLabel: "VICIdial Agent Customization",
+    shortLabel: "Agent Screen",
+    heading: "VICIdial Agent Screens Designed for Better Workflows",
+    description:
+      "We customize VICIdial agent screens, call controls, lead views, dispositions, layouts, and agent tools to fit your team’s calling process.",
+    ctaLabel: "Explore VICIdial Agent",
+    ctaHref: "https://demo.kingasterisk.com/",
+    screenshotUrl: "/images/home/vicidial/agent.webp",
+    screenshotAlt: "VICIdial Agent Dashboard customized by KingAsterisk",
+    highlights: ["Tailored Lead Views", "One-Click Call Controls", "Custom Dispositions"],
   },
   {
     id: "reports",
@@ -385,8 +384,7 @@ export const VICIDIAL_TABS: VicidialTab[] = [
       "We customize VICIdial real-time reports to help you monitor live agent activity, call status, campaign performance, agent availability, and other key metrics your team needs to track.",
     ctaLabel: "Explore Login Reports",
     ctaHref: "https://demo.kingasterisk.com/",
-    screenshotUrl:
-      "/images/kingasterisk/real-time-management-1.webp",
+    screenshotUrl: "/images/home/vicidial/reports.webp",
     screenshotAlt: "VICIdial Real-Time Management Reports customized by KingAsterisk",
     highlights: ["Live Agent Activity", "Call Status Visibility", "Campaign Performance"],
   },
@@ -399,7 +397,7 @@ export const VICIDIAL_TABS: VicidialTab[] = [
       "We customize VICIdial campaign screens, settings, fields, workflows, controls, and reporting views to match how your team manages different calling campaigns.",
     ctaLabel: "Explore VICIdial Campaigns",
     ctaHref: "https://demo.kingasterisk.com/",
-    screenshotUrl: "/images/kingasterisk/campaign-main-1.webp",
+    screenshotUrl: "/images/home/vicidial/campaign.webp",
     screenshotAlt: "VICIdial Campaign Management interface customized by KingAsterisk",
     highlights: ["Campaign Settings & Fields", "Dialing Controls", "Tailored Reporting Views"],
   },
@@ -640,8 +638,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "01",
     name: "Telecommunication",
     iconName: "radio",
-    image:
-      "https://images.pexels.com/photos/9409682/pexels-photo-9409682.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/telecommunication.webp",
     focus: "Custom Asterisk telephony, cluster dialer setups, and tailored calling operations.",
   },
   {
@@ -649,8 +646,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "02",
     name: "Education",
     iconName: "graduation-cap",
-    image:
-      "https://images.pexels.com/photos/31715450/pexels-photo-31715450.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/education.webp",
     focus: "Structured inbound inquiry routing, outreach campaigns, and CRM-connected workflows.",
   },
   {
@@ -658,8 +654,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "03",
     name: "Healthcare",
     iconName: "heart-pulse",
-    image:
-      "https://images.pexels.com/photos/18587786/pexels-photo-18587786.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/healthcare.webp",
     focus: "Dedicated self-hosted contact center interfaces and IVR menus for patient communication.",
   },
   {
@@ -667,8 +662,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "04",
     name: "Banking",
     iconName: "landmark",
-    image:
-      "https://images.pexels.com/photos/8423330/pexels-photo-8423330.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/banking.webp",
     focus: "Client-server calling platforms with call recording, monitoring, and access controls.",
   },
   {
@@ -676,8 +670,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "05",
     name: "Real Estate",
     iconName: "building-2",
-    image:
-      "https://images.pexels.com/photos/10384118/pexels-photo-10384118.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/real-estate.webp",
     focus: "CRM-integrated dialing and lead management views built around follow-up workflows.",
   },
   {
@@ -685,8 +678,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "06",
     name: "Construction",
     iconName: "hard-hat",
-    image:
-      "https://images.pexels.com/photos/13762569/pexels-photo-13762569.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/construction.webp",
     focus: "Reliable PBX solutions and coordinated call routing across teams and offices.",
   },
   {
@@ -694,8 +686,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "07",
     name: "Hospitality",
     iconName: "concierge-bell",
-    image:
-      "https://images.pexels.com/photos/36488760/pexels-photo-36488760.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/hospitality.webp",
     focus: "Multi-language dialing and responsive IVR workflows for guest communication.",
   },
   {
@@ -703,8 +694,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "08",
     name: "Manufacturing",
     iconName: "factory",
-    image:
-      "https://images.pexels.com/photos/25492353/pexels-photo-25492353.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/manufacturing.webp",
     focus: "Connected internal PBX and external support desk workflows on your server.",
   },
   {
@@ -712,8 +702,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "09",
     name: "Agriculture",
     iconName: "sprout",
-    image:
-      "https://images.pexels.com/photos/36488764/pexels-photo-36488764.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/agriculture.webp",
     focus: "Voice broadcasting, regional language support, and streamlined outreach tools.",
   },
   {
@@ -721,8 +710,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "10",
     name: "Government",
     iconName: "scale",
-    image:
-      "https://images.pexels.com/photos/7424584/pexels-photo-7424584.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/government.webp",
     focus: "Self-hosted contact center software and structured inbound queue routing.",
   },
   {
@@ -730,8 +718,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "11",
     name: "Travel Industry",
     iconName: "plane",
-    image:
-      "https://images.pexels.com/photos/12932352/pexels-photo-12932352.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/travel-industry.webp",
     focus: "Blended inbound/outbound calling workflows for international travelers and support teams.",
   },
   {
@@ -739,8 +726,7 @@ export const INDUSTRIES: IndustryItem[] = [
     index: "12",
     name: "E-commerce",
     iconName: "shopping-bag",
-    image:
-      "https://images.pexels.com/photos/13385854/pexels-photo-13385854.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=750&w=1000",
+    image: "/images/home/industries/e-commerce.webp",
     focus: "CRM and store integrations connecting customer order workflows with live agent calls.",
   },
 ];

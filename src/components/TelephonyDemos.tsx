@@ -173,7 +173,7 @@ const locales = [
   ["हिन्दी", "hi", "इनकमिंग कॉल", "ग्राहक विवरण", "ऑर्डर की जानकारी"],
 ];
 
-const languageScreens = serviceMedia["multi-language-dialer"].gallery!;
+const languageScreens = serviceMedia["multi-language-dialer"].gallery;
 const sampleControls: Record<string, string[]> = {
   en: ["Answer", "Hold", "Transfer"],
   fr: ["Répondre", "Attente", "Transférer"],

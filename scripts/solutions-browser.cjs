@@ -82,13 +82,13 @@ for(const width of [1440,390]) for(const [index,url] of urls.entries()){
       await hit("Reset sample");await text(".record","No record open");
       await hit("Vtiger CRM");await text("#platforms","Link Vtiger");await hit("SuiteCRM");
     }
-    if(index===1||index===3||index===6){
+    if(index===1||index===3||index===4||index===6){
       const choices=root.locator(".filmstrip button");
-      const count=index===1?7:index===6?10:9;
+      const count=index===1?7:index===4?6:index===6?10:9;
       assert.equal(await choices.count(),count);
       for(let i=0;i<count;i++){
         await choices.nth(i).click();
-        await text("figcaption",(i+1)+" of "+count);
+        await text("#screens figcaption",(i+1)+" of "+count);
         await root.locator(".enlarge img").evaluate(img=>img.decode());
       }
       await choices.last().press("Home");
@@ -107,7 +107,7 @@ for(const width of [1440,390]) for(const [index,url] of urls.entries()){
         const cdp=await page.context().newCDPSession(page);
         for(const x of [300,235,180,90])await cdp.send("Input.dispatchTouchEvent",{type:x===300?"touchStart":"touchMove",touchPoints:[{x,y:box.y+60}]});
         await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-        await text("figcaption","3 of "+count);
+        await text("#screens figcaption","3 of "+count);
       }
       assert.equal(await root.locator("iframe").count(),0);
     }

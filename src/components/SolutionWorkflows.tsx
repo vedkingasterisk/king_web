@@ -155,7 +155,7 @@ export function CustomerRecords() {
       </dl>
     </Chapter>
     <CrmPlatforms/>
-    <Overview slug={slug}><img src={media.hero} alt="Connected CRM and calling workflows" loading="lazy"/></Overview>
+    <Overview slug={slug}><img src={media.photos[0]} alt="CRM lead list inside the VICIdial agent workspace" loading="lazy"/></Overview>
     <Chapter id="features" title={c.featureTitle}><Topics items={c.features}/></Chapter>
     <Chapter id="custom-crm" title="Custom CRM development">
       <p>Build a centralized workspace for leads, conversations, opportunities, and sales activity, with reporting and permissions tailored to the roles on your team.</p>
@@ -187,9 +187,10 @@ export function CustomProduct() {
       ]}/>
     </Chapter>
     <Chapter id="features" title={c.featureTitle} style="decision-guide"><Topics items={c.features}/></Chapter>
+    <Gallery items={media.gallery} variant="custom"/>
     <Chapter id="custom-crm" title="Developing a custom CRM for your team" style="with-image">
       <p>Assess needs and define the features users depend on. Build a scalable CRM around those workflows, connect it to existing tools, and plan support and data access for the rollout.</p>
-      <img src={media.photos[0]} alt="Custom CRM planning from needs assessment through support and data security" loading="lazy"/>
+      <img src={media.photos[0]} alt="VICIdial agent workspace with an integrated CRM" loading="lazy"/>
     </Chapter>
     <Chapter id="benefits" title={c.benefitTitle}><Topics items={c.benefits}/></Chapter>
     <Closing question="Which workflow should your first release cover?" action="Discuss your project" />

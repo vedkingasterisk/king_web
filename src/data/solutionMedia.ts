@@ -51,6 +51,7 @@ export const solutionMedia = {
   },
   "crm-development": {
     "hero": "/images/kingasterisk/solution-crm-development.webp",
+    "photos": ["/images/solutions/crm-integration.webp"],
     "gallery": [
       {
         "src": "/images/kingasterisk/solution-crm-development-screen-1.webp",
@@ -94,7 +95,15 @@ export const solutionMedia = {
   "custom-product-development": {
     "hero": "/images/kingasterisk/solution-custom-product-development.webp",
     "photos": [
-      "/images/kingasterisk/solution-custom-crm.webp"
+      "/images/solutions/crm-integration.webp"
+    ],
+    gallery: [
+      { src: "/images/solutions/custom-dialer-theme.webp", label: "Custom dialer dashboard" },
+      { src: "/images/solutions/german-dashboard.webp", label: "German dashboard" },
+      { src: "/images/solutions/agent-action-panel.webp", label: "Agent action panel" },
+      { src: "/images/services/avatar-dialer/agent-soundboard.webp", label: "Agent soundboard" },
+      { src: "/images/services/pbx-solution/pbx-dashboard.webp", label: "PBX dashboard" },
+      { src: "/images/services/voice-broadcasting-software/broadcast-dashboard.webp", label: "Voice broadcasting dashboard" },
     ]
   },
   "route-grid": { preview: "routes" },

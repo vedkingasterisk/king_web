@@ -20,7 +20,7 @@ const pages: Record<SolutionSlug, {body:ComponentType; sections:Record<string,st
     "custom-crm":"Custom CRM",screens:"Product screens",video:"Video",benefits:"Benefits",
   }},
   "custom-product-development": {body:CustomProduct, sections:{
-    try:"Project brief",overview:"Overview",process:"Delivery",features:"Decisions","custom-crm":"Custom CRM",benefits:"Long-term value",
+    try:"Project brief",overview:"Overview",process:"Delivery",features:"Decisions",screens:"Product screens","custom-crm":"Custom CRM",benefits:"Long-term value",
   }},
   "route-grid": {body:RouteGrid, sections:{try:"Routing simulation",overview:"Rules",features:"Selection",benefits:"Exceptions"}},
   "voip-billing-software": {body:Billing, sections:{try:"Call calculator",screens:"Billing screens",overview:"Call record",features:"Increments",benefits:"Review"}},

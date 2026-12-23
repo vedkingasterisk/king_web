@@ -106,11 +106,11 @@ export function ServerPurchaseSection() {
             {/* Right Server Infrastructure Visual */}
             <div className="relative min-h-[300px] overflow-hidden bg-[#061D35] sm:min-h-[380px] lg:col-span-6 lg:min-h-full">
               <img
-                src="/images/kingasterisk/server-infrastructure.webp"
+                src="/images/home/server.webp"
                 alt="Contact center server infrastructure"
                 loading="lazy"
                 decoding="async"
-                className="parallax-media h-full w-full object-cover object-center"
+                className="parallax-media h-full w-full object-contain object-center"
               />
               <div
                 className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#041426]/80 via-[#041426]/10 to-[#041426]/25 lg:bg-gradient-to-r lg:from-[#041426]/72 lg:via-[#041426]/12 lg:to-[#041426]/22"

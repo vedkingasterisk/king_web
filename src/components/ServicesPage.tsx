@@ -7,7 +7,7 @@ import {
 import { ProductVideoPlayer } from "./ProductVideoPlayer";
 import { ServiceDemo } from "./TelephonyDemos";
 import { methods } from "./DialerWorkspaces";
-import { Examples, Screens } from "./ServiceScreens";
+import { Screens } from "./ServiceScreens";
 import { SITE_META } from "../data/siteData";
 import { serviceContent } from "../data/serviceContent";
 import { serviceMedia } from "../data/serviceMedia";
@@ -22,6 +22,14 @@ const categories = ["All services", "Dialing", "Contact center", "Telephony"] as
 
 function ServiceHeading({ children, id }: { children: string; id?: string }) {
   return <h2 id={id} data-service-heading className={title}>{children}</h2>;
+}
+
+function ProductScreens({ slug, label }: { slug: ServiceSlug | "index"; label: string }) {
+  const { gallery, galleryTitle } = serviceMedia[slug];
+  return <section id="screens" aria-labelledby="screens-title" className="screen-collection" data-chapter>
+    <ServiceHeading id="screens-title">{galleryTitle ?? label}</ServiceHeading>
+    <Screens items={gallery} />
+  </section>;
 }
 
 function Breadcrumb({ label }: { label?: string }) {
@@ -98,8 +106,10 @@ function ServicesDirectory() {
           </li>)}
         </ul>
         </div>
-        {category === "All services" && <Examples label="Contact center and phone system examples" items={serviceMedia.index.illustrations} />}
       </section>
+      {category === "All services" && <div className={`${wrap} mt-12`}>
+        <ProductScreens slug="index" label="Contact center and phone system screens" />
+      </div>}
       <ServiceContact />
     </div>
   );
@@ -168,9 +178,8 @@ const articles: Partial<Record<ServiceSlug, string>> = {
 function Resources({ page }: { page: ServicePageInfo }) {
   const {slug} = page;
   const vicidial = slug === "custom-vicidial";
-  const media = serviceMedia[slug];
+  if (!vicidial && !articles[slug]) return null;
   return <div className="resources">
-    <Examples defaultOpen={slug === "ivr-solution"} items={media.illustrations} label={vicidial ? "More custom dashboards and reports" : "View feature examples"} />
     {articles[slug] && <a className={`${outline} mt-4`} href={`https://kingasterisk.com/category/${articles[slug]}`}>Read related articles <ArrowUpRight size={16} aria-hidden /></a>}
     {vicidial && <aside className="mt-6 grid gap-3">
       <a className="font-semibold text-royal underline" href="/portfolios/">Browse customization projects</a>
@@ -189,10 +198,10 @@ function parts(page: ServicePageInfo) {
   const content = serviceContent[slug];
   const vicidial = slug === "custom-vicidial";
   const { scenario } = guides[slug];
-  const art = <img className="service-art" src={media.hero} loading="lazy" alt="" />;
+  const art = <img className="service-art" src={media.illustration ?? media.hero} loading="lazy" alt="" />;
   const stage = <section id="workflow" aria-label={scenario}><ServiceDemo slug={slug} /></section>;
   const video = <ServiceVideo page={page} />;
-  const gallery = media.gallery && <section id="screens" aria-label="Product screens">
+  const gallery = <section id="screens" aria-label="Product screens">
     <Screens items={media.gallery} vicidial={vicidial}
       panorama={slug === "call-center-dialer"} />
   </section>;
@@ -211,6 +220,7 @@ function parts(page: ServicePageInfo) {
   };
   const capabilities = <ServiceHeading>{`What ${label} can do`}</ServiceHeading>;
   return {art, stage, video, gallery, flow, topic, capabilities,
+    screenChapter: <ProductScreens slug={slug} label={`${label} screens`} />,
     heading: <ServiceHeading>{scenario}</ServiceHeading>,
     questions: content.faq && <section id="questions" className={vicidial ? "flow-split" : ""}>
       <div>
@@ -268,46 +278,51 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
       {questions}
     </>,
   }),
-  "auto-dialer": ({stage,art,flow,heading,capabilities}) => ({
-    order:["workflow","capabilities"], closing:"columns",
+  "auto-dialer": ({screenChapter,stage,art,flow,heading,capabilities}) => ({
+    order:["workflow","capabilities","screens"], closing:"columns",
     opening:<div className="queue-intro">{stage}</div>,
     chapters:<>
       <Chapter><Pair style="process"><div>{heading}{flow}</div>{art}</Pair></Chapter>
       <Chapter id="capabilities">{capabilities}<AutoPhases /></Chapter>
+      {screenChapter}
     </>,
   }),
-  "power-dialer": ({heading,stage,art,flow,topic,capabilities}) => ({
-    order:["workflow","capabilities"], closing:"letter",
+  "power-dialer": ({screenChapter,heading,stage,art,flow,topic,capabilities}) => ({
+    order:["workflow","capabilities","screens"], closing:"letter",
     opening:<Pair style="sales-desk">{heading}{stage}</Pair>,
     chapters:<>
       <Chapter><Pair style="sales-story">{art}{topic(0,"list")}</Pair></Chapter>
       <Chapter id="capabilities">{capabilities}{topic(1,"matrix")}{flow}</Chapter>
+      {screenChapter}
     </>,
   }),
-  "preview-dialer": ({heading,stage,art,flow,topic,capabilities}) => ({
-    order:["workflow","capabilities"], closing:"band",
+  "preview-dialer": ({screenChapter,heading,stage,art,flow,topic,capabilities}) => ({
+    order:["workflow","capabilities","screens"], closing:"band",
     opening:<div className="file-layout"><aside>{heading}</aside>{stage}</div>,
     chapters:<>
       <Chapter id="capabilities" style="essay"><aside>{capabilities}{art}</aside>{topic(0,"list")}</Chapter>
       <Chapter>{flow}{topic(1,"editorial")}</Chapter>
+      {screenChapter}
     </>,
   }),
-  "predictive-dialer": ({heading,stage,art,flow,topic,capabilities}) => ({
-    order:["workflow","capabilities"], closing:"columns",
+  "predictive-dialer": ({screenChapter,heading,stage,art,flow,topic,capabilities}) => ({
+    order:["workflow","capabilities","screens"], closing:"columns",
     opening:<div className="report-title">{heading}{stage}</div>,
     chapters:<>
       <Chapter id="capabilities" style="annotations">{capabilities}{topic(1,"numbered")}</Chapter>
       <Chapter><Pair>{topic(0,"list")}{art}</Pair>{flow}</Chapter>
+      {screenChapter}
     </>,
   }),
-  "progressive-dialer": ({heading,stage,art,flow,topic,capabilities}) => ({
-    order:["workflow","capabilities"], closing:"letter",
+  "progressive-dialer": ({screenChapter,heading,stage,art,flow,topic,capabilities}) => ({
+    order:["workflow","capabilities","screens"], closing:"letter",
     opening:<div className="lane-layout">{stage}<div>{heading}</div></div>,
     chapters:<>
       <Chapter id="capabilities"><Pair><div>{capabilities}
         <a className="jump" href={serviceHref("predictive-dialer")}>Compare predictive pacing <ArrowRight size={16} /></a></div>
         {topic(1,"checklist")}</Pair></Chapter>
       <Chapter><Pair style="lane-story">{art}<div>{topic(0,"list")}{flow}</div></Pair></Chapter>
+      {screenChapter}
     </>,
   }),
   "custom-vicidial": ({gallery,art,flow,topic,heading,capabilities,video,questions}) => ({
@@ -320,28 +335,30 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
       {topic(2,"matrix")}{questions}
     </>,
   }),
-  "crm-dialer": ({heading,stage,gallery,art,flow,topic,capabilities,video}) => ({
+  "crm-dialer": ({heading,stage,screenChapter,art,flow,topic,capabilities,video}) => ({
     order:["workflow","screens","capabilities","video"], closing:"letter",
     opening:<div className="customer-story">{heading}{stage}</div>,
     chapters:<>
-      <Chapter><ServiceHeading>Product screens</ServiceHeading>{gallery}</Chapter>
+      {screenChapter}
       <Chapter id="capabilities">{capabilities}{topic(2,"catalog-grid")}{topic(1,"numbered")}</Chapter>
       {video}<Pair><div>{topic(0,"list")}{flow}</div>{art}</Pair>{topic(3,"contrast")}
     </>,
   }),
-  "asterisk-development": ({art,flow,topic,heading,capabilities}) => ({
-    order:["architecture","capabilities","workflow"], closing:"columns",
+  "asterisk-development": ({screenChapter,art,flow,topic,heading,capabilities}) => ({
+    order:["architecture","capabilities","workflow","screens"], closing:"columns",
     chapters:<>
       <Chapter id="capabilities" style="manual-list">{capabilities}{topic(1,"numbered")}{topic(0,"numbered")}{topic(2,"numbered")}</Chapter>
       <Chapter id="workflow"><Pair style="process"><div>{heading}{flow}</div>{art}</Pair></Chapter>
+      {screenChapter}
     </>,
   }),
-  "pbx-solution": ({art,flow,topic,heading,capabilities,video}) => ({
-    order:["architecture","video","capabilities","workflow"], closing:"band",
+  "pbx-solution": ({screenChapter,art,flow,topic,heading,capabilities,video}) => ({
+    order:["architecture","video","capabilities","workflow","screens"], closing:"band",
     chapters:<>
       <Chapter>{video}</Chapter>
       <Chapter id="capabilities">{capabilities}{topic(1,"contrast")}{topic(0,"editorial")}</Chapter>
       <Chapter id="workflow"><Pair>{art}<div>{heading}{flow}</div></Pair></Chapter>
+      {screenChapter}
     </>,
   }),
   "multi-language-dialer": ({heading,stage,flow,topic,capabilities,video}) => ({
@@ -353,37 +370,39 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
       {topic(1,"editorial")}
     </>,
   }),
-  "avatar-dialer": ({heading,stage,video,art,flow,topic,capabilities}) => ({
-    order:["video","workflow","capabilities"], closing:"letter",
+  "avatar-dialer": ({screenChapter,heading,stage,video,art,flow,topic,capabilities}) => ({
+    order:["video","workflow","capabilities","screens"], closing:"letter",
     opening:<div className="studio"><Pair>{heading}{video}</Pair>{stage}</div>,
     chapters:<>
       <Chapter id="capabilities"><Pair>{topic(2,"list")}{art}</Pair></Chapter>
       <Chapter>{capabilities}{topic(0,"contrast")}{flow}{topic(1)}</Chapter>
+      {screenChapter}
     </>,
   }),
-  "ivr-solution": ({art,flow,topic,heading,capabilities}) => ({
-    order:["ivr-keypad","workflow","capabilities"], closing:"band",
+  "ivr-solution": ({screenChapter,art,flow,topic,heading,capabilities}) => ({
+    order:["ivr-keypad","workflow","capabilities","screens"], closing:"band",
     chapters:<>
       <Chapter id="workflow" style="branch-flow">{heading}{flow}</Chapter>
       <Chapter id="capabilities"><Pair>{art}<div>{capabilities}{topic(1,"list")}</div></Pair>{topic(0,"matrix")}{topic(2,"columns ivr-benefits",[Timer,MessageCircle,Headphones])}</Chapter>
+      {screenChapter}
     </>,
   }),
-  "voice-broadcasting-software": ({heading,stage,art,flow,topic,capabilities,gallery}) => ({
+  "voice-broadcasting-software": ({heading,stage,art,flow,topic,capabilities,screenChapter}) => ({
     order:["workflow","capabilities","screens"], closing:"letter",
     opening:<div className="dispatch">{heading}{stage}</div>,
     chapters:<>
       <Chapter id="capabilities">{topic(2,"contrast")}<Pair>{capabilities}{art}</Pair></Chapter>
       <Chapter>{topic(0,"numbered")}{flow}</Chapter>
-      {gallery}{topic(1)}
+      {screenChapter}{topic(1)}
     </>,
   }),
-  "cluster-dialer-setup": ({art,flow,topic,heading,capabilities,gallery}) => ({
+  "cluster-dialer-setup": ({art,flow,topic,heading,capabilities,screenChapter}) => ({
     order:["architecture","capabilities","workflow","screens"], closing:"columns",
     chapters:<>
       <Chapter id="capabilities">{capabilities}
         <Pair>{topic(0,"checklist")}{topic(2,"checklist")}</Pair></Chapter>
       <Chapter id="workflow">{heading}{flow}<Pair>{topic(1,"list")}{art}</Pair></Chapter>
-      {gallery}
+      {screenChapter}
     </>,
   }),
 };
@@ -438,7 +457,7 @@ function ServiceHero({page, target, action}: {page: ServicePageInfo; target: Sec
               <span key={i} style={{height: height+"%", animationDelay: (2+i*.055)+"s"}} />)}
           </div>
         </div>
-      ) : <img data-service-art src={vicidial ? media.gallery?.[0].image : media.hero}
+      ) : <img data-service-art src={media.heroScreen ?? media.hero}
         alt={vicidial ? "VICIdial administrator workspace" : slug === "call-center-dialer" ? "Contact center dashboard" : ""}
         fetchPriority="high" className="editorial-art w-full object-contain" />}
     </div>
@@ -500,7 +519,7 @@ export default function ServicesPage({ page }: { page: ServicePageInfo | typeof 
     let revision = 0;
     function followAnchor() {
       const current = ++revision;
-      const target = document.getElementById(location.hash.slice(1));
+      const target = document.getElementById(location.hash === "#examples" ? "screens" : location.hash.slice(1));
       if (!target?.closest(".services")) return;
       const disclosure = target.closest("details");
       if (disclosure) disclosure.open = true;

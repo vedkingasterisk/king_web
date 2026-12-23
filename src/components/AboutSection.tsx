@@ -68,7 +68,7 @@ export function AboutSection() {
             </div>
           </motion.div>
 
-          {/* Architectural Photography Column */}
+          {/* Contact Center Illustration */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -79,8 +79,8 @@ export function AboutSection() {
             <div className="relative">
               <div className="overflow-hidden rounded-3xl border border-[#14263B]/10 bg-[#EAF5FC] shadow-[0_32px_70px_-30px_rgba(4,20,38,0.28)]">
                 <img
-                  src="/images/kingasterisk/about-enterprise.webp"
-                  srcSet="/images/kingasterisk/about-enterprise-640.webp 640w, /images/kingasterisk/about-enterprise.webp 1448w"
+                  src="/images/home/contact-center.webp"
+                  srcSet="/images/home/contact-center-640.webp 640w, /images/home/contact-center.webp 1500w"
                   sizes="(min-width: 1024px) 44vw, calc(100vw - 2rem)"
                   alt="Contact center software by KingAsterisk"
                   loading="lazy"

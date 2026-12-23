@@ -206,8 +206,8 @@ export function Navbar({ path }: { path: string }) {
                     }}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14px] font-medium transition-colors ${
                       isOpen
-                        ? "bg-white/10 text-white"
-                        : "text-white/80 hover:bg-white/[0.06] hover:text-white"
+                        ? "bg-white/15 text-white"
+                        : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <span>{item.label}</span>
@@ -223,21 +223,21 @@ export function Navbar({ path }: { path: string }) {
               <a
                 href="/portfolios/"
                 onMouseEnter={() => setActiveMenu(null)}
-                className="rounded-lg px-3.5 py-2 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="rounded-lg px-3.5 py-2 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
                 Portfolio
               </a>
               <a
                 href="/blog/"
                 onMouseEnter={() => setActiveMenu(null)}
-                className="rounded-lg px-3.5 py-2 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="rounded-lg px-3.5 py-2 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
                 Blog
               </a>
               <a
                 href="/contact/"
                 onMouseEnter={() => setActiveMenu(null)}
-                className="rounded-lg px-3.5 py-2 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="rounded-lg px-3.5 py-2 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
                 Contact Us
               </a>
@@ -283,9 +283,7 @@ export function Navbar({ path }: { path: string }) {
               onMouseLeave={scheduleClose}
               className="ka-dropdown mx-auto mt-2.5 hidden max-w-[1180px] px-4 lg:block"
             >
-              <div className={`overflow-hidden rounded-2xl border p-7 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl ${
-                scrolled ? "border-sky-200/45 bg-[#041426]" : "border-white/12 bg-[#041426]/95"
-              }`}>
+              <div className="overflow-hidden rounded-2xl border border-sky-200/35 bg-[#0C2540] p-7 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85)]">
                 {activeMenu === "company" && (
                   <div className="grid grid-cols-12 gap-8">
                     <div className="col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#061D35]/90 p-6">
@@ -315,7 +313,7 @@ export function Navbar({ path }: { path: string }) {
                           key={item.label}
                           href={item.href} target={item.href.endsWith(".pdf")?"_blank":undefined} rel="noopener"
                           aria-current={window.location.pathname === item.href ? "page" : undefined}
-                          className="group rounded-xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/[0.04]"
+                          className="group rounded-xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/10"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-[14.5px] font-semibold text-white group-hover:text-[#65B7EA] transition-colors">
@@ -324,7 +322,7 @@ export function Navbar({ path }: { path: string }) {
                             <ArrowUpRight className="h-3.5 w-3.5 text-white/30 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF850B]" />
                           </div>
                           {item.description && (
-                            <p className="mt-1 text-[12.5px] leading-snug text-white/55">
+                            <p className="mt-1 text-[12.5px] leading-snug text-white/65">
                               {item.description}
                             </p>
                           )}
@@ -364,7 +362,7 @@ export function Navbar({ path }: { path: string }) {
                             <a
                               key={dialer.label}
                               href={dialer.href}
-                              className="group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/[0.07] hover:text-white"
+                              className="group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                             >
                               <span>{dialer.label}</span>
                               <ArrowUpRight className="h-3.5 w-3.5 text-white/30 group-hover:text-[#65B7EA]" />
@@ -383,7 +381,7 @@ export function Navbar({ path }: { path: string }) {
                         <a
                           key={service.label}
                           href={service.href}
-                          className="group rounded-xl border border-transparent p-3 transition-all hover:border-white/10 hover:bg-white/[0.04]"
+                          className="group rounded-xl border border-transparent p-3 transition-all hover:border-white/10 hover:bg-white/10"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-[13.5px] font-semibold leading-snug text-white group-hover:text-[#65B7EA] transition-colors">
@@ -392,7 +390,7 @@ export function Navbar({ path }: { path: string }) {
                             <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/25 transition-all group-hover:text-[#FF850B]" />
                           </div>
                           {service.description && (
-                            <p className="mt-1 text-[12px] leading-snug text-white/50">
+                            <p className="mt-1 text-[12px] leading-snug text-white/65">
                               {service.description}
                             </p>
                           )}
@@ -431,7 +429,7 @@ export function Navbar({ path }: { path: string }) {
                         <a
                           key={sol.label}
                           href={sol.href}
-                          className="group rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 transition-all hover:border-[#65B7EA]/35 hover:bg-white/[0.05]"
+                          className="group rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 transition-all hover:border-[#65B7EA]/35 hover:bg-white/10"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-[15px] font-semibold text-white group-hover:text-[#65B7EA] transition-colors">
@@ -473,7 +471,7 @@ export function Navbar({ path }: { path: string }) {
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               data-lenis-prevent
-              className="ml-auto flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-white/10 bg-[#041426] px-6 pt-24 pb-8 text-white shadow-2xl"
+              className="ml-auto flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-sky-200/35 bg-[#0C2540] px-6 pt-24 pb-8 text-white shadow-2xl"
             >
               <div className="flex flex-col divide-y divide-white/10">
                 {(
@@ -519,7 +517,7 @@ export function Navbar({ path }: { path: string }) {
                                     rel={item.href.startsWith("/") ? undefined : "noopener noreferrer"}
                                     aria-current={window.location.pathname === item.href ? "page" : undefined}
                                     onClick={() => setMobileOpen(false)}
-                                    className="flex items-center justify-between rounded-lg px-2.5 py-2 text-[14.5px] text-white/80 hover:bg-white/[0.05] hover:text-white"
+                                    className="flex items-center justify-between rounded-lg px-2.5 py-2 text-[14.5px] text-white/80 hover:bg-white/10 hover:text-white"
                                   >
                                     <span>{item.label}</span>
                                     <ArrowUpRight className="h-3.5 w-3.5 text-white/35" />

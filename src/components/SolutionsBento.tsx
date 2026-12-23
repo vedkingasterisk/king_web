@@ -323,13 +323,13 @@ export function SolutionsBento() {
 
                 <div className="relative h-64 overflow-hidden sm:h-72 lg:col-span-6 lg:h-full lg:min-h-[340px]">
                   <img
-                    src="/images/kingasterisk/bento-global.webp"
-                    srcSet="/images/kingasterisk/bento-global-640.webp 640w, /images/kingasterisk/bento-global.webp 1100w"
+                    src="/images/home/multi-language.webp"
+                    srcSet="/images/home/multi-language-640.webp 640w, /images/home/multi-language.webp 1500w"
                     sizes="(min-width: 1024px) 36vw, calc(100vw - 2rem)"
-                    alt="Asterisk-based solutions for contact centers"
+                    alt="Multi-language dialer dashboard"
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="h-full w-full object-contain object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                   <div
                     className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#041426] via-[#041426]/25 to-transparent lg:bg-gradient-to-r lg:from-[#041426] lg:via-[#041426]/40 lg:to-transparent"

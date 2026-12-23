@@ -2,17 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import type { Screen } from "../data/serviceMedia";
 
-const vicidialScreenNotes = [
-  "Use the navigation rail to manage users and campaigns. The overview brings activity and shortcuts together.",
-  "Keep lead fields beside call controls so agents can update a record while speaking.",
-  "Give administrators a dedicated sign-in page with the organization’s branding.",
-  "Adapt the agent login form to the campaign and the fields agents need at sign-in.",
-  "Review live activity and agent states together before changing staffing or pacing.",
-  "Compare campaign rows and open the settings for the campaign you want to change.",
-];
-
-export function Screens({ items, panorama = false, vicidial = false, supporting = false, selection }: {
-  items: Screen[]; panorama?: boolean; vicidial?: boolean; supporting?: boolean;
+export function Screens({ items, panorama = false, vicidial = false, selection }: {
+  items: Screen[]; panorama?: boolean; vicidial?: boolean;
   selection?: { index: number; choose: (index: number) => void; fallback?: ReactNode };
 }) {
   const [localIndex, setSelected] = useState(0);
@@ -98,27 +89,27 @@ export function Screens({ items, panorama = false, vicidial = false, supporting 
           <img src={item.image} loading={vicidial || panorama ? "eager" : "lazy"} alt={item.label} />
           <span><Maximize2 size={18} aria-hidden /></span>
         </button>
-        {vicidial && !selected && <>
-          <button type="button" aria-label="Explore real-time reports" className="screen-hotspot absolute top-[30%] left-[91%]" onClick={() => hotspot(4)}>+</button>
-          <button type="button" aria-label="Explore campaign management" className="screen-hotspot absolute top-[31%] left-[53%]" onClick={() => hotspot(5)}>+</button>
+        {vicidial && selected === 1 && <>
+          <button type="button" aria-label="Explore real-time reports" className="screen-hotspot absolute top-[20%] left-[86%]" onClick={() => hotspot(4)}>+</button>
+          <button type="button" aria-label="Explore campaign management" className="screen-hotspot absolute top-[19%] left-[67%]" onClick={() => hotspot(5)}>+</button>
         </>}
       </div>
       <figcaption>
         <div role="status">
           <strong>{selected + 1} / {items.length} · {item.label}</strong>
-          {vicidial && <p>{vicidialScreenNotes[selected]}</p>}
+          {item.note && <p>{item.note}</p>}
         </div>
         <div className="sample-actions">{controls}
           {vicidial && <button type="button" className="demo-control guide-switch" aria-pressed={guided} onClick={() => setGuided(!guided)}>Follow scroll</button>}
         </div>
       </figcaption>
     </figure> : selection?.fallback}
-    {items.length > 1 && <div ref={screenChoices} role="group" aria-label={supporting ? "Choose an example" : "Choose a product screen"} className="screen-options">
-      {items.map(({ label, image }, index) => (
+    {items.length > 1 && <div ref={screenChoices} role="group" aria-label="Choose a product screen" className="screen-options">
+      {items.map(({ label, image, note }, index) => (
         <button type="button" key={image} aria-label={label} aria-pressed={selected === index} onClick={() => move(index)}>
           <img alt="" src={image} loading="lazy" />
-          <span>{vicidial && <small>0{index + 1} / 06</small>}{label}</span>
-          {vicidial && <span className="chapter-caption">{vicidialScreenNotes[index]}</span>}
+          <span>{vicidial && <small>{String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</small>}{label}</span>
+          {note && <span className="chapter-caption">{note}</span>}
         </button>
       ))}
     </div>}
@@ -131,12 +122,4 @@ export function Screens({ items, panorama = false, vicidial = false, supporting 
       {open && <img alt={item.label} src={source} />}
     </dialog>}
   </div>;
-}
-
-export function Examples({ items, label, defaultOpen = false }: { items: Screen[]; label: string; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return <details id="examples" open={open} className="service-examples" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{label} ({items.length})</summary>
-    {open && <Screens supporting items={items} />}
-  </details>;
 }

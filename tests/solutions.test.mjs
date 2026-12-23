@@ -43,7 +43,10 @@ for(const page of [SOLUTIONS_INDEX,...SOLUTION_PAGES]){
     }else for(const detail of SOLUTION_PAGES) assert.ok(output.includes(solutionHref(detail.slug)));
     const m=solutionMedia[page.slug||"index"];
     for(const file of [m.hero,m.directoryImage,...m.photos??[],...m.gallery?.map(s=>s.src)??[]].filter(Boolean)) await access("dist"+file);
-    if(m.gallery){
+    if(page.slug==="custom-product-development"){
+      assert.equal(m.gallery.length,6);
+      for(const screen of m.gallery) assert.ok(output.includes(screen.label));
+    }else if(m.gallery){
       const browser=page.slug==="browser-based-mobile-dialer";
       const billing=page.slug==="voip-billing-software";
       assert.equal(m.gallery.length,browser?7:billing?10:9);

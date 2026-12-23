@@ -23,14 +23,17 @@ const videos = {
   "avatar-dialer": "obSopgZJoU4",
 };
 const screens = {
-  "call-center-dialer": 8, "custom-vicidial": 6, "crm-dialer": 8,
-  "multi-language-dialer": 8, "voice-broadcasting-software": 6, "cluster-dialer-setup": 7,
+  index: 7, "asterisk-development": 4, "ivr-solution": 4,
+  "call-center-dialer": 8, "custom-vicidial": 8, "crm-dialer": 8,
+  "multi-language-dialer": 8, "voice-broadcasting-software": 8, "cluster-dialer-setup": 7,
+  "auto-dialer": 9, "power-dialer": 7, "preview-dialer": 7, "predictive-dialer": 7,
+  "progressive-dialer": 6, "avatar-dialer": 8, "pbx-solution": 8,
 };
 const controls = {
   "call-center-dialer": "Simulate incoming call", "auto-dialer": "Start list",
   "power-dialer": "End current call", "preview-dialer": "Skip record",
   "predictive-dialer": "Simulate answer", "progressive-dialer": "Make agent 1 available",
-  "custom-vicidial": "Explore campaign management", "crm-dialer": "Answer call",
+  "custom-vicidial": "Follow scroll", "crm-dialer": "Answer call",
   "asterisk-development": "SIP trunk", "pbx-solution": "Forwarding",
   "multi-language-dialer": "Sample agent language", "avatar-dialer": "Transcript only",
   "ivr-solution": "Reset keypad", "voice-broadcasting-software": "Start broadcast",
@@ -50,7 +53,12 @@ for (const page of [SERVICES_INDEX, ...SERVICE_PAGES]) {
     assert.match(html, /href="\/contact\/"/);
     assert.doesNotMatch(html, /<iframe|<form|href="tel:/);
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
-    for (const file of [media.hero, ...[...media.illustrations, ...media.gallery ?? []].flatMap(s => [s.image, s.original].filter(Boolean))]) {
+    assert.doesNotMatch(html, /id="examples"|View feature examples|More custom dashboards and reports|Contact center and phone system examples/);
+    assert.equal(html.match(/id="screens"/g)?.length, 1);
+    assert.equal(media.gallery.length, screens[slug || "index"]);
+    const choices = html.match(/class="screen-options">(.*?)<\/div>/s)[1];
+    assert.deepEqual(Array.from(choices.matchAll(/<img [^>]*src="([^"]+)"/g), m => m[1]), media.gallery.map(s => s.image));
+    for (const file of [media.hero, media.heroScreen, media.illustration, ...media.gallery.flatMap(s => [s.image, s.original])].filter(Boolean)) {
       await access("dist" + file);
     }
     if (!slug) {
@@ -61,8 +69,6 @@ for (const page of [SERVICES_INDEX, ...SERVICE_PAGES]) {
     assert.ok(html.includes(controls[slug]));
     assert.match(html, /id="workflow"/);
     assert.match(html, /id="capabilities"/);
-    assert.equal(media.gallery?.length, screens[slug]);
-    for (const screen of media.gallery ?? []) assert.ok(html.includes(screen.image));
     if (media.live) {
       assert.match(html, /href="\/#live-demo"/);
       assert.match(html, /https:\/\/demo.kingasterisk.com\//);
@@ -72,19 +78,33 @@ for (const page of [SERVICES_INDEX, ...SERVICE_PAGES]) {
       assert.ok(html.replaceAll("&amp;", "&").includes("watch?v=" + videos[slug]));
     }
     if (slug === "custom-vicidial" || slug === "call-center-dialer") {
-      assert.equal(html.match(/<summary/g)?.length, slug === "custom-vicidial" ? 6 : 4);
+      assert.equal(html.match(/<summary/g)?.length, slug === "custom-vicidial" ? 5 : 3);
     }
   });
 }
 
-test("Every original gallery preview is retained in order", async () => {
-  for (const slug of ["call-center-dialer", "custom-vicidial", "crm-dialer"]) {
+test("Dialer screenshots follow the login, dashboard, reporting and campaign workflow", async () => {
+  for (const slug of ["call-center-dialer", "custom-vicidial", "auto-dialer", "progressive-dialer", "power-dialer"]) {
     const gallery = serviceMedia[slug].gallery;
-    for (const [i, screen] of gallery.entries()) {
-      assert.equal(screen.image, `/images/kingasterisk/service-${slug}-screen-${i + 1}.webp`);
+    assert.equal(gallery[0].label, "Admin login");
+    assert.equal(gallery[1].label, slug === "power-dialer" ? "Live dashboard" : "Admin dashboard");
+    assert.equal(gallery[2].label, "Agent login");
+    assert.equal(gallery[3].label, slug === "power-dialer" ? "Agent portal" : "Agent dashboard");
+    assert.match(gallery[4].label, /^Real-time report/);
+    assert.match(gallery[5].label, /^Campaign /);
+    for (const screen of gallery) {
+      assert.ok(screen.image.startsWith(`/images/services/${slug}/`));
       const data = await readFile("dist" + screen.image);
       assert.equal(data.toString("ascii", 8, 12), "WEBP");
     }
+  }
+});
+
+test("CRM dialer retains its original previews in order", async () => {
+  for (const [i, screen] of serviceMedia["crm-dialer"].gallery.entries()) {
+    assert.equal(screen.image, `/images/kingasterisk/service-crm-dialer-screen-${i + 1}.webp`);
+    const data = await readFile("dist" + screen.image);
+    assert.equal(data.toString("ascii", 8, 12), "WEBP");
   }
 });
 
@@ -121,8 +141,7 @@ test("Each route has a single named opening, real artwork and ordered section li
       assert.ok(hero.includes('aria-label="Expand demo"'));
       assert.ok(hero.includes(openings[slug]));
     } else {
-      const media = serviceMedia[slug];
-      const image = slug === "custom-vicidial" ? media.gallery[0].image : media.hero;
+      const image = slug === "custom-vicidial" ? "/images/kingasterisk/service-custom-vicidial-screen-1.webp" : `/images/kingasterisk/service-${slug}.webp`;
       assert.ok(hero.includes(`src="${image}"`));
     }
     const opening = html.split("service-body")[0];

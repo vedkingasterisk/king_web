@@ -731,7 +731,7 @@ export const careerPhotos = [
   "/images/kingasterisk/career-benefit-4.webp",
   "/images/kingasterisk/career-benefit-5.webp",
   "/images/kingasterisk/career-benefit-6.webp",
-  "/images/kingasterisk/company-3.png"
+  "/images/kingasterisk/career-team.webp"
 ];
 
 export const companyPhoto = "/images/kingasterisk/contact.webp";

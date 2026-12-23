@@ -132,11 +132,12 @@ async function checkDemo(root, slug) {
       await check("health check");
       break;
     case "custom-vicidial":
+      await click("Admin dashboard");
       await click("Explore real-time reports");
-      await check("5 / 6");
-      await click("Admin interface");
+      await check("5 / 8");
+      await click("Admin dashboard");
       await click("Explore campaign management");
-      await check("6 / 6");
+      await check("6 / 8");
       break;
     default: assert.fail(slug);
   }
@@ -203,11 +204,14 @@ for (const width of [1440,390]) for (const slug of slugs) {
       await summary.click();
       assert.ok(await summary.evaluate(e=>e.parentNode.open));
     }
-    if (await root.locator("#screens").count()) {
+    assert.equal(await root.locator("#screens").count(),1);
+    assert.equal(await root.locator("details #screens, #examples").count(),0);
+    {
       const first=root.locator("#screens .screen-options button").first();
       if (slug === "custom-vicidial" && width > 960) {
+        await root.getByRole("button", {name:"Follow scroll"}).click();
         await root.locator("#capabilities").scrollIntoViewIfNeeded();
-        assert.match(await root.locator("#screens figcaption").innerText(), /6 \/ 6/);
+        await root.locator("#screens figcaption").getByText("8 / 8").waitFor();
       }
       await first.click();
       await first.press("ArrowRight");
@@ -232,16 +236,7 @@ for (const width of [1440,390]) for (const slug of slugs) {
       assert.equal(url.pathname,"/embed/"+link.searchParams.get("v"));
       if(slug==="multi-language-dialer") assert.equal(url.searchParams.get("start"),"15");
     }
-    const examples = root.locator(".service-examples");
-    assert.equal(await examples.evaluate(el=>el.open),slug==="ivr-solution");
-    if (slug==="ivr-solution") {
-      await examples.locator("summary").click();
-      assert.equal(await examples.evaluate(el=>el.open),false);
-    }
-    await examples.locator("summary").click();
-    const image = examples.locator("figure img");
-    await image.scrollIntoViewIfNeeded();
-    await image.evaluate(img=>img.decode());
+    assert.equal(await root.locator(".service-examples").count(),0);
     assert.deepEqual(errors,[]);
   });
 }

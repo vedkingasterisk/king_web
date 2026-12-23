@@ -1,48 +1,54 @@
 import type { ServiceSlug } from "./serviceRoutes";
 
-export type Screen = { image: string; label: string; original?: string; lang?: string };
+export type Screen = { image: string; label: string; original?: string; lang?: string; note?: string };
 
 interface ServiceMedia {
   hero: string;
-  gallery?: Screen[];
-  illustrations: Screen[];
+  heroScreen?: string;
+  gallery: Screen[];
+  galleryTitle?: string;
+  illustration?: string;
   video?: { id: string; start?: number };
   live?: boolean;
 }
 
 export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
   "asterisk-development": {
-    illustrations: [
-      { image: "/images/services/asterisk-development-custom-telephony-services.png", label: "Custom telephony services" },
+    galleryTitle: "Asterisk configuration and logs",
+    gallery: [
+      { image: "/images/services/pbx-solution/trunk-configuration.webp", label: "Trunk configuration" },
+      { image: "/images/services/pbx-solution/sip-trunk-settings.webp", label: "SIP trunk settings" },
+      { image: "/images/services/pbx-solution/asterisk-log.webp", label: "Asterisk logs" },
+      { image: "/images/services/pbx-solution/call-detail-report.webp", label: "Call detail report" },
     ],
     "hero": "/images/kingasterisk/service-asterisk-development.webp"
   },
   "auto-dialer": {
-    illustrations: [
-      { image: "/images/services/auto-dialer-call-distribution.png", label: "Call distribution" },
-      { image: "/images/services/auto-dialer-reporting-dashboard.png", label: "Reporting dashboard" },
-      { image: "/images/services/auto-dialer-call-recording.png", label: "Call recording" },
-      { image: "/images/services/auto-dialer-predictive-campaigns.png", label: "Predictive campaigns" },
-      { image: "/images/services/auto-dialer-local-calling.png", label: "Local calling" },
-      { image: "/images/services/auto-dialer-crm-dashboard.png", label: "CRM dashboard" },
-      { image: "/images/services/auto-dialer-voice-broadcasting.png", label: "Voice broadcasting" },
-      { image: "/images/services/auto-dialer-live-analytics.png", label: "Live analytics" },
-      { image: "/images/services/auto-dialer-machine-detection.png", label: "Machine detection" },
-      { image: "/images/services/auto-dialer-conference-controls.png", label: "Conference controls" },
+    gallery: [
+      { image: "/images/services/auto-dialer/admin-login.webp", label: "Admin login" },
+      { image: "/images/services/auto-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/auto-dialer/agent-login.webp", label: "Agent login" },
+      { image: "/images/services/auto-dialer/agent-dashboard.webp", label: "Agent dashboard" },
+      { image: "/images/services/auto-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/auto-dialer/campaign-lists.webp", label: "Campaign lists" },
+      { image: "/images/services/auto-dialer/all-reports.webp", label: "All reports" },
+      { image: "/images/services/auto-dialer/webphone-keypad.webp", label: "Webphone keypad" },
+      { image: "/images/services/auto-dialer/webphone-controls.webp", label: "Webphone controls" },
     ],
+    illustration: "/images/services/auto-dialer/call-distribution.webp",
     "hero": "/images/kingasterisk/service-auto-dialer.webp",
     "live": true
   },
   "avatar-dialer": {
-    illustrations: [
-      { image: "/images/services/avatar-dialer-automatic-dialing.png", label: "Automatic dialing" },
-      { image: "/images/services/avatar-dialer-pacing.png", label: "Pacing" },
-      { image: "/images/services/avatar-dialer-lead-priority.png", label: "Lead priority" },
-      { image: "/images/services/avatar-dialer-crm-integration.png", label: "CRM integration" },
-      { image: "/images/services/avatar-dialer-reporting.png", label: "Reporting" },
-      { image: "/images/services/avatar-dialer-campaign-safeguards.png", label: "Campaign safeguards" },
-      { image: "/images/services/avatar-dialer-agent-console.png", label: "Agent console" },
-      { image: "/images/services/avatar-dialer-industry-examples.png", label: "Industry examples" },
+    gallery: [
+      { image: "/images/services/avatar-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/avatar-dialer/agent-login.webp", label: "Agent login" },
+      { image: "/images/services/avatar-dialer/agent-dashboard.webp", label: "Agent dashboard" },
+      { image: "/images/services/avatar-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/avatar-dialer/campaign-list.webp", label: "Campaign list" },
+      { image: "/images/services/avatar-dialer/load-leads.webp", label: "Load leads" },
+      { image: "/images/services/avatar-dialer/agent-soundboard.webp", label: "Agent soundboard" },
+      { image: "/images/services/avatar-dialer/soundboard-management.webp", label: "Soundboard management" },
     ],
     "hero": "/images/kingasterisk/service-avatar-dialer.webp",
     "video": {
@@ -51,51 +57,17 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "call-center-dialer": {
-    illustrations: [
-      { image: "/images/services/call-center-dialer-contact-center-automation.png", label: "Contact center automation" },
-      { image: "/images/services/call-center-dialer-dialer-features.png", label: "Dialer features" },
+    gallery: [
+      { image: "/images/services/call-center-dialer/admin-login.webp", label: "Admin login" },
+      { image: "/images/services/call-center-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/call-center-dialer/agent-login.webp", label: "Agent login" },
+      { image: "/images/services/call-center-dialer/agent-dashboard.webp", label: "Agent dashboard" },
+      { image: "/images/services/call-center-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/call-center-dialer/campaign-summary.webp", label: "Campaign summary" },
+      { image: "/images/services/call-center-dialer/agent-call-log.webp", label: "Agent call log" },
+      { image: "/images/services/call-center-dialer/portal-selection.webp", label: "Portal selection" },
     ],
     "hero": "/images/kingasterisk/service-call-center-dialer.webp",
-    "gallery": [
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-1.webp",
-        "original": "/images/services/call-center-dialer-full-1.png",
-        "label": "Admin dashboard"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-2.webp",
-        "original": "/images/services/call-center-dialer-full-2.png",
-        "label": "Agent live call"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-3.webp",
-        "label": "Administrator workspace"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-4.webp",
-        "label": "Agent workspace"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-5.webp",
-        "original": "/images/services/call-center-dialer-full-5.png",
-        "label": "Alternate admin theme"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-6.webp",
-        "original": "/images/services/call-center-dialer-full-6.png",
-        "label": "Agent dashboard"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-7.webp",
-        "original": "/images/services/call-center-dialer-full-7.png",
-        "label": "Reporting theme"
-      },
-      {
-        "image": "/images/kingasterisk/service-call-center-dialer-screen-8.webp",
-        "original": "/images/services/call-center-dialer-full-8.png",
-        "label": "Agent portal"
-      }
-    ],
     "live": true
   },
   "cluster-dialer-setup": {
@@ -108,30 +80,10 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
       { image: "/images/services/cluster-dialer-setup-6.png", label: "Agent controls" },
       { image: "/images/services/cluster-dialer-setup-7.png", label: "Web client" },
     ],
-    illustrations: [
-      { image: "/images/services/cluster-dialer-setup-scalability.png", label: "Scalability" },
-      { image: "/images/services/cluster-dialer-setup-availability.png", label: "Availability" },
-      { image: "/images/services/cluster-dialer-setup-load-balancing.png", label: "Load balancing" },
-      { image: "/images/services/cluster-dialer-setup-central-management.png", label: "Central management" },
-      { image: "/images/services/cluster-dialer-setup-disaster-recovery.png", label: "Disaster recovery" },
-      { image: "/images/services/cluster-dialer-setup-agent-productivity.png", label: "Agent productivity" },
-      { image: "/images/services/cluster-dialer-setup-cluster-architecture.png", label: "Cluster architecture" },
-    ],
     "hero": "/images/kingasterisk/service-cluster-dialer-setup.webp",
     "live": true
   },
   "crm-dialer": {
-    illustrations: [
-      { image: "/images/services/crm-dialer-click-to-call.png", label: "Click to call" },
-      { image: "/images/services/crm-dialer-automatic-dialing.png", label: "Automatic dialing" },
-      { image: "/images/services/crm-dialer-call-information.png", label: "Call information" },
-      { image: "/images/services/crm-dialer-recording.png", label: "Recording" },
-      { image: "/images/services/crm-dialer-call-analysis.png", label: "Call analysis" },
-      { image: "/images/services/crm-dialer-screen-pop.png", label: "Screen pop" },
-      { image: "/images/services/crm-dialer-efficiency-tips.png", label: "Efficiency tips" },
-      { image: "/images/services/crm-dialer-troubleshooting.png", label: "Troubleshooting" },
-      { image: "/images/services/crm-dialer-industries.png", label: "Industries" },
-    ],
     "hero": "/images/kingasterisk/service-crm-dialer.webp",
     "gallery": [
       {
@@ -181,75 +133,50 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "custom-vicidial": {
-    illustrations: [
-      { image: "/images/services/custom-vicidial-supervisor-dashboard.png", label: "Supervisor dashboard" },
-      { image: "/images/services/custom-vicidial-dashboard-overview.png", label: "Dashboard overview" },
-      { image: "/images/services/custom-vicidial-real-time-report.png", label: "Real-time report" },
-      { image: "/images/services/custom-vicidial-agent-controls.png", label: "Agent controls" },
-      { image: "/images/services/custom-vicidial-agent-sign-in.png", label: "Agent sign-in" },
-      { image: "/images/services/custom-vicidial-portal-selection.png", label: "Portal selection" },
-      { image: "/images/services/custom-vicidial-add-a-user.png", label: "Add a user" },
-      { image: "/images/services/custom-vicidial-edit-user-menus.png", label: "Edit user menus" },
-      { image: "/images/services/custom-vicidial-login-page.png", label: "Login page" },
-      { image: "/images/services/custom-vicidial-campaign-summary.png", label: "Campaign summary" },
-      { image: "/images/services/custom-vicidial-whiteboard-report.png", label: "Whiteboard report" },
+    heroScreen: "/images/kingasterisk/service-custom-vicidial-screen-1.webp",
+    gallery: [
+      { image: "/images/services/custom-vicidial/admin-login.webp", label: "Admin login",
+        note: "Give administrators a dedicated sign-in page with the organization’s branding." },
+      { image: "/images/services/custom-vicidial/admin-dashboard.webp", label: "Admin dashboard",
+        note: "Use the navigation rail to manage users and campaigns. The overview brings activity and shortcuts together." },
+      { image: "/images/services/custom-vicidial/agent-login.webp", label: "Agent login",
+        note: "Adapt the agent login form to the campaign and the fields agents need at sign-in." },
+      { image: "/images/services/custom-vicidial/agent-dashboard.webp", label: "Agent dashboard",
+        note: "Keep lead fields beside call controls so agents can update a record while speaking." },
+      { image: "/images/services/custom-vicidial/real-time-reports.webp", label: "Real-time reports",
+        note: "Review live activity and agent states together before changing staffing or pacing." },
+      { image: "/images/services/custom-vicidial/campaign-management.webp", label: "Campaign management",
+        note: "Compare campaign rows and open the settings for the campaign you want to change." },
+      { image: "/images/services/custom-vicidial/manual-dial-pad.webp", label: "Manual dial pad",
+        note: "Enter a number from the agent workspace to place a manual call." },
+      { image: "/images/services/custom-vicidial/live-call-monitoring.webp", label: "Live call monitoring",
+        note: "Check active calls and agent status as conversations progress." },
     ],
     "hero": "/images/kingasterisk/service-custom-vicidial.webp",
-    "gallery": [
-      {
-        "image": "/images/kingasterisk/service-custom-vicidial-screen-1.webp",
-        "original": "/images/services/custom-vicidial-full-1.png",
-        "label": "Admin interface"
-      },
-      {
-        "image": "/images/kingasterisk/service-custom-vicidial-screen-2.webp",
-        "original": "/images/services/custom-vicidial-full-2.png",
-        "label": "Agent interface"
-      },
-      {
-        "image": "/images/kingasterisk/service-custom-vicidial-screen-3.webp",
-        "original": "/images/services/custom-vicidial-full-3.png",
-        "label": "Admin login"
-      },
-      {
-        "image": "/images/kingasterisk/service-custom-vicidial-screen-4.webp",
-        "original": "/images/services/custom-vicidial-full-4.png",
-        "label": "Agent login"
-      },
-      {
-        "image": "/images/kingasterisk/service-custom-vicidial-screen-5.webp",
-        "original": "/images/services/custom-vicidial-full-5.png",
-        "label": "Real-time reports"
-      },
-      {
-        "image": "/images/kingasterisk/service-custom-vicidial-screen-6.webp",
-        "original": "/images/services/custom-vicidial-full-6.png",
-        "label": "Campaign management"
-      }
-    ],
     "video": {
       "id": "9RpUZuk6NSI"
     },
     "live": true
   },
   "index": {
-    illustrations: [
-      { image: "/images/services/index-contact-center-team.png", label: "Contact center team" },
-      { image: "/images/services/index-business-phone-system.png", label: "Business phone system" },
-      { image: "/images/services/index-voice-broadcasting.png", label: "Voice broadcasting" },
+    gallery: [
+      { image: "/images/services/call-center-dialer/admin-login.webp", label: "Admin login" },
+      { image: "/images/services/call-center-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/call-center-dialer/agent-login.webp", label: "Agent login" },
+      { image: "/images/services/call-center-dialer/agent-dashboard.webp", label: "Agent dashboard" },
+      { image: "/images/services/call-center-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/voice-broadcasting-software/campaign-records.webp", label: "Broadcast campaigns" },
+      { image: "/images/services/pbx-solution/pbx-dashboard.webp", label: "PBX dashboard" },
     ],
     "hero": "/images/kingasterisk/service-index.webp"
   },
   "ivr-solution": {
-    illustrations: [
-      { image: "/images/services/ivr-solution-call-routing.png", label: "Call routing" },
-      { image: "/images/services/ivr-solution-voice-menus.png", label: "Voice menus" },
-      { image: "/images/services/ivr-solution-self-service.png", label: "Self-service" },
-      { image: "/images/services/ivr-solution-queue-management.png", label: "Queue management" },
-      { image: "/images/services/ivr-solution-messages.png", label: "Messages" },
-      { image: "/images/services/ivr-solution-reporting.png", label: "Reporting" },
-      { image: "/images/services/ivr-solution-crm-integration.png", label: "CRM integration" },
-      { image: "/images/services/ivr-solution-call-flow.png", label: "Call flow" },
+    galleryTitle: "Inbound queues and call reporting",
+    gallery: [
+      { image: "/images/services/predictive-dialer/inbound-management.webp", label: "Inbound queues" },
+      { image: "/images/solutions/crm-integration.webp", label: "Customer record" },
+      { image: "/images/services/call-center-dialer/real-time-report.webp", label: "Live queue report" },
+      { image: "/images/services/pbx-solution/call-detail-report.webp", label: "Call detail report" },
     ],
     "hero": "/images/kingasterisk/service-ivr-solution.webp"
   },
@@ -264,15 +191,6 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
       { image: "/images/services/multi-language-dialer-7.png", lang: "ja", label: "Japanese" },
       { image: "/images/services/multi-language-dialer-8.png", lang: "hi", label: "Hindi" },
     ],
-    illustrations: [
-      { image: "/images/services/multi-language-dialer-language-detection.png", label: "Language detection" },
-      { image: "/images/services/multi-language-dialer-multilingual-ivr.png", label: "Multilingual IVR" },
-      { image: "/images/services/multi-language-dialer-routing.png", label: "Routing" },
-      { image: "/images/services/multi-language-dialer-agent-support.png", label: "Agent support" },
-      { image: "/images/services/multi-language-dialer-interpretation.png", label: "Interpretation" },
-      { image: "/images/services/multi-language-dialer-reporting.png", label: "Reporting" },
-      { image: "/images/services/multi-language-dialer-sectors.png", label: "Sectors" },
-    ],
     "hero": "/images/kingasterisk/service-multi-language-dialer.webp",
     "video": {
       "id": "uaRRpnXRhl8",
@@ -281,11 +199,15 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "pbx-solution": {
-    illustrations: [
-      { image: "/images/services/pbx-solution-auto-attendant.png", label: "Auto-attendant" },
-      { image: "/images/services/pbx-solution-forwarding.png", label: "Forwarding" },
-      { image: "/images/services/pbx-solution-voicemail-to-email.png", label: "Voicemail to email" },
-      { image: "/images/services/pbx-solution-pbx-workflow.png", label: "PBX workflow" },
+    gallery: [
+      { image: "/images/services/pbx-solution/pbx-dashboard.webp", label: "PBX dashboard" },
+      { image: "/images/services/pbx-solution/full-dashboard.webp", label: "Full dashboard" },
+      { image: "/images/services/pbx-solution/dashboard-applets.webp", label: "Dashboard applets" },
+      { image: "/images/services/pbx-solution/trunk-configuration.webp", label: "Trunk configuration" },
+      { image: "/images/services/pbx-solution/sip-trunk-settings.webp", label: "SIP trunk settings" },
+      { image: "/images/services/pbx-solution/call-recordings.webp", label: "Call recordings" },
+      { image: "/images/services/pbx-solution/call-detail-report.webp", label: "Call detail report" },
+      { image: "/images/services/pbx-solution/asterisk-log.webp", label: "Asterisk log" },
     ],
     "hero": "/images/kingasterisk/service-pbx-solution.webp",
     "video": {
@@ -293,82 +215,68 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     }
   },
   "power-dialer": {
-    illustrations: [
-      { image: "/images/services/power-dialer-sales-dashboard.png", label: "Sales dashboard" },
-      { image: "/images/services/power-dialer-priority-queue.png", label: "Priority queue" },
-      { image: "/images/services/auto-dialer-crm-dashboard.png", label: "CRM integration" },
-      { image: "/images/services/auto-dialer-live-analytics.png", label: "Reporting" },
-      { image: "/images/services/power-dialer-scaling-the-campaign.png", label: "Scaling the campaign" },
-      { image: "/images/services/power-dialer-lead-ranking.png", label: "Lead ranking" },
-      { image: "/images/services/power-dialer-language-support.png", label: "Language support" },
-      { image: "/images/services/auto-dialer-predictive-campaigns.png", label: "Call management" },
-      { image: "/images/services/power-dialer-click-to-dial.png", label: "Click to dial" },
-      { image: "/images/services/power-dialer-campaign-controls.png", label: "Campaign controls" },
+    gallery: [
+      { image: "/images/services/power-dialer/admin-login.webp", label: "Admin login" },
+      { image: "/images/services/power-dialer/live-dashboard.webp", label: "Live dashboard" },
+      { image: "/images/services/power-dialer/agent-login.webp", label: "Agent login" },
+      { image: "/images/services/power-dialer/agent-portal.webp", label: "Agent portal" },
+      { image: "/images/services/power-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/power-dialer/campaign-management.webp", label: "Campaign management" },
+      { image: "/images/services/power-dialer/agent-webphone.webp", label: "Agent webphone" },
     ],
     "hero": "/images/kingasterisk/service-power-dialer.webp",
     "live": true
   },
   "predictive-dialer": {
-    illustrations: [
-      { image: "/images/services/predictive-dialer-campaign-dashboard.png", label: "Campaign dashboard" },
-      { image: "/images/services/predictive-dialer-automatic-dialing.png", label: "Automatic dialing" },
-      { image: "/images/services/predictive-dialer-call-forwarding.png", label: "Call forwarding" },
-      { image: "/images/services/predictive-dialer-abandonment-controls.png", label: "Abandonment controls" },
-      { image: "/images/services/predictive-dialer-customer-records.png", label: "Customer records" },
-      { image: "/images/services/predictive-dialer-call-review.png", label: "Call review" },
-      { image: "/images/services/predictive-dialer-voicemail-recognition.png", label: "Voicemail recognition" },
-      { image: "/images/services/predictive-dialer-call-routing.png", label: "Call routing" },
-      { image: "/images/services/predictive-dialer-pacing.png", label: "Pacing" },
+    gallery: [
+      { image: "/images/services/predictive-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/predictive-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/predictive-dialer/campaign-management.webp", label: "Campaign management" },
+      { image: "/images/services/predictive-dialer/inbound-management.webp", label: "Inbound management" },
+      { image: "/images/services/predictive-dialer/scoreboard.webp", label: "Scoreboard" },
+      { image: "/images/services/predictive-dialer/report-management.webp", label: "Report management" },
+      { image: "/images/services/predictive-dialer/agent-time-details.webp", label: "Agent time details" },
     ],
     "hero": "/images/kingasterisk/service-predictive-dialer.webp",
     "live": true
   },
   "preview-dialer": {
-    illustrations: [
-      { image: "/images/services/preview-dialer-campaign-dashboard.png", label: "Campaign dashboard" },
-      { image: "/images/services/preview-dialer-contact-information.png", label: "Contact information" },
-      { image: "/images/services/preview-dialer-call-scripts.png", label: "Call scripts" },
-      { image: "/images/services/preview-dialer-activity-log.png", label: "Activity log" },
-      { image: "/images/services/preview-dialer-scheduling.png", label: "Scheduling" },
-      { image: "/images/services/preview-dialer-crm-view.png", label: "CRM view" },
-      { image: "/images/services/preview-dialer-live-analytics.png", label: "Live analytics" },
-      { image: "/images/services/preview-dialer-adherence.png", label: "Adherence" },
-      { image: "/images/services/preview-dialer-supervision.png", label: "Supervision" },
+    gallery: [
+      { image: "/images/services/preview-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/preview-dialer/agent-dashboard.webp", label: "Agent dashboard" },
+      { image: "/images/services/preview-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/preview-dialer/campaign-configuration.webp", label: "Campaign configuration" },
+      { image: "/images/services/preview-dialer/user-management.webp", label: "User management" },
+      { image: "/images/services/preview-dialer/call-statistics.webp", label: "Call statistics" },
+      { image: "/images/services/preview-dialer/agent-performance.webp", label: "Agent performance" },
     ],
     "hero": "/images/kingasterisk/service-preview-dialer.webp",
     "live": true
   },
   "progressive-dialer": {
-    illustrations: [
-      { image: "/images/services/progressive-dialer-call-list.png", label: "Call list" },
-      { image: "/images/services/progressive-dialer-automatic-dialing.png", label: "Automatic dialing" },
-      { image: "/images/services/progressive-dialer-agent-availability.png", label: "Agent availability" },
-      { image: "/images/services/predictive-dialer-voicemail-recognition.png", label: "Voicemail" },
-      { image: "/images/services/progressive-dialer-time-zones.png", label: "Time zones" },
-      { image: "/images/services/progressive-dialer-crm-workspace.png", label: "CRM workspace" },
-      { image: "/images/services/progressive-dialer-recording.png", label: "Recording" },
-      { image: "/images/services/progressive-dialer-custom-scripts.png", label: "Custom scripts" },
-      { image: "/images/services/progressive-dialer-live-transfers.png", label: "Live transfers" },
+    gallery: [
+      { image: "/images/services/progressive-dialer/admin-login.webp", label: "Admin login" },
+      { image: "/images/services/progressive-dialer/admin-dashboard.webp", label: "Admin dashboard" },
+      { image: "/images/services/progressive-dialer/agent-login.webp", label: "Agent login" },
+      { image: "/images/services/progressive-dialer/agent-dashboard.webp", label: "Agent dashboard" },
+      { image: "/images/services/progressive-dialer/real-time-report.webp", label: "Real-time report" },
+      { image: "/images/services/progressive-dialer/campaign-management.webp", label: "Campaign management" },
     ],
     "hero": "/images/kingasterisk/service-progressive-dialer.webp",
     "live": true
   },
   "voice-broadcasting-software": {
     gallery: [
-      { image: "/images/services/voice-broadcasting-software-1.jpg", label: "Broadcast dashboard" },
-      { image: "/images/services/voice-broadcasting-software-2.jpg", label: "Carrier record" },
-      { image: "/images/services/voice-broadcasting-software-3.jpg", label: "Call detail report" },
-      { image: "/images/services/voice-broadcasting-software-4.jpg", label: "Live calls" },
-      { image: "/images/services/voice-broadcasting-software-5.jpg", label: "Update profile" },
-      { image: "/images/services/voice-broadcasting-software-6.jpg", label: "Campaign activity" },
+      { image: "/images/services/voice-broadcasting-software/admin-login.webp", label: "Admin login" },
+      { image: "/images/services/voice-broadcasting-software/broadcast-dashboard.webp", label: "Broadcast dashboard" },
+      { image: "/images/services/voice-broadcasting-software/live-calls.webp", label: "Live calls" },
+      { image: "/images/services/voice-broadcasting-software/campaign-records.webp", label: "Campaign records" },
+      { image: "/images/services/voice-broadcasting-software/carrier-records.webp", label: "Carrier records" },
+      { image: "/images/services/voice-broadcasting-software/call-detail-report.webp", label: "Call detail report" },
+      { image: "/images/services/voice-broadcasting-software/monthly-call-report.webp", label: "Monthly call report" },
+      { image: "/images/services/voice-broadcasting-software/update-profile.webp", label: "Update profile" },
     ],
-    illustrations: [
-      { image: "/images/services/voice-broadcasting-software-broadcast-workflow.png", label: "Broadcast workflow" },
-      { image: "/images/services/voice-broadcasting-software-engagement.png", label: "Engagement" },
-      { image: "/images/services/voice-broadcasting-software-outreach.png", label: "Outreach" },
-      { image: "/images/services/voice-broadcasting-software-scale.png", label: "Scale" },
-      { image: "/images/services/voice-broadcasting-software-notifications.png", label: "Notifications" },
-    ],
+    illustration: "/images/services/voice-broadcasting-software/voice-broadcasting.webp",
     "hero": "/images/kingasterisk/service-voice-broadcasting-software.webp"
   }
 };

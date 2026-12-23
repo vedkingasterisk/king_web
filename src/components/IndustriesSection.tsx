@@ -132,7 +132,7 @@ export function IndustriesSection() {
                     <motion.img
                       key={active.id}
                       src={active.image}
-                      alt={`${active.name} industry architecture`}
+                      alt={`${active.name} industry`}
                       initial={{ opacity: 0, scale: 1.05 }}
                       animate={{ opacity: 0.9, scale: 1 }}
                       exit={{ opacity: 0, scale: 1.02 }}

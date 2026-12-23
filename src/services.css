@@ -72,7 +72,7 @@
 .services .flow-split img { max-height: 25rem; margin-inline: auto; }
 .services .service-topic { padding-block: 2rem; border-bottom: var(--rule); }
 .services .service-topic h3 { margin: 0; }
-.services :is(.service-examples,#questions details) { border-bottom: var(--rule); }
+.services #questions details { border-bottom: var(--rule); }
 .services summary { cursor: pointer; padding-block: 1.15rem; color: var(--color-royal); font-weight: 650; }
 .services #questions summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
 .services #questions summary::-webkit-details-marker { display: none; }
@@ -82,7 +82,7 @@
 .services .screen-frame { position: relative; background: var(--color-pearl); border: var(--rule); border-radius: .9rem; }
 .services .screen-frame > button:first-child { width: 100%; display: block; cursor: zoom-in; }
 .services .screen-frame img { width: 100%; height: clamp(12rem,44vw,36rem); object-fit: contain; }
-.services [data-tour=true] .screen-frame img { height: auto; aspect-ratio: 72 / 31; }
+.services [data-tour=true] .screen-frame img { height: auto; aspect-ratio: 2419 / 1295; }
 .services .screen-frame span { position: absolute; bottom: .4rem; right: .4rem; padding: .55rem; border-radius: .5rem; background: #041426e6; color: white; }
 .services .screen-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr)); gap: .6rem; }
 .services .screen-options button { display: grid; gap: .4rem; align-content: start; text-align: left; color: var(--color-royal); border: var(--rule); padding: .6rem; font-size: .85rem; font-weight: 600; border-radius: .6rem; }
