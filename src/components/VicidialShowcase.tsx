@@ -47,7 +47,7 @@ export function VicidialShowcase() {
           {VICIDIAL_TABS.map((tab) => {
             const isActive = tab.id === activeTab.id;
             return (
-              <button
+              <button data-guide-id="vici-tab"
                 key={tab.id}
                 type="button"
                 role="tab"

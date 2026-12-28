@@ -107,7 +107,7 @@ export function PortfolioPage() {
     dialog.current?.showModal();
   }
 
-  const compareButton = canCompare && <button className="work-tool compare-trigger"
+  const compareButton = canCompare && <button data-guide-id="compare" className="work-tool compare-trigger"
     onClick={() => { clearHover(); setCompare(true); }}>
     <Columns2 size={17} /> Compare themes
   </button>;
@@ -160,12 +160,12 @@ export function PortfolioPage() {
               <h2>{group.title}</h2>
               {group.projects.map(project => <Fragment key={project.url}>
                 <div className="work-row" onPointerEnter={e => {
-                  if (compact || compare || e.pointerType !== "mouse" || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+                  if (e.currentTarget.closest("[data-guide-dismissed]") || compact || compare || e.pointerType !== "mouse" || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
                   clearTimeout(pending.current);
                   pending.current = window.setTimeout(() => setHover(project), 140);
                 }} onPointerLeave={() => clearTimeout(pending.current)}>
-                  <button aria-pressed={current.url === project.url}
-                    onFocus={e => { if (e.currentTarget.matches(":focus-visible")) select(project); }}
+                  <button data-guide-id="project" aria-pressed={current.url === project.url}
+                    onFocus={e => { if (!e.currentTarget.hasAttribute("data-guide-focus") && e.currentTarget.matches(":focus-visible")) select(project); }}
                     onClick={() => {
                       if (compact && project !== selected) restore.current = '.work-row button[aria-pressed="true"]';
                       select(project);

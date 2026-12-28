@@ -41,7 +41,14 @@ for(const page of [SOLUTIONS_INDEX,...SOLUTION_PAGES]){
       assert.deepEqual(links,ids.filter(id=>links.includes(id)));
       assert.ok(links.includes("try"));
     }else for(const detail of SOLUTION_PAGES) assert.ok(output.includes(solutionHref(detail.slug)));
+    if (page.slug === "ai-integration") {
+      assert.match(output, /id="ai-in-action".*?<h1 .*?class="notes-title".*?id="try"/s);
+    }
     const m=solutionMedia[page.slug||"index"];
+    if (m.video) {
+      assert.ok(output.includes("/images/youtube/"+m.video+".jpg"));
+      await access("dist/images/youtube/"+m.video+".jpg");
+    }
     for(const file of [m.hero,m.directoryImage,...m.photos??[],...m.gallery?.map(s=>s.src)??[]].filter(Boolean)) await access("dist"+file);
     if(page.slug==="custom-product-development"){
       assert.equal(m.gallery.length,6);

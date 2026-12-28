@@ -1,0 +1,564 @@
+.sora {
+  --size: 72px;
+  --edge: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --floor: max(20px, env(safe-area-inset-bottom));
+  margin-left: var(--edge);
+  margin-bottom: var(--floor);
+  position: fixed;
+  top: 0;
+  left: calc(-1 * var(--edge));
+  width: 0;
+  height: 0;
+  z-index: 45;
+  pointer-events: none;
+  color: #041426;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sora[data-paused] {
+  visibility: hidden;
+}
+.sora-travel,
+.sora-sign,
+.sora-arrow,
+.sora-panel,
+.sora-hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.sora-travel,
+.sora-trigger,
+.sora-trigger span,
+.sora-trigger svg {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+}
+.sora-trigger,
+.sora-panel {
+  pointer-events: auto;
+}
+.sora-trigger {
+  display: grid;
+  align-items: center;
+  grid-template-rows: 100%;
+  border-radius: 50%;
+  filter: drop-shadow(0 4px 5px #04142638);
+}
+.sora-trigger span,
+.sora-trigger svg {
+  pointer-events: none;
+}
+.sora button,
+.sora-restore {
+  cursor: pointer;
+}
+.sora .sora-trigger {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.sora .sora-trigger[data-moving] {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sora-trigger svg {
+    transition: transform 150ms ease-out;
+  }
+  .sora-trigger[data-moving] svg {
+    transform: scale(1.06);
+  }
+}
+.sora :focus-visible,
+.sora-restore:focus-visible {
+  outline: 3px solid #ff850b;
+  outline-offset: 2px;
+}
+.sora-arrow {
+  color: #ff850b;
+  filter: drop-shadow(0 1px 1px #04142638);
+}
+.sora-hint {
+  width: max-content;
+  max-width: min(232px, 65vw);
+  border-radius: 15px;
+  padding: 8px 13px;
+  color: #fff;
+  background: #061d35;
+  border: 1px solid #65b7ea66;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 5px 16px #04142626;
+  overflow-wrap: anywhere;
+}
+.sora-measure {
+  visibility: hidden;
+}
+[data-sora-point]:not(:focus-visible) {
+  outline: 2px solid #ff850bc9;
+  outline-offset: 4px;
+}
+.sora-restore {
+  min-height: 44px;
+  color: #103e70;
+  text-decoration: underline;
+}
+@media (max-width: 767px) {
+  .sora {
+    --size: 60px;
+    --edge: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sora-sign {
+    animation: sora-reveal 0.22s ease-out both;
+  }
+  .sora-sign[data-delayed="true"] {
+    animation-delay: 0.48s;
+  }
+  @keyframes sora-reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media print {
+  .sora,
+  .sora-restore {
+    display: none !important;
+  }
+  [data-sora-point] {
+    outline: none !important;
+  }
+}
+.archive-input:has([data-sora-point]:not(:focus-visible)) {
+  outline: 2px solid #ff850bc9;
+  outline-offset: 3px;
+}
+.archive-input [data-sora-point]:not(:focus-visible) {
+  outline: none;
+}
+.split-view:has([data-sora-point]):not(:focus-within) .split-line span {
+  outline: 2px solid #ff850b;
+  outline-offset: 3px;
+}
+
+.sora-travel {
+  z-index: 2;
+}
+.sora[data-open] .sora-trigger {
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px #103e7024);
+}
+.sora-panel {
+  display: grid;
+  grid-template-rows: 72px minmax(0, 1fr) auto auto;
+  border-radius: 23px;
+  overflow: hidden;
+  background: white;
+  color: #061d35;
+  border: 1px solid #103e7021;
+  box-shadow:
+    0 20px 64px #04142633,
+    0 2px 10px #0414260d;
+  isolation: isolate;
+}
+.sora-panel[inert] {
+  pointer-events: none;
+}
+.sora-panel :is(button, a),
+.sora-heading,
+.sora-foot,
+.sora-compose {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sora-panel svg {
+  flex: none;
+}
+.sora-panel :is(button, a) {
+  border-radius: 10px;
+  min-height: 36px;
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.sora-panel :is(button:enabled, a):hover {
+  background: #edf7ff;
+  color: #103e70;
+}
+.sora-panel button:disabled {
+  cursor: default;
+}
+.sora-heading {
+  padding: 0 10px 0 68px;
+  border-bottom: 1px solid #e2edf7;
+  gap: 1px;
+  background: linear-gradient(100deg, #edf7ff 0%, #fff 76%);
+}
+.sora-heading div {
+  margin-right: auto;
+}
+.sora-heading strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.5px;
+}
+.sora-heading small {
+  display: block;
+  font-size: 12px;
+  color: #47617c;
+}
+.sora-heading button {
+  width: 34px;
+  justify-content: center;
+  color: #34506c;
+}
+.sora-heading button:disabled {
+  opacity: 0.35;
+}
+.sora-log {
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #bbcfe0 transparent;
+  outline: none !important;
+}
+.sora-bubble {
+  border-radius: 5px 17px 17px;
+  background: #eff6fc;
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 12px 15px;
+  width: fit-content;
+  max-width: 96%;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.sora-question {
+  margin: 16px 0 10px auto;
+  border-radius: 17px 17px 5px;
+  color: #fff;
+  background: #103e70;
+}
+.sora-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 19px;
+}
+.sora-choices button,
+.sora-panel .sora-source {
+  font-size: 13px;
+  font-weight: 550;
+  border: 1px solid #cedeec;
+  color: #103e70;
+  border-radius: 18px;
+  padding: 6px 11px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.sora-choices button svg {
+  color: #36689a;
+}
+.sora-choices button:disabled {
+  opacity: 0.68;
+}
+.sora-panel .sora-source {
+  margin-top: 7px;
+  width: fit-content;
+  border-radius: 10px;
+}
+.sora-source svg:last-child {
+  color: #b75000;
+}
+.sora-actions {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid #e6eef6;
+  padding-top: 14px;
+}
+.sora-actions strong {
+  font-size: 12px;
+  color: #506680;
+  margin-bottom: 3px;
+}
+.sora-actions button {
+  justify-content: space-between;
+  min-height: 32px;
+  color: #103e70;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 4px 8px;
+  background: #f6f9fc;
+}
+.sora-compose {
+  margin: 10px 14px 0;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid #cfdde9;
+  border-radius: 17px;
+}
+.sora-compose:focus-within {
+  border-color: #579adb;
+  box-shadow: 0 0 0 3px #65b7ea1e;
+}
+.sora-compose input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  font-size: 15px;
+  background: transparent;
+  min-height: 38px;
+}
+.sora-compose input::placeholder {
+  color: #617389;
+}
+.sora-compose button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  justify-content: center;
+  background: #ff850b;
+  color: #041426;
+  border-radius: 13px;
+}
+.sora-compose button:disabled {
+  background: #ffe0bf;
+  color: #7e490e;
+}
+.sora-compose button:enabled:hover {
+  background: #ff9f35;
+}
+.sora-foot {
+  padding: 0 14px 4px;
+  gap: 4px;
+}
+.sora-foot :is(button, a) {
+  color: #45607f;
+  padding: 3px 5px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sora-foot button:last-child {
+  margin-left: auto;
+}
+.sora-dots {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 16px;
+}
+.sora-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #49729a;
+}
+@media (max-width: 480px) {
+  .sora-compose input {
+    font-size: 16px;
+  }
+  .sora-heading small {
+    font-size: 11px;
+  }
+  .sora-heading {
+    padding-right: 5px;
+    padding-left: 64px;
+  }
+  .sora-heading button {
+    width: 31px;
+  }
+  .sora-foot {
+    padding-inline: 9px;
+  }
+  .sora-choices button {
+    min-height: 39px;
+  }
+}
+@media (max-width: 360px) {
+  .sora-heading small {
+    display: none;
+  }
+  .sora-foot :is(button, a) {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sora[data-open] .sora-travel,
+  .sora[data-journey] .sora-travel {
+    transition: transform 0.52s
+      linear(0, 0.08 7%, 0.34 17%, 0.7 31%, 0.91 44%, 1 57%, 1.016 68%, 1.007 83%, 1);
+  }
+  .sora[data-journey="closing"] .sora-travel {
+    transition-duration: 0.41s;
+  }
+  .sora-trigger svg > g > [data-part="cloud"] {
+    transform-origin: 50% 70%;
+    animation: sora-float 4.7s ease-in-out infinite;
+  }
+  .sora-trigger [data-part="face"] {
+    transform: translate(var(--look-x, 0), var(--look-y, 0));
+    transition: transform 0.26s ease-out;
+  }
+  .sora-trigger [data-part="face"] > g:first-child > g {
+    transform-origin: 0 0;
+  }
+  .sora-trigger [data-mood="blinking"] [data-part="face"] > g:first-child > g,
+  .sora-trigger [data-mood="active"] [data-part="face"] > g:first-child > g {
+    animation: sora-blink 0.2s ease-out;
+  }
+  .sora-trigger [data-mood="active"] [data-part="face"] > g:first-child > g {
+    animation: sora-blink-idle 5.8s ease-in infinite;
+  }
+  .sora-trigger [data-part="right-hand"] {
+    transform-origin: 187px 157px;
+    transition: transform 0.34s ease-out;
+  }
+  .sora-trigger [data-mood="pointing"] [data-part="right-hand"] {
+    transform: rotate(var(--point, 0deg)) translateX(3px);
+  }
+  .sora-trigger
+    :is([data-mood="waving"], [data-mood="opening"], [data-mood="happy"])
+    [data-part="right-hand"] {
+    animation: sora-wave 0.52s ease-in-out 2;
+  }
+  .sora-trigger [data-mood="thinking"] [data-part="right-hand"] {
+    transform: translate(-17px, 10px) rotate(-40deg);
+  }
+  .sora-trigger [data-mood="thinking"] [data-part="face"] {
+    transform: translate(4px, -5px);
+  }
+  .sora-trigger [data-mood="listening"] [data-part="face"] {
+    transform: translate(5px, 6px);
+  }
+  .sora-trigger [data-mood="speaking"] [data-part="face"] > g:last-child > path {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: sora-talk 0.38s ease-in-out infinite;
+  }
+  .sora-trigger [data-mood="floating"] [data-part="left-hand"] {
+    transform: translateY(-6px);
+  }
+  .sora-trigger [data-part="left-hand"] {
+    transition: transform 0.4s;
+  }
+  .sora-trigger [data-mood="pointing"] [data-part="cloud"] {
+    animation-play-state: paused;
+  }
+  .sora[data-paused] *,
+  .sora-trigger[data-moving] * {
+    animation-play-state: paused !important;
+  }
+  .sora-turn,
+  .sora-welcome,
+  .sora-source {
+    animation: sora-chat-in 0.26s ease-out both;
+  }
+  .sora-welcome {
+    animation-delay: 0.21s;
+  }
+  .sora-dots i {
+    animation: sora-dot 0.86s ease-in-out infinite alternate;
+  }
+  .sora-dots i:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .sora-dots i:last-child {
+    animation-delay: 0.28s;
+  }
+  @keyframes sora-float {
+    0%,
+    100% {
+      transform: translateY(3px) rotate(var(--tilt, 0deg));
+    }
+    52% {
+      transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.015);
+    }
+  }
+  @keyframes sora-wave {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    32% {
+      transform: rotate(-56deg) translateY(-5px);
+    }
+    68% {
+      transform: rotate(-28deg);
+    }
+  }
+  @keyframes sora-blink {
+    48% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes sora-blink-idle {
+    0%,
+    45%,
+    49%,
+    100% {
+      transform: scaleY(1);
+    }
+    47% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes sora-talk {
+    48% {
+      transform: scaleY(0.55);
+    }
+  }
+  @keyframes sora-dot {
+    to {
+      transform: translateY(-3px);
+      opacity: 0.36;
+    }
+  }
+  @keyframes sora-chat-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.sora .sora-compose input:focus-visible {
+  outline: none;
+}
+.sora .sora-travel:has([data-moving]) {
+  transition: none;
+}
+.sora-choices button {
+  border-radius: 12px;
+  padding: 9px 10px;
+  min-height: 47px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.sora-choices button svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 410px) {
+  .sora-choices button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+.sora:is([data-open], [data-journey]) {
+  z-index: 55;
+}

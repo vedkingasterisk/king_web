@@ -69,9 +69,9 @@ export function Gallery({items,variant="browser"}: {items:SolutionScreen[]; vari
         touch.current=null;
       }}>
       <div className="filmstrip" ref={strip} role="group" aria-label="Choose a screenshot">
-        {items.map(({src,label},i)=><button key={src} onClick={()=>choose(i)} aria-pressed={selected===i}>
+        {items.map(({src,label},i)=><button data-guide-id="gallery" key={src} onClick={()=>choose(i)} aria-pressed={selected===i}>
           {crm ? <span className="eyebrow">{["Access","Monitor","Messages","Outreach","Customers","Pipeline","Pipeline","Insights","Access"][i]}</span> :
-            browser ? <img loading="lazy" alt="" src={src}/> : null}
+            browser ? <img loading="lazy" alt="" src={src} srcSet={import.meta.env.PROD ? "/images/thumbs"+src+".webp" : undefined} onError={e=>e.currentTarget.removeAttribute("srcset")}/> : null}
           {label}
         </button>)}
       </div>
@@ -81,7 +81,7 @@ export function Gallery({items,variant="browser"}: {items:SolutionScreen[]; vari
         </button>
         <figcaption>
           {browser && <h3>{stages[selected]}</h3>}
-          {controls}{description && <p>{description}</p>}<a className="text-link" href={item.src} target="_blank" rel="noreferrer">Open full image</a></figcaption>
+          {controls}{description && <p>{description}</p>}</figcaption>
       </figure>
       <dialog ref={dialog} aria-label="Enlarged product screen" onClose={()=>trigger.current?.focus({preventScroll:true})}>
         <button className="secondary" onClick={()=>dialog.current?.close()}><X size={17}/> Close</button>

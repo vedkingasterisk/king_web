@@ -4,7 +4,6 @@ export type Screen = { image: string; label: string; original?: string; lang?: s
 
 interface ServiceMedia {
   hero: string;
-  heroScreen?: string;
   gallery: Screen[];
   galleryTitle?: string;
   illustration?: string;
@@ -40,6 +39,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "avatar-dialer": {
+    illustration: "/images/services/avatar-dialer-section.png",
     gallery: [
       { image: "/images/services/avatar-dialer/admin-dashboard.webp", label: "Admin dashboard" },
       { image: "/images/services/avatar-dialer/agent-login.webp", label: "Agent login" },
@@ -57,6 +57,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "call-center-dialer": {
+    illustration: "/images/services/call-center-dialer-section.png",
     gallery: [
       { image: "/images/services/call-center-dialer/admin-login.webp", label: "Admin login" },
       { image: "/images/services/call-center-dialer/admin-dashboard.webp", label: "Admin dashboard" },
@@ -84,6 +85,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "crm-dialer": {
+    illustration: "/images/services/crm-dialer-section.png",
     "hero": "/images/kingasterisk/service-crm-dialer.webp",
     "gallery": [
       {
@@ -133,7 +135,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "custom-vicidial": {
-    heroScreen: "/images/kingasterisk/service-custom-vicidial-screen-1.webp",
+    illustration: "/images/services/custom-vicidial-section.png",
     gallery: [
       { image: "/images/services/custom-vicidial/admin-login.webp", label: "Admin login",
         note: "Give administrators a dedicated sign-in page with the organization’s branding." },
@@ -159,25 +161,11 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "index": {
-    gallery: [
-      { image: "/images/services/call-center-dialer/admin-login.webp", label: "Admin login" },
-      { image: "/images/services/call-center-dialer/admin-dashboard.webp", label: "Admin dashboard" },
-      { image: "/images/services/call-center-dialer/agent-login.webp", label: "Agent login" },
-      { image: "/images/services/call-center-dialer/agent-dashboard.webp", label: "Agent dashboard" },
-      { image: "/images/services/call-center-dialer/real-time-report.webp", label: "Real-time report" },
-      { image: "/images/services/voice-broadcasting-software/campaign-records.webp", label: "Broadcast campaigns" },
-      { image: "/images/services/pbx-solution/pbx-dashboard.webp", label: "PBX dashboard" },
-    ],
+    gallery: [],
     "hero": "/images/kingasterisk/service-index.webp"
   },
   "ivr-solution": {
-    galleryTitle: "Inbound queues and call reporting",
-    gallery: [
-      { image: "/images/services/predictive-dialer/inbound-management.webp", label: "Inbound queues" },
-      { image: "/images/solutions/crm-integration.webp", label: "Customer record" },
-      { image: "/images/services/call-center-dialer/real-time-report.webp", label: "Live queue report" },
-      { image: "/images/services/pbx-solution/call-detail-report.webp", label: "Call detail report" },
-    ],
+    gallery: [],
     "hero": "/images/kingasterisk/service-ivr-solution.webp"
   },
   "multi-language-dialer": {
@@ -190,6 +178,11 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
       { image: "/images/services/multi-language-dialer-6.png", lang: "ru", label: "Russian" },
       { image: "/images/services/multi-language-dialer-7.png", lang: "ja", label: "Japanese" },
       { image: "/images/services/multi-language-dialer-8.png", lang: "hi", label: "Hindi" },
+      { image: "/images/services/multi-language-dialer-en.png", lang: "en", label: "English" },
+      { image: "/images/services/multi-language-dialer-fr.png", lang: "fr", label: "French" },
+      { image: "/images/services/multi-language-dialer-fil.png", lang: "fil", label: "Filipino" },
+      { image: "/images/services/multi-language-dialer-nl.png", lang: "nl", label: "Dutch" },
+      { image: "/images/services/multi-language-dialer-ms.png", lang: "ms", label: "Malay" },
     ],
     "hero": "/images/kingasterisk/service-multi-language-dialer.webp",
     "video": {
@@ -215,6 +208,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     }
   },
   "power-dialer": {
+    illustration: "/images/services/power-dialer-section.png",
     gallery: [
       { image: "/images/services/power-dialer/admin-login.webp", label: "Admin login" },
       { image: "/images/services/power-dialer/live-dashboard.webp", label: "Live dashboard" },
@@ -228,6 +222,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "predictive-dialer": {
+    illustration: "/images/services/predictive-dialer-section.png",
     gallery: [
       { image: "/images/services/predictive-dialer/admin-dashboard.webp", label: "Admin dashboard" },
       { image: "/images/services/predictive-dialer/real-time-report.webp", label: "Real-time report" },
@@ -241,6 +236,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "preview-dialer": {
+    illustration: "/images/services/preview-dialer-section.png",
     gallery: [
       { image: "/images/services/preview-dialer/admin-dashboard.webp", label: "Admin dashboard" },
       { image: "/images/services/preview-dialer/agent-dashboard.webp", label: "Agent dashboard" },
@@ -254,6 +250,7 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
     "live": true
   },
   "progressive-dialer": {
+    illustration: "/images/services/progressive-dialer-section.png",
     gallery: [
       { image: "/images/services/progressive-dialer/admin-login.webp", label: "Admin login" },
       { image: "/images/services/progressive-dialer/admin-dashboard.webp", label: "Admin dashboard" },
@@ -281,3 +278,6 @@ export const serviceMedia: Record<ServiceSlug | "index", ServiceMedia> = {
   }
 };
 
+
+import {applySections} from "../snapshot";
+applySections({serviceMedia});

@@ -583,18 +583,24 @@
 .services .language-preview .screen-frame { overflow:hidden; }
 .services .language-preview .screen-frame img { height:auto; aspect-ratio:1.52; object-fit:cover; }
 .services .language-preview .screen-options { grid-template-columns:repeat(4,minmax(0,1fr)); }
-.services .language-preview .screen-options img { object-fit:cover; }
+.services .language-preview .screen-options img { height:auto; aspect-ratio:1.52; object-fit:cover; }
 .services .language-preview .screen-options button { padding:.45rem; text-align:center; }
 .services .language-desk { align-self:start; }
-.services .language-preview .agent-sample { background:#eff6fc; padding:1rem; border:var(--rule); border-radius:1rem; }
-.services .agent-sample figcaption { font-weight:650; margin:0 0 1rem; }
-.services .agent-sample > div { padding:clamp(1rem,3vw,2rem); background:white; border-radius:.7rem; }
-.services .agent-sample p:first-child { display:flex; align-items:center; gap:.7rem; color:var(--ink); }
-.services .agent-sample strong { display:block; margin:1.5rem 0 .4rem; font-size:1.3rem; }
-.services .agent-sample ul { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.5rem; }
-.services .agent-sample li { padding:.55rem 1rem; border-radius:.5rem; background:var(--navy); color:white; font-size:.9rem; }
-.services .agent-sample li:first-child { background:#117451; }
+.services .agent-controls { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:1rem; }
+.services .agent-controls li { padding:.5rem .65rem; border-radius:.5rem; background:var(--navy); color:white; font-size:.9rem; }
+.services .agent-controls li:first-child { background:#117451; }
 @media(max-width:800px) {
   .services .language-preview { grid-template-columns:minmax(0,1fr); gap:.3rem; }
   .services .language-preview .screen-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Keep each dialing option next to the workflow it describes. */
+.services .chapter .dialing-options { margin-top:2rem; }
+.services .dialing-options dl { grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1rem; }
+.services .dialing-options dl > div { padding:clamp(1rem,2vw,1.5rem); background:var(--mist); border:var(--rule); border-radius:1rem; }
+.services .dialing-options dt { font-size:1.15rem; }
+.services .dialing-options dd:last-child { margin-top:1.2rem; }
+.services .dialing-options a { display:block; border-top:var(--rule); padding:.85rem 0; font-size:.93rem; line-height:1.5; }
+.services .dialing-options strong { display:flex; align-items:center; justify-content:space-between; color:var(--color-royal); font-size:1rem; margin-bottom:.25rem; }
+.services .dialing-options a:hover strong { text-decoration:underline; }
+.services #capabilities .contact-settings { margin-block:clamp(2.5rem,5vw,4.5rem); }

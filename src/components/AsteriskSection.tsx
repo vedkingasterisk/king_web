@@ -68,11 +68,11 @@ export function AsteriskSection() {
                 const Icon = CAP_ICONS[idx];
                 const isActive = cap.id === activeCap.id;
                 return (
-                  <button
+                  <button data-guide-id="capability"
                     key={cap.id}
                     type="button"
                     onMouseEnter={() => setActiveCap(cap)}
-                    onFocus={() => setActiveCap(cap)}
+                    onFocus={e => !e.currentTarget.hasAttribute("data-guide-focus") && setActiveCap(cap)}
                     onClick={() => setActiveCap(cap)}
                     className={`group flex items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 ${
                       isActive

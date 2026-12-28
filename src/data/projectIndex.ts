@@ -1,7 +1,7 @@
 import { portfolioSections } from "./portfolioContent";
 
 export type Project = typeof portfolioSections[number]["projects"][number];
-export const themes = portfolioSections.find(group => group.title === "Custom Dialer Themes")!.projects;
+export const themes = portfolioSections[0].projects;
 export const projects = portfolioSections.flatMap(group => group.projects);
 
 export function filterProjects(category: string) {

@@ -2,21 +2,23 @@ import {useRef, useState} from "react";
 import { ArrowRight, Check, FileText, RotateCcw, X } from "lucide-react";
 import { destinations, rankRoutes, rateCall, reviewedNote, suggestions, transcript, type Carrier, type Destination, type Policy, type Rule } from "../data/solutionExamples";
 import { solutionMedia } from "../data/solutionMedia";
+import { AiInAction } from "./AiInAction";
 import { Gallery } from "./SolutionGallery";
 import { Chapter, Closing, CopyText } from "./SolutionParts";
 
 function Actions({primary,secondary}: {primary:string;secondary:string}) {
   return <div className="actions">
-    <a href="#try" className="action">{primary} <ArrowRight size={16}/></a>
+    <a data-guide-id="try" href="#try" className="action">{primary} <ArrowRight size={16}/></a>
     <a href="/#submit-request" className="text-link">{secondary}</a>
   </div>;
 }
 
-function Choice<T extends string>({label,values,value,choose}: {
+function Choice<T extends string>({label,values,value,choose,guideId}: {
+  guideId?: "policy" | "rule";
   label:string; values:readonly T[]; value:T; choose:(value:T)=>void;
 }) {
   return <div role="group" aria-label={label} className="choice">
-    {values.map(item=><button key={item} aria-pressed={value===item} onClick={()=>choose(item)}>{item}</button>)}
+    {values.map(item=><button data-guide-id={guideId} key={item} aria-pressed={value===item} onClick={()=>choose(item)}>{item}</button>)}
   </div>;
 }
 
@@ -37,7 +39,7 @@ export function RouteGrid() {
       <h2 className="eyebrow">Routing simulation · sample carriers and rates</h2>
       <div className="policies">
         <Choice<Destination> label="Destination" values={["North","South"]} value={area} choose={setArea}/>
-        <Choice<Policy> label="Policy" values={["Lowest rate","Preferred carrier"]} value={policy} choose={setPolicy}/>
+        <Choice<Policy> guideId="policy" label="Policy" values={["Lowest rate","Preferred carrier"]} value={policy} choose={setPolicy}/>
         <button className="text-link" onClick={reset}><RotateCcw size={15}/> Reset</button>
       </div>
       <table aria-label={"Carriers for "+area}>
@@ -96,7 +98,7 @@ export function Billing() {
         </select></label>
         <label>Answered seconds<input className="field" inputMode="numeric" value={seconds} onChange={e=>time(e.target.value)} aria-invalid={bill.error?.includes("seconds")??false}/></label>
         <label>Rate in USD per minute<input className="field" inputMode="decimal" value={rate} onChange={e=>price(e.target.value)} aria-invalid={bill.error?.includes("rate")??false}/></label>
-        <Choice<Rule> label="Billing increment" values={["60/60","60/6"]} value={rule} choose={change}/>
+        <Choice<Rule> guideId="rule" label="Billing increment" values={["60/60","60/6"]} value={rule} choose={change}/>
         <button className="text-link" onClick={reset}><RotateCcw size={16}/> Reset</button>
       </div>
       <article className="receipt">
@@ -143,8 +145,9 @@ export function Notes() {
   const restore=()=>{setNotes(suggestions);highlight(0);show(false);mark(false);};
   const content=reviewedNote(notes);
   return <>
+    <AiInAction/>
     <div className="notes-title" data-solution-entry>
-      <h1>The call ends. The next step is ready for review.</h1>
+      <h2>The call ends. The next step is ready for review.</h2>
       <div><p className="lead">Connect conversation notes to the work that follows. Explore how an agent could check a suggested summary, correct a detail and prepare a follow-up before anything reaches the CRM.</p>
         <Actions primary="Review a sample call" secondary="Plan an AI integration"/>
       </div>
@@ -163,7 +166,7 @@ export function Notes() {
         {preview ? <>{content?<CopyText value={content} label="Note"/>:<p>No details selected.</p>}</> :
           notes.map(note=><div key={note.source} className="suggestion" data-active={note.source===source}>
             <div>
-              <button className="source-link" aria-pressed={source===note.source} onClick={()=>inspect(note.source)}>
+              <button data-guide-id="source" className="source-link" aria-pressed={source===note.source} onClick={()=>inspect(note.source)}>
                 {note.label} · {transcript[note.source][0]}
               </button>
               <button className="remove" aria-label={"Remove "+note.label} onClick={()=>{

@@ -1,8 +1,10 @@
+import { SendInquiry } from "./SendInquiry";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { contactDraft } from "../data/contactDraft";
 import type { PublicPageInfo } from "../data/publicRoutes";
 import { SITE_META } from "../data/siteData";
+import { PortfolioProject } from "./PortfolioProject";
 import { PortfolioPage } from "./PortfolioPage";
 import { PublicFrame } from "./PublicFrame";
 
@@ -34,7 +36,7 @@ function Directory({ ready }: { ready: boolean }) {
       })}
     </svg>
     {methods.map(({ title, icon: Icon, href, label }, i) =>
-      <a key={href} href={href} data-active={active === i}
+      <a data-guide-id="details" key={href} href={href} data-active={active === i}
         onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(undefined)}
         onFocus={() => setFocus(i)} onBlur={() => setFocus(undefined)}>
         <Icon size={20} aria-hidden="true" />
@@ -79,7 +81,7 @@ function ContactForm({ onReady }: { onReady: (ready: boolean) => void }) {
   }
 
   return <section id="inquiry" aria-labelledby="callback-title">
-    <h2 id="callback-title">Request a callback</h2>
+    <h2 data-guide-id="inquiry" id="callback-title">Request a callback</h2>
     <p>Tell us about your project or ask a question. Prepare your inquiry here, then choose email or WhatsApp to send it.</p>
     <form onSubmit={submit} noValidate onChange={event => {
       if (draft) { setDraft(undefined); onReady(false); }
@@ -102,7 +104,8 @@ function ContactForm({ onReady }: { onReady: (ready: boolean) => void }) {
       <label className="public-field">Comment or message (optional)
         <textarea name="message" rows={3} maxLength={3000} />
       </label>
-      <button type="submit" className="inquiry-action">Prepare inquiry <ArrowRight size={17} aria-hidden="true" /></button>
+      <button data-guide-id="prepare" type="submit" className="inquiry-action">Prepare inquiry <ArrowRight size={17} aria-hidden="true" /></button>
+<SendInquiry />
     </form>
     {draft && <div className="draft-ready" ref={actions}>
       <p role="status">Your draft is ready. Choose how to send it.</p>
@@ -136,7 +139,7 @@ function ContactPage() {
       <div className="public-enter">
         <h1>Contact Us</h1>
         <p>Talk with KingAsterisk about contact center software, project quotes, or technical support.</p>
-        <a className="public-link" href="#inquiry">Request a callback <ArrowDown size={16} /></a>
+        <a data-guide-id="callback" className="public-link" href="#inquiry">Request a callback <ArrowDown size={16} /></a>
         <Directory ready={ready} />
       </div>
       <ContactForm onReady={setReady} />
@@ -146,5 +149,6 @@ function ContactPage() {
 }
 
 export default function PublicPage({ page }: { page: PublicPageInfo }) {
+  if ("project" in page) return <PortfolioProject project={page.project}/>;
   return page.slug === "portfolios" ? <PortfolioPage /> : <ContactPage />;
 }

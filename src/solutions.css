@@ -349,7 +349,7 @@
 .solutions .phone-name {display:none;}
 .solutions .contents-menu[open]::details-content { overflow:visible; transition:none; }
 .solutions .contents-menu nav { display:grid; gap:0; }
-.solutions .notes-title h1 { font-size:clamp(2rem,4.05vw,3.6rem); }
+.solutions .notes-title h2 { font-size:clamp(2rem,4.05vw,3.6rem); }
 .solutions .billing-title h1 { max-width:17ch; }
 .solutions .device-demo .dialer-device[data-device=desktop] { width:100%; }
 @media(max-width:740px){
@@ -363,7 +363,7 @@
   .solutions .crumbs nav { font-size:.8rem; }
   .solutions .billing-title h1 { font-size:1.95rem; }
   .solutions .notes-title { display:flex; flex-direction:column; }
-  .solutions .notes-title h1 { padding-left:1rem; border-left:3px solid var(--orange); }
+  .solutions .notes-title h2 { padding-left:1rem; border-left:3px solid var(--orange); }
   .solutions .notes-title .actions { gap:.45rem 1rem; }
   .solutions .notes-title .lead { font-size:.96rem; }
   .solutions .device-note { padding-inline:1.7rem; }

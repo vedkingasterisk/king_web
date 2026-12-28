@@ -111,7 +111,7 @@ export function SolutionsBento() {
                   ))}
                 </div>
                 <div className="flex items-center justify-between border-t border-[#14263B]/8 pt-5">
-                  <a
+                  <a data-guide-id="tile"
                     href={ccSoftware.href}
                     className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#103E70] transition-colors group-hover:text-[#FF850B]"
                   >
@@ -179,7 +179,7 @@ export function SolutionsBento() {
               </div>
 
               <div className="mt-7 border-t border-white/10 pt-5">
-                <a
+                <a data-guide-id="tile"
                   href={customVici.href}
                   className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#FFB45C] transition-colors group-hover:text-white"
                 >
@@ -256,7 +256,7 @@ export function SolutionsBento() {
                       ))}
                     </div>
                     <div className="border-t border-[#14263B]/8 pt-4">
-                      <a
+                      <a data-guide-id="tile"
                         href={item.href}
                         target={item.href.startsWith("/") ? undefined : "_blank"}
                         rel={item.href.startsWith("/") ? undefined : "noopener noreferrer"}
@@ -311,7 +311,7 @@ export function SolutionsBento() {
                   </div>
 
                   <div className="mt-8">
-                    <a
+                    <a data-guide-id="tile"
                       href={multiLang.href}
                       className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#FFB45C] transition-colors group-hover:text-white"
                     >
@@ -359,7 +359,7 @@ export function SolutionsBento() {
                 </div>
                 <h3 className="mt-6 font-display text-2xl font-bold text-[#041426] sm:text-3xl">{ai.title}</h3>
                 <p className="mt-3 max-w-lg text-[15.5px] leading-[1.7] text-slate-600">{ai.description}</p>
-                <a href={ai.href} aria-label="Learn more about AI Integration"
+                <a data-guide-id="tile" href={ai.href} aria-label="Learn more about AI Integration"
                   className="mt-7 inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#103E70]">
                   <span>Learn more</span><ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>

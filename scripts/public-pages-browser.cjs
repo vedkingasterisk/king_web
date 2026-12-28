@@ -32,7 +32,7 @@ for (const width of [1440,390]) {
     const rows = p.locator(".work-row");
     const screens = p.locator(".work-preview button.work-image img:last-of-type");
     assert.equal(await filters.count(),9);
-    const links = await rows.locator("a").evaluateAll(as => as.map(a=>a.href));
+    const links = await rows.locator("a").evaluateAll(as => as.map(a=>a.getAttribute("href")));
     assert.equal(new Set(links).size,23);
     assert.ok(links[20].includes("/portfolio-website/"));
     for (const [i,n] of [23,15,1,1,1,1,2,1,1].entries()) {
@@ -172,7 +172,7 @@ for (const width of [1440,390]) {
     await p.locator("#inquiry textarea").fill(msg);
     await submit.click();
     assert.equal(await p.locator(".phone-trace .trace-on").count(),2);
-    const links = await p.locator(".draft-ready a").evaluateAll(as=>as.map(a=>a.href));
+    const links = await p.locator(".draft-ready a").evaluateAll(as=>as.map(a=>a.getAttribute("href")));
     const mail = new URL(links[0]), wa = new URL(links[1]);
     assert.ok(mail.protocol==="mailto:" && mail.pathname==="king@kingasterisk.com");
     assert.ok(wa.origin+wa.pathname==="https://wa.me/17864142610");

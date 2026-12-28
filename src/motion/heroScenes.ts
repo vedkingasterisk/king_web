@@ -62,14 +62,4 @@ export const scenes: Record<string, Scene> = {
   solutions: { reveal: "pop", panels: [
     [12,53,18,27,.51,"zoom"], [38,74,24,26,.7,"up"], [70,53,20,27,.89,"zoom"],
   ] },
-  "crm-development": { reveal: "focus", panels: [
-    [33,40,35,60,.27,"zoom"], [0,51,31,48,.51,"left"], [69,51,31,48,.56,"up"],
-    [6,0,42,50,.71,"up"], [52,0,44,50,.83,"up"],
-  ] },
-  "custom-product-development": { reveal: "perspective", depth: 3, panels: [
-    [1,2,42,19,.4,"scan"], [1,21,42,18,.56,"scan"], [1,39,42,18,.72,"scan"], [1,57,42,15,.88,"scan"],
-  ] },
-  portfolios: { reveal: "perspective", depth: 5, panels: [[0,0,100,12,.46,"row"],[0,12,100,88,.58,"up"]] },
-  blog: { reveal: "editorial" },
-  contact: { reveal: "photo" },
 };

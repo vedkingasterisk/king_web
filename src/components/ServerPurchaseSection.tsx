@@ -94,7 +94,7 @@ export function ServerPurchaseSection() {
                     <ArrowUpRight className="h-4 w-4" />
                   </a>
                 </MagneticButton>
-                <a
+                <a data-guide-id="setup"
                   href="#submit-request"
                   className="text-[13.5px] font-semibold text-white/75 underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#65B7EA]"
                 >

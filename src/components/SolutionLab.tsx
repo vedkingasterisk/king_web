@@ -28,8 +28,8 @@ export function BrowserCall() {
       <div className="device-switch">
         <p className="eyebrow">Browser dialer simulation</p>
         <div role="group" aria-label="Device view" className="flex flex-wrap gap-2">
-          <button type="button" className="demo-control" aria-pressed={!desktop} onClick={() => setDesktop(false)}><Smartphone className="size-4" aria-hidden="true" />Mobile</button>
-          <button type="button" className="demo-control" aria-pressed={desktop} onClick={() => setDesktop(true)}><Monitor className="size-4" aria-hidden="true" />Desktop</button>
+          <button data-guide-id="device" type="button" className="demo-control" aria-pressed={!desktop} onClick={() => setDesktop(false)}><Smartphone className="size-4" aria-hidden="true" />Mobile</button>
+          <button data-guide-id="device" type="button" className="demo-control" aria-pressed={desktop} onClick={() => setDesktop(true)}><Monitor className="size-4" aria-hidden="true" />Desktop</button>
         </div>
       </div>
       <div className="dialer-device page-dark mx-auto min-w-0 p-5 text-white sm:p-7" data-device={desktop ? "desktop" : "mobile"}>
@@ -134,7 +134,7 @@ export function CrmWorkflow() {
       <ol>{handoff.map(([title],i)=><li key={title} aria-current={step===i?"step":undefined} data-done={step>i}>
         <span>0{i+1}</span>{title}
       </li>)}</ol>
-      <button className="action" onClick={()=>setStep((step+1)%handoff.length)}>{handoff[step][1]} <ArrowRight size={16}/></button>
+      <button data-guide-id={step === 0 ? "match" : undefined} className="action" onClick={()=>setStep((step+1)%handoff.length)}>{handoff[step][1]} <ArrowRight size={16}/></button>
     </div>
     <div className="record">
       <h3>CRM record</h3>
@@ -156,7 +156,7 @@ export function ProductOptions() {
     <div>
       <h2 id="try-title">What should we build for your team?</h2>
       <div className="choice" role="group" aria-label="Custom product types">
-        {projects.map(({name,icon:Symbol},i)=><button key={name} aria-pressed={selected===i} onClick={()=>select(i)}>
+        {projects.map(({name,icon:Symbol},i)=><button data-guide-id="brief" key={name} aria-pressed={selected===i} onClick={()=>select(i)}>
           <Symbol size={20}/>{name}{selected===i && <Check size={17}/>}
         </button>)}
       </div>

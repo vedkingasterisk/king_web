@@ -123,10 +123,6 @@ export const teamGroups = [
         "image": "/images/kingasterisk/riken-katharotiya.webp"
       }
     ]
-  },
-  {
-    "title": "OFF Page SEO Analyst",
-    "members": []
   }
 ];
 
@@ -735,3 +731,6 @@ export const careerPhotos = [
 ];
 
 export const companyPhoto = "/images/kingasterisk/contact.webp";
+
+import {applySections} from "../snapshot";
+applySections({teamGroups, clientReviews, cultureEvents, faqGroups, aboutPhotos, careerPhotos});

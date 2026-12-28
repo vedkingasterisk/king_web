@@ -1,0 +1,518 @@
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { fromNodeHeaders } from "better-auth/node";
+import {
+  one,
+  rows,
+  check,
+  hash,
+  origin,
+  env,
+  tx,
+  enqueue,
+  identify,
+  pool,
+  prod,
+} from "./core";
+import { guard } from "./security";
+import { assetsFor, put } from "./media";
+import { render, mediaIds, esc, json } from "./render";
+import { routes } from "./import";
+import { SITE_META } from "../src/data/siteData";
+import { jobs } from "../src/data/companyDetails";
+import { blogArchive } from "../src/data/blogArchive";
+import { guideEvent } from "./guide";
+import { event } from "./contract";
+import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+const root = resolve("dist"),
+  cache = new Map<string, string>();
+function shell(path: string) {
+  if (!cache.has(path)) cache.set(path, readFileSync(root + path, "utf8"));
+  return cache.get(path)!;
+}
+const cleanHead = (html: string) =>
+  html.replace(
+    /<title>[^<]*<\/title>|<meta\s+(?:name="description"|property="og:[^"]*")[^>]*>|<link rel="canonical"[^>]*>|<script type="application\/ld\+json">.*?<\/script>/gs,
+    "",
+  );
+async function archiveCovers() {
+  const covers =
+    await rows(`select l.position, m.id, m.version, array_agg(v.width order by v.width) widths
+ from legacy l join media m on m.source=l.listing->>'image' join deliveries d on d.media=m.id
+ join variants v on v.media=m.id and v.version=m.version where v.mime='image/webp' and m.state='ready'
+ group by l.position,m.id,m.version order by l.position`);
+  return Object.fromEntries(
+    covers.map((p) => [p.position, [p.id + "/" + p.version + "-", p.widths]]),
+  );
+}
+const admin = /^\/(seo|admin)(\/|$)/;
+const inquiry = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    email: z.email().max(254),
+    phone: z.string().max(32).regex(/\d/),
+    message: z.string().max(3000),
+    website: z.literal("").optional(),
+    source: z.enum(["/", "/contact/", "/career/"]),
+    role: z.string().max(150).optional(),
+  })
+  .strict();
+async function submit(req: FastifyRequest, application: boolean) {
+  let data = req.body,
+    attachment;
+  if (application) {
+    const fields: Record<string, string> = {};
+    for await (const p of req.parts()) {
+      if (p.type === "file") {
+        const bytes = await p.toBuffer();
+        if (!bytes.length) continue;
+        check(!attachment && bytes.length <= 5 * 1024 * 1024);
+        const pdf =
+          bytes.subarray(0, 5).toString() === "%PDF-" &&
+          bytes.subarray(-1024).includes("%%EOF") &&
+          !/\/(?:JavaScript|Launch|OpenAction|EmbeddedFile|JS)\b/i.test(
+            bytes.toString("latin1"),
+          );
+        const txt = !bytes.includes(0) && !bytes.toString().includes("\uFFFD");
+        check(
+          pdf ||
+            (txt && p.filename.endsWith(".txt") && !bytes.includes("%PDF-")),
+          "Use a valid PDF or text file",
+        );
+        if (prod || env.SCANNER) {
+          check(env.SCANNER, "Attachment scan unavailable", 503);
+          const dir = await mkdtemp(tmpdir() + "/resume-");
+          try {
+            await writeFile(dir + "/file", bytes);
+            await promisify(execFile)(env.SCANNER, [dir + "/file"], {
+              timeout: 30000,
+            });
+          } finally {
+            await rm(dir, { recursive: true, force: true });
+          }
+        }
+        attachment = { bytes, mime: pdf ? "application/pdf" : "text/plain" };
+      } else fields[p.fieldname] = String(p.value);
+    }
+    const openings =
+      (
+        await one(
+          "select h.data from sections s join section_history h on h.name=s.name and h.version=s.live where s.name='jobs'",
+        )
+      )?.data || jobs;
+    check(
+      openings.some((j: any) => j.title === fields.role) &&
+        /^\d{10}$/.test(fields.phone),
+      "Check the role and phone",
+    );
+    data = {
+      name: fields["your-name"],
+      email: fields["your-email"],
+      phone: fields.phone,
+      message: fields.message,
+      role: fields.role,
+      website: fields.website,
+      source: "/career/",
+    };
+  }
+  const b = inquiry.parse(data),
+    kind = application ? "application" : "inquiry";
+  check(application || (!b.role && b.source !== "/career/"));
+  const dedupe = hash(
+    JSON.stringify(b) +
+      (attachment ? hash(attachment.bytes) : "") +
+      new Date().toISOString().slice(0, 10),
+  );
+  await tx(async (c) => {
+    const record = await one(
+      "insert into submissions(kind,dedupe,source,details) values($1,$2,$3,$4) on conflict do nothing returning id",
+      [kind, dedupe, b.source, b],
+      c,
+    );
+    if (!record) return;
+    if (attachment) {
+      const key = "resumes/" + record.id;
+      await put(key, attachment.bytes, attachment.mime);
+      await c.query("insert into attachments values($1,$2,$3,$4)", [
+        record.id,
+        key,
+        attachment.mime,
+        attachment.bytes.length,
+      ]);
+    }
+    await enqueue(c, "notify", { id: record.id }, record.id);
+  });
+  return { status: "received" };
+}
+export function publicRoutes(app: FastifyInstance) {
+  for (const kind of ["inquiries", "applications"])
+    app.post(
+      "/api/v1/" + kind,
+      { config: { rateLimit: { max: 8, timeWindow: 60000 } } },
+      (req) => submit(req, kind === "applications"),
+    );
+  app.post(
+    "/api/v1/guide-events",
+    { config: { rateLimit: { max: 60, timeWindow: 60000 } } },
+    async (req, res) => {
+      const { kind, family, target } = guideEvent.parse(req.body);
+      if (
+        !/bot|spider|crawl|headless/i.test(req.headers["user-agent"] || "") &&
+        req.headers.dnt !== "1" && req.headers["sec-gpc"] !== "1" &&
+        !(await identify(fromNodeHeaders(req.headers)))
+      ) {
+        await pool.query(
+          "insert into events(id,kind,path) values($1,$2,$3)",
+          [randomUUID(), "guide-" + kind, family + "/" + (target ?? "guide")],
+        );
+      }
+      return res.code(204).send();
+    },
+  );
+  app.post(
+    "/api/v1/events",
+    { config: { rateLimit: { max: 100, timeWindow: 60000 } } },
+    async (req, res) => {
+      const b = event.parse(req.body);
+      if (
+        /bot|spider|crawl|headless/i.test(req.headers["user-agent"] || "") ||
+        req.headers.dnt === "1" ||
+        req.headers["sec-gpc"] === "1" ||
+        (await identify(fromNodeHeaders(req.headers)))
+      )
+        return res.code(204).send();
+      const p = await one(
+        "select 1 from published where path=$1 union all select 1 from legacy l join legacy_snapshots s using(path) where l.state='verified' and path=$1",
+        [b.path],
+      );
+      if (
+        p ||
+        routes.includes(b.path) ||
+        /^\/blog\/page\/\d{1,4}\/$/.test(b.path)
+      )
+        await pool.query(
+          "insert into events(id,kind,path,visitor,session,channel,device) values($1,$2,$3,$4,$5,$6,$7) on conflict do nothing",
+          [
+            b.id,
+            p && b.kind === "view" ? "article" : b.kind,
+            b.path,
+            b.visitor,
+            b.session,
+            b.channel,
+            b.device,
+          ],
+        );
+      return res.code(204).send();
+    },
+  );
+  app.get("/*", async (req, res) => {
+    let path = req.url.split("?")[0];
+    if (/^\/api(\/|$)/.test(path))
+      return res.code(404).send({ error: "Unknown endpoint" });
+    if (/^\/(assets|videos|images|documents)\//.test(path)) {
+      if (path.includes("..") || /%2e|%2f/i.test(path))
+        return res.code(404).send();
+      return res
+        .header(
+          "Cache-Control",
+          path.startsWith("/assets/")
+            ? "public,max-age=31536000,immutable"
+            : "public,max-age=3600",
+        )
+        .sendFile(path.slice(1));
+    }
+    if (path === "/favicon.ico")
+      return res.redirect(
+        "/images/kingasterisk/king-logo-with-out-bg.webp",
+        302,
+      );
+    if (admin.test(path)) {
+      if (
+        path.startsWith("/admin") &&
+        (await identify(fromNodeHeaders(req.headers)))
+      )
+        await guard(req, "admin");
+      return res.type("text/html").send(shell("/staff.html"));
+    }
+    if (path === "/robots.txt")
+      return res
+        .type("text/plain")
+        .send(
+          "User-agent: *\nDisallow: /api/\nDisallow: /preview/\nDisallow: /admin/\nDisallow: /seo/\nSitemap: " +
+            origin +
+            "/sitemap.xml",
+        );
+    if (
+      !/^\/[a-z0-9./-]*$/.test(path) ||
+      path.includes("..") ||
+      path.includes("//")
+    )
+      return res.code(404).send("Not found");
+    path = path.replace(/index\.html$/, "");
+    const preview = path.match(/^\/preview\/([0-9a-f]{64})\/$/);
+    let post: any;
+    if (preview) {
+      await guard(req);
+      post = await one(
+        "select r.data from previews v join revisions r on r.post=v.post and r.version=v.version where token=$1 and expires>now()",
+        [hash(preview[1])],
+      );
+      if (!post) return res.code(410).send("Preview expired");
+    }
+    const sections = Object.fromEntries(
+      (
+        await rows(
+          "select s.name,h.data from sections s join section_history h on h.name=s.name and h.version=s.live where s.live>1",
+        )
+      ).map((s) => [s.name, s.data]),
+    );
+    const pagePreview = (req.query as any).sectionPreview;
+    if (pagePreview) {
+      await guard(req, "admin");
+      const s = await one(
+        "select h.data from sections s join section_history h on h.name=s.name and h.version=s.version where s.name=$1",
+        [pagePreview],
+      );
+      check(s, "Unknown section", 404);
+      sections[pagePreview] = s.data;
+      res
+        .header("Cache-Control", "private,no-store")
+        .header("X-Robots-Tag", "noindex");
+    }
+    const list = await rows(
+      `select id,path,published,modified,data-'blocks'-'doc'-'theme' data,(select key from variants where media=nullif(data->>'cover','')::uuid and mime='image/webp' order by abs(width-768) limit 1) as cover from published order by published desc,id`,
+    );
+    const verified = await rows(
+      "select position,l.path from legacy l join legacy_snapshots s using(path) where l.state='verified' order by position",
+    );
+    const count = Math.ceil((blogArchive.length + list.length) / 6);
+    const indexable = list.filter(
+      (p) =>
+        !p.data.noindex && (!p.data.canonical || p.path === p.data.canonical),
+    );
+    if (path === "/sitemap.xml") {
+      const paths = [
+        ...routes.filter(
+          (p) => p !== "/clients-reviews/" && !sections["seo:" + p]?.noindex,
+        ),
+        ...Array.from(
+          { length: count - 1 },
+          (_, i) => "/blog/page/" + (i + 2) + "/",
+        ),
+        ...indexable.map((p) => p.path),
+        ...verified.map((p) => p.path),
+      ];
+      return res
+        .type("application/xml")
+        .send(
+          '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+            paths
+              .map((p) => "<url><loc>" + esc(origin + p) + "</loc></url>")
+              .join("") +
+            "</urlset>",
+        );
+    }
+    if (path === "/feed.xml" || path === "/rss.xml")
+      return res.type("application/rss+xml").send(
+        '<?xml version="1.0"?><rss version="2.0"><channel><title>KingAsterisk</title><link>' +
+          origin +
+          "/blog/</link><description>Latest articles</description>" +
+          indexable
+            .concat(
+              await rows(
+                "select l.path,l.listing as data,l.source_date as published from legacy l join legacy_snapshots s using(path) where l.state='verified' order by position limit 30",
+              ),
+            )
+            .slice(0, 30)
+            .map(
+              (p) =>
+                "<item><title>" +
+                esc(p.data.title) +
+                "</title><link>" +
+                origin +
+                p.path +
+                "</link><description>" +
+                esc(p.data.excerpt) +
+                "</description><pubDate>" +
+                p.published.toUTCString() +
+                "</pubDate></item>",
+            )
+            .join("") +
+          "</channel></rss>",
+      );
+    if (!path.endsWith("/")) {
+      if (
+        !routes.includes(path + "/") &&
+        !(await one("select 1 from paths where path=$1", [path + "/"])) &&
+        !/^\/blog\/page\/\d+$/.test(path)
+      )
+        return res.code(404).send("Not found");
+      return res.redirect(path + "/", 301);
+    }
+    const page = Number(path.match(/^\/blog\/page\/([1-9]\d*)\/$/)?.[1]);
+    if (!routes.includes(path) && !(page >= 2 && page <= count) && !preview) {
+      const route = await one(
+        "select a.kind,p.* from paths a left join published p on p.id=a.post where a.path=$1",
+        [path],
+      );
+      if (route?.kind === "legacy" && verified.some((r) => r.path === path)) {
+        const snapshot = await one(
+          "select s.head,s.body as html from legacy_snapshots s join legacy l using(path) where l.state='verified' and s.path=$1",
+          [path],
+        );
+        if (snapshot) post = { legacy: snapshot };
+      }
+      if (
+        !post &&
+        route?.kind === "legacy" &&
+        !["kingasterisk.com", "www.kingasterisk.com"].includes(
+          new URL(origin).hostname,
+        )
+      )
+        return res.redirect("https://kingasterisk.com" + path, 302);
+      if (route?.kind === "redirect" && !route.path) {
+        const custom = await one(
+          "select destination from redirects where path=$1",
+          [path],
+        );
+        if (custom) return res.redirect(custom.destination, 301);
+      }
+      if (route?.kind === "redirect" && route.path)
+        return res.redirect(route.path, 301);
+      if (route?.kind === "article" && route.path) post = route;
+      if (!post) {
+        if (!route && /^\/[a-z-]{2,40}\/$/.test(path))
+          await pool.query(
+            "insert into events(id,kind,path) values($1,'missing',$2)",
+            [randomUUID(), path],
+          );
+        return res
+          .code(["article", "redirect"].includes(route?.kind) ? 410 : 404)
+          .type("text/html")
+          .send('<h1>Page unavailable</h1><a href="/">KingAsterisk home</a>');
+      }
+    }
+    const dynamicPage = page && !existsSync(root + path + "index.html");
+    let html = shell((post || dynamicPage ? "/blog/" : path) + "index.html");
+    if (post) {
+      const saved =
+        post.legacy ||
+        (!preview &&
+          (await one(
+            "select head,body as html from snapshots where post=$1 and version=$2",
+            [post.id, post.live],
+          )));
+      const { html: body, head } =
+        saved ||
+        render(
+          post.data,
+          await assetsFor(mediaIds(post.data)),
+          !!preview,
+          post.published,
+          post.modified,
+        );
+      const redirects = await rows(
+        "select a.path,p.path destination from paths a join published p on p.id=a.post where a.kind='redirect'",
+      );
+      const known = new Set([
+        ...routes,
+        ...verified.map((v) => v.path),
+        ...list.map((v) => v.path),
+      ]);
+      const linked = body
+        .replace(
+          /href="https:\/\/kingasterisk\.com(\/[a-z0-9-\/]+)"/g,
+          (match: string, p: string) =>
+            known.has(p) ? 'href="' + p + '"' : match,
+        )
+        .replace(/href="(\/[^"]+)"/g, (match: string, p: string) => {
+          const to = redirects.find((r) => r.path === p);
+          return to ? 'href="' + to.destination + '"' : match;
+        });
+      html = cleanHead(html)
+        .replace("</head>", () => head + "</head>")
+        .replace(
+          /<div id="root">.*?<\/div><\/div>/s,
+          () =>
+            '<div id="root"><main id="article-body">' +
+            linked +
+            "</main></div>",
+        );
+    } else {
+      const seo = sections["seo:" + path] || {};
+      if (seo.title || dynamicPage)
+        html = html.replace(
+          /<title>.*?<\/title>/s,
+          () =>
+            "<title>" +
+            esc(
+              seo.title || "Blog Page " + page + " | KingAsterisk Technologies",
+            ) +
+            "</title>",
+        );
+      const desc = seo.description || sections.settings?.defaultDescription;
+      if (desc)
+        html = html.replace(
+          /<meta\s+name="description"[^>]*>/,
+          () => '<meta name="description" content="' + esc(desc) + '">',
+        );
+      if (!html.includes('rel="canonical"'))
+        html = html.replace(
+          "</head>",
+          '<link rel="canonical" href="' + origin + path + '"></head>',
+        );
+      if (seo.noindex || (req.query as any).q)
+        html = html.replace(
+          "</head>",
+          '<meta name="robots" content="noindex,follow"></head>',
+        );
+    }
+    const covers =
+      path.startsWith("/blog/") && !post ? await archiveCovers() : undefined;
+    const presentation =
+      path === "/"
+        ? await one(
+            "select v.key from media m join variants v on v.media=m.id and v.version=m.version join deliveries d on d.media=m.id where m.source=$1 and m.state='ready' and v.mime='video/mp4'",
+            [SITE_META.videoUrl],
+          )
+        : null;
+    const posts = list.map((p) => ({
+      title: p.data.title,
+      url: p.path,
+      image: p.cover ? env.ASSET_URL + "/" + p.cover : undefined,
+      excerpt: p.data.excerpt,
+      date: p.published.toISOString().slice(0, 10),
+      featured: p.data.featured,
+      id: p.id,
+      category: p.data.category,
+    }));
+    html = html.replace(
+      "</head>",
+      () =>
+        '<script type="application/json" id="snapshot">' +
+        json({
+          sections,
+          posts,
+          count,
+          verified: verified.map((r) => r.position),
+          covers,
+          cdn: env.ASSET_URL,
+          presentation: presentation
+            ? env.ASSET_URL + "/" + presentation.key
+            : undefined,
+          consent: prod,
+          private: !!preview || !!pagePreview,
+          article: !!post,
+        }) +
+        "</script></head>",
+    );
+    if (!preview && !pagePreview) res.header("Cache-Control", "no-cache");
+    return res.type("text/html").send(html);
+  });
+}

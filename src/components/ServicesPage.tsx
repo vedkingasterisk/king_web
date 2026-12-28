@@ -24,7 +24,7 @@ function ServiceHeading({ children, id }: { children: string; id?: string }) {
   return <h2 id={id} data-service-heading className={title}>{children}</h2>;
 }
 
-function ProductScreens({ slug, label }: { slug: ServiceSlug | "index"; label: string }) {
+function ProductScreens({ slug, label }: { slug: ServiceSlug; label: string }) {
   const { gallery, galleryTitle } = serviceMedia[slug];
   return <section id="screens" aria-labelledby="screens-title" className="screen-collection" data-chapter>
     <ServiceHeading id="screens-title">{galleryTitle ?? label}</ServiceHeading>
@@ -43,10 +43,27 @@ function Breadcrumb({ label }: { label?: string }) {
 
 function CompareLinks() {
   return <div className="mode-list">
-    {methods.map(([slug, name, description]) => <a key={slug} href={serviceHref(slug)}>
+    {methods.map(([slug, name, description]) => <a data-guide-id="modes" key={slug} href={serviceHref(slug)}>
       <strong>{name} <ArrowUpRight size={16} aria-hidden /></strong>{description}
     </a>)}
   </div>;
+}
+
+function DialingOptions() {
+  const { title, items } = serviceContent["call-center-dialer"].topics[0];
+  const groups = [[methods[0], methods[1]], [methods[2], methods[4]], [methods[3]]];
+  return <article className="topic dialing-options">
+    <h3>{title}</h3>
+    <dl>{items.map(([name, description], i) => <div key={name}>
+      <dt>{name}</dt>
+      <dd>{description}</dd>
+      <dd>{groups[i].map(([slug, label, detail]) =>
+        <a key={slug} href={serviceHref(slug)} data-guide-id="modes">
+          <strong>{label} <ArrowRight size={16} aria-hidden /></strong>
+          {detail}
+        </a>)}</dd>
+    </div>)}</dl>
+  </article>;
 }
 
 function ServicesDirectory() {
@@ -73,7 +90,7 @@ function ServicesDirectory() {
         <div className="catalog-line">
           <ServiceHeading>Find the service you need</ServiceHeading>
           <div role="group" aria-label="Filter services" className="filters">
-            {categories.map(value => <button type="button" key={value} aria-pressed={category === value}
+            {categories.map(value => <button data-guide-id="category" type="button" key={value} aria-pressed={category === value}
               className="demo-control" onClick={() => setCategory(value)}>{value}</button>)}
           </div>
         </div>
@@ -107,9 +124,6 @@ function ServicesDirectory() {
         </ul>
         </div>
       </section>
-      {category === "All services" && <div className={`${wrap} mt-12`}>
-        <ProductScreens slug="index" label="Contact center and phone system screens" />
-      </div>}
       <ServiceContact />
     </div>
   );
@@ -274,7 +288,7 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
     opening:<div className="panorama"><ServiceHeading>Product screens</ServiceHeading>{gallery}</div>,
     chapters:<>
       <Chapter><Pair>{heading}{stage}</Pair>{flow}</Chapter>
-      <Chapter id="capabilities">{capabilities}<CompareLinks />{topic(0)}<Pair>{topic(1,"list")}{art}</Pair>{topic(2,"contrast")}</Chapter>
+      <Chapter id="capabilities">{capabilities}<DialingOptions /><Pair style="contact-settings">{topic(1,"checklist")}{art}</Pair>{topic(2,"contrast")}</Chapter>
       {questions}
     </>,
   }),
@@ -379,12 +393,11 @@ const layouts: Record<ServiceSlug, (parts: Parts) => Composition> = {
       {screenChapter}
     </>,
   }),
-  "ivr-solution": ({screenChapter,art,flow,topic,heading,capabilities}) => ({
-    order:["ivr-keypad","workflow","capabilities","screens"], closing:"band",
+  "ivr-solution": ({art,flow,topic,heading,capabilities}) => ({
+    order:["ivr-keypad","workflow","capabilities"], closing:"band",
     chapters:<>
       <Chapter id="workflow" style="branch-flow">{heading}{flow}</Chapter>
       <Chapter id="capabilities"><Pair>{art}<div>{capabilities}{topic(1,"list")}</div></Pair>{topic(0,"matrix")}{topic(2,"columns ivr-benefits",[Timer,MessageCircle,Headphones])}</Chapter>
-      {screenChapter}
     </>,
   }),
   "voice-broadcasting-software": ({heading,stage,art,flow,topic,capabilities,screenChapter}) => ({
@@ -432,7 +445,7 @@ function ServiceHero({page, target, action}: {page: ServicePageInfo; target: Sec
         <p className="mt-5 text-xl font-semibold leading-snug text-ice sm:text-2xl">{content.headline}</p>
         <p className="mt-3 max-w-prose leading-relaxed text-ice/80">{content.intro}</p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <a className={primary} href={`#${target}`}>{action} <ArrowRight size={16} aria-hidden /></a>
+          <a data-guide-id={target === "workflow" ? "workflow" : undefined} className={primary} href={`#${target}`}>{action} <ArrowRight size={16} aria-hidden /></a>
           {media.video ? <a className={darkLink} href="#video">Watch video <CirclePlay size={16} aria-hidden /></a> :
             media.live && <a className={darkLink} href="/#live-demo">Live demo <ArrowUpRight size={16} aria-hidden /></a>}
         </div>
@@ -457,8 +470,8 @@ function ServiceHero({page, target, action}: {page: ServicePageInfo; target: Sec
               <span key={i} style={{height: height+"%", animationDelay: (2+i*.055)+"s"}} />)}
           </div>
         </div>
-      ) : <img data-service-art src={media.heroScreen ?? media.hero}
-        alt={vicidial ? "VICIdial administrator workspace" : slug === "call-center-dialer" ? "Contact center dashboard" : ""}
+      ) : <img data-service-art src={media.hero}
+        alt={vicidial ? "VICIdial agent and dialer dashboard" : slug === "call-center-dialer" ? "Contact center dashboard" : ""}
         fetchPriority="high" className="editorial-art w-full object-contain" />}
     </div>
   </section>;
@@ -467,7 +480,8 @@ function ServiceHero({page, target, action}: {page: ServicePageInfo; target: Sec
 function ServiceDetail({ page }: { page: ServicePageInfo }) {
   const { slug } = page;
   const { order, opening, chapters, closing } = layouts[slug](parts(page));
-  const related = SERVICE_PAGES.filter(service => service.slug !== slug && service.group === page.group && !methods.some(([id]) => id === service.slug)).slice(0, 3);
+  const current = SERVICE_PAGES.findIndex(service => service.slug === slug);
+  const next = SERVICE_PAGES[(current + 1) % SERVICE_PAGES.length];
   const primaryTarget = slug === "avatar-dialer" || slug === "call-center-dialer" ? "workflow" : order[0];
   const primaryAction = primaryTarget === "ivr-keypad" ? "Try the keypad" :
     primaryTarget === "architecture" ? slug === "cluster-dialer-setup" ? "Test the cluster" : "Explore the call path" :
@@ -498,16 +512,16 @@ function ServiceDetail({ page }: { page: ServicePageInfo }) {
       {chapters}
       <Resources page={page} />
       <div className="follow-links">
-        <a href={`#${primaryTarget}`} className="jump">{primaryAction} <ArrowRight size={16} aria-hidden /></a>
-        {serviceMedia[slug].video && <a className={outline} href="#video">Watch video</a>}
-        {serviceMedia[slug].live && <>
-          <a href="/#live-demo" className={outline} aria-label="Live demo">Try the embedded live demo</a>
-          <a href={SITE_META.demoUrl} target="_blank" rel="noopener noreferrer" className={outline}>Open demo portal <ArrowUpRight size={16} aria-hidden /></a>
+        {serviceMedia[slug].live ? (
+          <a href={SITE_META.demoUrl} target="_blank" rel="noopener noreferrer" className={outline}>Live demo <ArrowUpRight size={16} aria-hidden /></a>
+        ) : <>
+          <a href={`#${primaryTarget}`} className="jump">{primaryAction} <ArrowRight size={16} aria-hidden /></a>
+          {serviceMedia[slug].video && <a className={outline} href="#video">Watch video</a>}
         </>}
       </div>
       <nav aria-label="Related services" className="related">
         <h2>Related services</h2>
-        {related.map(service => <a key={service.slug} href={serviceHref(service.slug)}>{service.label} <ArrowRight size={16} aria-hidden /></a>)}
+        <a href={serviceHref(next.slug)}>{next.label} <ArrowRight size={16} aria-hidden /></a>
       </nav>
     </div>
     <ServiceContact slug={slug} />

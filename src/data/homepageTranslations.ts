@@ -126,3 +126,6 @@ const dictionary = (column: 0 | 1 | 2) => Object.fromEntries(
 );
 
 export const homepageTranslations = { es: dictionary(0), fr: dictionary(1), hi: dictionary(2) };
+
+import {applySections} from "../snapshot";
+applySections({homepageTranslations});

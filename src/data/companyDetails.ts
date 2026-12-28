@@ -382,3 +382,6 @@ export const originals = {
   "/images/kingasterisk/culture-18-06.webp": "https://kingasterisk.com/wp-content/uploads/2024/01/old-1.jpg",
   "/images/kingasterisk/culture-18-07.webp": "https://kingasterisk.com/wp-content/uploads/2024/01/old-4.jpg"
 };
+
+import {applySections} from "../snapshot";
+applySections({story, products, jobs, careerIntro, partner, anniversary, originals});

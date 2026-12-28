@@ -86,7 +86,7 @@ export function LatestUpdatesSection() {
             </h2>
           </div>
 
-          <a
+          <a data-guide-id="updates"
             href="/blog/"
             className="group inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#103E70] transition-colors hover:text-[#FF850B]"
           >
@@ -135,7 +135,7 @@ export function LatestUpdatesSection() {
                     className="relative block aspect-[16/10] w-full overflow-hidden bg-[#041426]"
                   >
                     <picture>
-                      <source media="(max-width: 639px)" srcSet={post.image.replace(".webp", "-640.webp")} />
+                      {post.image.startsWith("/images/") && <source media="(max-width: 639px)" srcSet={post.image.replace(".webp", "-640.webp")} />}
                       <img
                         src={post.image}
                         alt={post.imageAlt}

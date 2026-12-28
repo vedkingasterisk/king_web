@@ -957,3 +957,12 @@ export const FOOTER_LEGAL_LINKS = [
   { label: "FAQ", href: "/faq/" },
   { label: "Sitemap", href: "https://kingasterisk.com/sitemap/" },
 ];
+
+import {applySections} from "../snapshot";
+applySections({SITE_META, COMPANY_NAV, SERVICES_NAV, SOLUTIONS_NAV, HERO_SLIDES, CONTACT_CENTER_SOLUTIONS, ASTERISK_CAPABILITIES, VICIDIAL_TABS, CRM_INTEGRATIONS, WEBPHONE_FEATURES, WEBPHONE_GALLERY, SUCCESS_STATS, TECHNOLOGIES, INDUSTRIES, TESTIMONIAL_SOURCES, TESTIMONIALS, LATEST_UPDATES, FOOTER_COMPANY_LINKS, FOOTER_SERVICE_LINKS, FOOTER_LEGAL_LINKS});
+
+import {snapshot} from "../snapshot";
+for (const post of snapshot.posts.filter(p=>p.featured && p.image).reverse()) {
+ const date=new Date(post.date)
+ LATEST_UPDATES.unshift({...post,href:post.url,image:post.image!,imageAlt:post.title,day:post.date.slice(-2),month:date.toLocaleString("en",{month:"short",timeZone:"UTC"}),fullDate:date.toLocaleDateString("en",{dateStyle:"long",timeZone:"UTC"})})
+}

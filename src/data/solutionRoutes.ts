@@ -26,3 +26,6 @@ export function getSolutionPage(pathname: string) {
   if (route === "/solutions") return SOLUTIONS_INDEX;
   return SOLUTION_PAGES.find(({ slug }) => route === `/solutions/${slug}`);
 }
+
+import {applySections} from "../snapshot";
+applySections({SOLUTION_PAGES, SOLUTIONS_INDEX});

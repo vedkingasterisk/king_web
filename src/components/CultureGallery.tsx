@@ -91,7 +91,7 @@ export function CultureGallery() {
         aria-label="Filter albums by year"
       >
         {["", ...years].map((option) => (
-          <button
+          <button data-guide-id="year"
             key={option}
             type="button"
             aria-pressed={year === option}
@@ -120,7 +120,7 @@ export function CultureGallery() {
                 : undefined
             }
           >
-            <button
+            <button data-guide-id="album"
               type="button"
               aria-haspopup="dialog"
               aria-label={`Open ${item.name}, ${item.year}, ${item.photos.length} ${item.photos.length === 1 ? "photo" : "photos"}`}

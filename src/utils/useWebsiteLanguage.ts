@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { homepageTranslations } from "../data/homepageTranslations";
 
-export const WEBSITE_LANGUAGES = [
+import { snapshot } from "../snapshot";
+
+export const WEBSITE_LANGUAGES = ([
   { value: "en", label: "English" },
   { value: "es", label: "Español" },
   { value: "fr", label: "Français" },
   { value: "hi", label: "हिन्दी" },
-] as const;
+] as const).filter(({value})=>value==="en" || snapshot.sections.languages?.[value] !== false);
 
 type WebsiteLanguage = (typeof WEBSITE_LANGUAGES)[number]["value"];
 type PreviousTranslation = { original: string; translated: string };

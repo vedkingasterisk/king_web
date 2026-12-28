@@ -68,11 +68,11 @@ export function IndustriesSection() {
               const Icon = ICONS[industry.iconName];
               const isActive = industry.id === active.id;
               return (
-                <button
+                <button data-guide-id="industry"
                   key={industry.id}
                   type="button"
                   onMouseEnter={() => setActive(industry)}
-                  onFocus={() => setActive(industry)}
+                  onFocus={e => !e.currentTarget.hasAttribute("data-guide-focus") && setActive(industry)}
                   onClick={() => setActive(industry)}
                   className={`group relative flex items-center justify-between border-b py-4.5 text-left transition-colors ${
                     isActive

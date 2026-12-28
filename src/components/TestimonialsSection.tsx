@@ -35,7 +35,7 @@ export function TestimonialsSection() {
   const [paused, setPaused] = useState(false);
   const [focused, setFocused] = useState(false);
   const [swiping, setSwiping] = useState(false);
-  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
+  const [pageVisible, setPageVisible] = useState(() => typeof document === "undefined" || !document.hidden);
   const reducedMotion = useReducedMotion();
   const reviewRef = useRef<HTMLDivElement>(null);
   const inView = useInView(reviewRef, { amount: 0.35 });
@@ -197,7 +197,7 @@ export function TestimonialsSection() {
               <button type="button" onClick={() => selectReview(index - 1)} aria-label="Previous testimonial" className={CONTROL_CLASS}>
                 <ChevronUp className="h-5 w-5" />
               </button>
-              <button type="button" onClick={() => selectReview(index + 1)} aria-label="Next testimonial" className={CONTROL_CLASS}>
+              <button data-guide-id="testimonial" type="button" onClick={() => selectReview(index + 1)} aria-label="Next testimonial" className={CONTROL_CLASS}>
                 <ChevronDown className="h-5 w-5" />
               </button>
             </div>

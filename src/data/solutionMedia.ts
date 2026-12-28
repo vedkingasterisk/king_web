@@ -45,7 +45,7 @@ export const solutionMedia = {
   "voip-development": {
     "hero": "/images/kingasterisk/solution-voip-development.webp",
     "photos": [
-      "/images/kingasterisk/solution-voip-partner.webp",
+      "/images/solutions/voip-development-section.png",
       "/images/kingasterisk/solution-voip-process.webp"
     ]
   },
@@ -126,3 +126,6 @@ export const solutionMedia = {
 } satisfies Record<SolutionSlug | "index", ImageMedia | { preview: "routes" | "receipt" | "transcript"; gallery?: SolutionScreen[] }>;
 
 export type IllustratedSolution = { [K in SolutionSlug]: typeof solutionMedia[K] extends ImageMedia ? K : never }[SolutionSlug];
+
+import {applySections} from "../snapshot";
+applySections({solutionMedia});

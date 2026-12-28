@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 import { COMPANY_PAGES, getCompanyPage } from "./src/data/companyRoutes";
 import { SERVICES_INDEX, SERVICE_PAGES, getServicePage, serviceHref } from "./src/data/serviceRoutes";
 import { SOLUTIONS_INDEX, SOLUTION_PAGES, getSolutionPage, solutionHref } from "./src/data/solutionRoutes";
-import { PUBLIC_PAGES, blogHref, getPublicPage } from "./src/data/publicRoutes";
+import { PROJECT_PAGES, PUBLIC_PAGES, blogHref, getPublicPage } from "./src/data/publicRoutes";
 import { BLOG_PAGE_COUNT } from "./src/data/blogArchiveInfo";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,6 +36,13 @@ export default defineConfig({
           });
         }
         this.emitFile({type:"asset",fileName:"client-reviews/index.html",source:pageHtml(index.source,COMPANY_PAGES[2])});
+        for (const page of PROJECT_PAGES) {
+          this.emitFile({
+            type: "asset",
+            fileName: page.project.url.slice(1) + "index.html",
+            source: pageHtml(index.source, page),
+          });
+        }
         for (const page of [SERVICES_INDEX, ...SERVICE_PAGES]) {
           this.emitFile({
             type: "asset",
@@ -69,7 +76,9 @@ export default defineConfig({
       },
     },
   ],
+  server: {proxy: Object.fromEntries(['/assets/','/api/','/preview/','/admin/','/seo/','/blog/','/sitemap.xml','/feed.xml','/robots.txt'].map(prefix=>[prefix,{target:'http://127.0.0.1:4178'}]))},
   build: {
+    rollupOptions: {input: {index: path.resolve(__dirname,'index.html'),staff:path.resolve(__dirname,'staff.html')}},
     sourcemap: false,
   },
   resolve: {
@@ -81,7 +90,7 @@ export default defineConfig({
 
 function pageHtml(html: string, page: { label: string; description: string; page?: number }) {
   const title = page.page && page.page > 1 ? `${page.label} Page ${page.page}` : page.label;
-  if (page.page || PUBLIC_PAGES.some(item => item === page)) {
+  if (page.page || "project" in page || PUBLIC_PAGES.some(item => item === page)) {
     html = html.replace("</head>", '<link rel="icon" href="/images/kingasterisk/king-logo-with-out-bg.webp"></head>');
   }
   const service = page === SERVICES_INDEX ? SERVICES_INDEX : SERVICE_PAGES.find(item => item === page);

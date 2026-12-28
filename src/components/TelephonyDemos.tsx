@@ -31,7 +31,7 @@ export function IvrDemo({ compact = false }: { compact?: boolean } = {}) {
         <p className="demo-label">Fictional call · IVR</p>
         <p className="mt-2 text-sm text-slate-600">Press 1 for sales, 2 for support, 3 for billing, or 0 for the operator.</p>
         <div role="group" aria-label="Phone keypad" className="mt-4 grid max-w-[17rem] grid-cols-3 gap-2">
-          {"123456789*0#".split("").map((key) => <button type="button" key={key} aria-pressed={digit === key} className={`${button} text-lg`} onClick={() => setDigit(key)}>{key}</button>)}
+          {"123456789*0#".split("").map((key) => <button data-guide-id="keypad" type="button" key={key} aria-pressed={digit === key} className={`${button} text-lg`} onClick={() => setDigit(key)}>{key}</button>)}
         </div>
       </div>
       <div className={compact ? "min-w-0 self-center" : "ivr-menu"}>
@@ -112,7 +112,7 @@ function StatusDemo({ scenario }: { scenario: (typeof scenarios)[keyof typeof sc
       <Megaphone size={30} aria-hidden />
       <p className="demo-label">Fictional scenario · Step {step + 1} of {scenario.states.length}</p>
       <h3>{scenario.title}</h3>
-      <Advance action={scenario.actions[step]} onClick={() => setStep(done ? 0 : step + 1)} />
+      <Advance guideId={step ? undefined : scenario === scenarios["voice-broadcasting-software"] ? "broadcast" : "queue"} action={scenario.actions[step]} onClick={() => setStep(done ? 0 : step + 1)} />
     </div>
     <svg viewBox="0 0 150 300" preserveAspectRatio="none" aria-hidden="true">
       {[50,150,250].map(y => <path key={y} d={`M0 150 C85 150 65 ${y} 150 ${y}`} fill="none" stroke="#103e70" strokeWidth="2" />)}
@@ -126,7 +126,7 @@ function StatusDemo({ scenario }: { scenario: (typeof scenarios)[keyof typeof sc
     <p className="demo-label">Fictional scenario · Step {step + 1} of {scenario.states.length}</p>
     <h3>{scenario.title}</h3>
     <Readout labels={scenario.headings} values={scenario.states[step]} />
-    <Advance action={scenario.actions[step]} onClick={() => setStep(done ? 0 : step + 1)} />
+    <Advance guideId={step ? undefined : scenario === scenarios["voice-broadcasting-software"] ? "broadcast" : "queue"} action={scenario.actions[step]} onClick={() => setStep(done ? 0 : step + 1)} />
   </div>;
 }
 
@@ -145,7 +145,7 @@ function CrmDemo() {
         <label>Disposition<select disabled={!editing} value={outcome} onChange={e => setOutcome(e.target.value)}>
           <option>Callback requested</option><option>Viewing booked</option><option>Closed</option>
         </select></label>
-        <Advance action={["Answer call", "End call and save"][stage]} onClick={() => {
+        <Advance guideId={stage === 0 ? "incoming" : undefined} action={["Answer call", "End call and save"][stage]} onClick={() => {
           if (stage === 2) { setNote("Would like a Saturday viewing"); setOutcome("Callback requested"); }
           setStage((stage + 1) % 3);
         }} />
@@ -177,6 +177,14 @@ const languageScreens = serviceMedia["multi-language-dialer"].gallery;
 const sampleControls: Record<string, string[]> = {
   en: ["Answer", "Hold", "Transfer"],
   fr: ["Répondre", "Attente", "Transférer"],
+  es: ["Responder", "En espera", "Transferir"],
+  it: ["Rispondi", "In attesa", "Trasferisci"],
+  id: ["Jawab", "Tahan", "Transfer"],
+  de: ["Annehmen", "Halten", "Weiterleiten"],
+  el: ["Απάντηση", "Αναμονή", "Μεταφορά"],
+  ru: ["Ответить", "Удержать", "Перевести"],
+  ja: ["応答", "保留", "転送"],
+  hi: ["उत्तर दें", "होल्ड करें", "ट्रांसफ़र करें"],
   fil: ["Sagutin", "I-hold", "Ilipat"],
   nl: ["Opnemen", "Wachtstand", "Doorverbinden"],
   ms: ["Jawab", "Tahan", "Pindahkan"],
@@ -184,13 +192,13 @@ const sampleControls: Record<string, string[]> = {
 
 function LanguageDemo() {
   const [locale, setLocale] = useState(2);
-  const [name, lang, incoming, record, request] = locales[locale];
+  const [, lang, incoming, record, request] = locales[locale];
   const index = languageScreens.findIndex(screen => screen.lang === lang);
   return <div className="language-preview">
     <div className="sample language-desk">
       <div>
         <label><Languages size={20} aria-hidden /> Sample agent language
-          <select value={locale} onChange={e => setLocale(+e.target.value)} aria-controls="screens">
+          <select data-guide-id="sample-language" value={locale} onChange={e => setLocale(+e.target.value)} aria-controls="screens">
             {locales.map(([name], index) => <option key={name} value={index}>{name}</option>)}
           </select>
         </label>
@@ -200,21 +208,13 @@ function LanguageDemo() {
         <p className="demo-label">{incoming}</p>
         <h3>{record} · Mira</h3>
         <p>{request} #024</p>
+        <ul className="agent-controls">{sampleControls[lang].map(action => <li key={action}>{action}</li>)}</ul>
       </div>
     </div>
     <section id="screens" aria-label="Product screens">
       <Screens items={languageScreens} selection={{
         index,
         choose: next => setLocale(locales.findIndex(([,code]) => code === languageScreens[next].lang)),
-        fallback: index < 0 && <figure className="agent-sample">
-          <figcaption>{name} · Sample interface</figcaption>
-          <div lang={lang}>
-            <p><PhoneIncoming aria-hidden />{incoming}</p>
-            <strong>{record} · Mira</strong>
-            <p>{request} #024</p>
-            <ul>{sampleControls[lang].map(action => <li key={action}>{action}</li>)}</ul>
-          </div>
-        </figure>,
       }} />
     </section>
   </div>;
@@ -231,7 +231,7 @@ function AvatarDemo() {
     <div>
       <p className="demo-label">Fictional hotel call · Transcript only</p>
       <div role="group" aria-label="Choose a recorded response" className="sample-actions">
-        {prompts.map(([label], index) => <button key={label} type="button" className={button} aria-pressed={prompt === index} onClick={() => setPrompt(index)}>{label}</button>)}
+        {prompts.map(([label], index) => <button data-guide-id="transcript" key={label} type="button" className={button} aria-pressed={prompt === index} onClick={() => setPrompt(index)}>{label}</button>)}
       </div>
     </div>
     <div className="transcript" role="status">
@@ -273,7 +273,7 @@ function CompactPath({ pbx, node, setNode }: { pbx: boolean; node: number; setNo
       })}
     </svg>
     <div className="path-options">
-      {choices.map(([name], i) => <button key={name} type="button" aria-pressed={i === node} onClick={() => setNode(i)}>{i + 1}. {name}</button>)}
+      {choices.map(([name], i) => <button data-guide-id={pbx ? "extension" : "plan"} key={name} type="button" aria-pressed={i === node} onClick={() => setNode(i)}>{i + 1}. {name}</button>)}
     </div>
     <p className="mt-4 min-h-20" role="status">{choices[node][1]}</p>
   </div>;
@@ -287,9 +287,9 @@ function DialPlan({compact}: {compact: boolean}) {
     <div>
       <p className="demo-label">Repairs desk · Select a stage · Fictional</p>
       <div className="path-options">
-        {stages.map(([name], i) => <button key={name} type="button" aria-pressed={i === node} onClick={() => setNode(i)}>{i + 1}. {name}</button>)}
+        {stages.map(([name], i) => <button data-guide-id="plan" key={name} type="button" aria-pressed={i === node} onClick={() => setNode(i)}>{i + 1}. {name}</button>)}
       </div>
-      <label>Jump to stage<select value={node} onChange={e => setNode(+e.target.value)}>
+      <label>Jump to stage<select data-guide-id="plan" value={node} onChange={e => setNode(+e.target.value)}>
         {stages.map(([name], i) => <option key={name} value={i}>{i+1}. {name}</option>)}
       </select></label>
     </div>
@@ -320,7 +320,7 @@ function Switchboard({compact}: {compact: boolean}) {
           fill="none" stroke={i === dest ? "#ff850b" : "#b9cedf"} strokeWidth={i === dest ? 4 : 2} />)}
       </svg>
       <div className="exchange"><Building2 aria-hidden />PBX</div>
-      {destinations.map(([name], i) => <button key={name} type="button" aria-pressed={dest === i} onClick={() => setDest(i)}>
+      {destinations.map(([name], i) => <button data-guide-id="extension" key={name} type="button" aria-pressed={dest === i} onClick={() => setDest(i)}>
         <span>{name}</span><small>Ext. 20{i+1}</small>
       </button>)}
     </div>
@@ -341,7 +341,7 @@ function Cluster({compact}: {compact: boolean}) {
   return <div className={compact ? "cluster demo-stage sample" : "cluster topology"}>
     <p className="demo-label">Fictional cluster · Illustrative call counts</p>
     <h2>Example Dialer Cluster Architecture</h2>
-    <div className="sample-actions">{loads.map(([title], i) => <button type="button" key={title} className={button} aria-pressed={load === i} onClick={() => setLoad(i)}>{title}</button>)}</div>
+    <div className="sample-actions">{loads.map(([title], i) => <button data-guide-id="scenario" type="button" key={title} className={button} aria-pressed={load === i} onClick={() => setLoad(i)}>{title}</button>)}</div>
     <div className="cluster-services">
       <div><Monitor aria-hidden />1 Dedicated Web Server</div>
       <div><Database aria-hidden />1 Dedicated Database Server</div>

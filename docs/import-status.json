@@ -1,0 +1,81 @@
+{
+  "media": [
+    {
+      "state": "ready",
+      "location": "remote",
+      "files": "1108",
+      "bytes": "205311819"
+    },
+    {
+      "state": "ready",
+      "location": "local",
+      "files": "556",
+      "bytes": "72550791"
+    },
+    {
+      "state": "preserved",
+      "location": "remote",
+      "files": "1",
+      "bytes": "33133141"
+    },
+    {
+      "state": "preserved",
+      "location": "local",
+      "files": "1",
+      "bytes": "33133141"
+    }
+  ],
+  "inventory": [
+    {
+      "source_paths": "1666",
+      "unique_checksums": "1580",
+      "unverified": "0"
+    }
+  ],
+  "failures": [],
+  "variants": [
+    {
+      "mime": "video/mp4",
+      "files": "4",
+      "bytes": "16458953"
+    },
+    {
+      "mime": "image/webp",
+      "files": "4860",
+      "bytes": "196800148"
+    }
+  ],
+  "sources": [
+    {
+      "unique_sources": "1489",
+      "refs": "2272"
+    }
+  ],
+  "jobs": [
+    {
+      "kind": "media",
+      "state": "done",
+      "count": "1664"
+    },
+    {
+      "kind": "summary",
+      "state": "done",
+      "count": "3"
+    }
+  ],
+  "articles": [
+    {
+      "state": "review",
+      "count": "52"
+    },
+    {
+      "state": "verified",
+      "count": "342"
+    }
+  ],
+  "sections": [
+    {
+      "total": "84"
+    }
+  ]
+}

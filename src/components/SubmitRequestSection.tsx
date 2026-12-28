@@ -1,3 +1,4 @@
+import { SendInquiry } from "./SendInquiry";
 import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import {
@@ -146,7 +147,7 @@ export function SubmitRequestSection() {
             </div>
           </motion.div>
 
-          {/* Right Form Card (Frontend Preview — No Simulated Backend Submission) */}
+          {/* Inquiry form */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -159,7 +160,7 @@ export function SubmitRequestSection() {
                 <p className="text-[15px] font-semibold text-white">Request a Callback</p>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB45C]/30 bg-[#FF850B]/10 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#FFB45C] uppercase">
                   <Info className="h-3 w-3" />
-                  Frontend Preview Form
+                  Private draft available
                 </span>
               </div>
 
@@ -264,7 +265,7 @@ export function SubmitRequestSection() {
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                   <MagneticButton strength={0.18}>
-                    <button
+                    <button data-guide-id="prepare"
                       type="submit"
                       className="btn-orange inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-[15px] font-semibold"
                     >
@@ -283,15 +284,10 @@ export function SubmitRequestSection() {
                   </a>
                 </div>
 
-                <p className="text-[12px] leading-relaxed text-white/45">
-                  Note: This is a frontend-only redesign preview with no backend server connected.
-                  Submitting validates your details and prepares direct links to send via email,
-                  WhatsApp, or the official KingAsterisk contact page—nothing is stored or sent
-                  automatically.
-                </p>
+                <SendInquiry />
               </form>
 
-              {/* Honest Frontend-Preview Dispatch Options */}
+              {/* Private draft */}
               {previewReady && (
                 <div
                   role="status"
@@ -301,12 +297,10 @@ export function SubmitRequestSection() {
                     <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#65B7EA]" />
                     <div className="flex-1">
                       <p className="text-[14.5px] font-bold text-white">
-                        Ready to send — Not submitted yet (Frontend Preview)
+                        Draft ready to share
                       </p>
                       <p className="mt-1 text-[13px] leading-relaxed text-white/70">
-                        Because this page does not connect to a backend form handler, choose an
-                        official channel below to send your pre-filled message directly to
-                        KingAsterisk Technologies:
+                        Choose a channel below to share your draft.
                       </p>
                       <div className="mt-4 flex flex-wrap gap-2.5">
                         <a

@@ -110,7 +110,7 @@ export function VoiceDevelopment() {
     <section id="try" className="signal-path" data-solution-entry>
       <h2 id="try-title" className="eyebrow">Follow a sample voice connection</h2>
       <div role="group" aria-label="Connection stages">
-        {path.map(({title,icon:Icon},i)=><button key={title} onClick={()=>select(i)} aria-pressed={step===i}>
+        {path.map(({title,icon:Icon},i)=><button data-guide-id="stage" key={title} onClick={()=>select(i)} aria-pressed={step===i}>
           <span><Icon size={29}/></span>0{i+1} · {title}
         </button>)}
       </div>
@@ -127,7 +127,7 @@ export function VoiceDevelopment() {
       ]}/>
       <details open>
         <summary>View the VoIP support overview</summary>
-        <img src={media.photos[0]} alt="Asterisk expertise, tailored design and ongoing support" loading="lazy"/>
+        <img src={media.photos[0]} alt="VoIP agent, SIP connection and call analytics" loading="lazy"/>
       </details>
     </Chapter>
     <DeliveryProcess diagram={media.photos[1]}/>

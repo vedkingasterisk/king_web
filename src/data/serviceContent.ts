@@ -244,3 +244,6 @@ export const serviceContent: Record<ServiceSlug, ServiceContent> = {
     ],
   },
 };
+
+import {applySections} from "../snapshot";
+applySections({serviceContent});

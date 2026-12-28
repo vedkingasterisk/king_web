@@ -24,7 +24,7 @@ const pages: Record<SolutionSlug, {body:ComponentType; sections:Record<string,st
   }},
   "route-grid": {body:RouteGrid, sections:{try:"Routing simulation",overview:"Rules",features:"Selection",benefits:"Exceptions"}},
   "voip-billing-software": {body:Billing, sections:{try:"Call calculator",screens:"Billing screens",overview:"Call record",features:"Increments",benefits:"Review"}},
-  "ai-integration": {body:Notes, sections:{try:"Transcript",overview:"Sources",features:"Review",benefits:"CRM fields"}},
+  "ai-integration": {body:Notes, sections:{"ai-in-action":"AI in action",try:"Transcript",overview:"Sources",features:"Review",benefits:"CRM fields"}},
 };
 
 function Preview({page}: {page:SolutionPageInfo}) {
@@ -57,10 +57,10 @@ function Directory() {
           <h3>{group}</h3>
           {SOLUTION_PAGES.filter(page=>page.group===group).map(page=><Fragment key={page.slug}>
             <div className="task">
-              <button onFocus={()=>select(page.slug)} onClick={()=>select(page.slug)} aria-pressed={page.slug===selected}>
+              <button data-guide-id="task" onFocus={e=>!e.currentTarget.hasAttribute("data-guide-focus") && select(page.slug)} onClick={()=>select(page.slug)} aria-pressed={page.slug===selected}>
                 {page.task} <ChevronDown size={17}/>
               </button>
-              <a href={solutionHref(page.slug)} aria-label={page.label}><ArrowUpRight size={20}/></a>
+              <a data-guide-id="solution" href={solutionHref(page.slug)} aria-label={page.label}><ArrowUpRight size={20}/></a>
             </div>
             {selected===page.slug && <Preview page={page}/>}
           </Fragment>)}

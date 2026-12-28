@@ -1,0 +1,11 @@
+create table redirects(path text primary key references paths(path), destination text not null references paths(path), actor text references staff,updated timestamptz default now());
+create table invitations(id uuid primary key default gen_random_uuid(),staff_id text references staff,actor text references staff,created timestamptz default now(),accepted timestamptz);
+create index section_lookup on section_history(name,version desc);
+create index audit_time on audit(created desc);
+create index job_type on jobs(kind,state);
+create index visit_scope on events(path,created desc);
+create index staff_roles on staff(role,active);
+create index latest_revision on revisions(post,created desc);
+create index media_usage on media_refs(post,version);
+create index kept_sources on media(checksum);
+create index preview_expires on previews(expires);

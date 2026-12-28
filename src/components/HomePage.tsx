@@ -45,26 +45,23 @@ export default function HomePage() {
     const root = rootRef.current;
     const hash = window.location.hash.slice(1);
     if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: "instant" });
-    const desktop = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
-    if (!root || !desktop.matches) return;
-
-    let cancelled = false;
+    if (!root) return;
+    const desktop = window.matchMedia("(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     let stop: (() => void) | undefined;
-    const start = () => {
-      void import("../utils/startScrollEffects")
-        .then(({ startScrollEffects }) => {
-          if (!cancelled && desktop.matches) stop = startScrollEffects(root);
-        })
-        .catch(() => {
-          // Native scrolling remains available if the optional effects cannot load.
-        });
+    let disposed = false;
+    const sync = () => {
+      stop?.();
+      stop = undefined;
+      if (!desktop.matches) return;
+      void import("../utils/startScrollEffects").then(({ startScrollEffects }) => {
+        if (!disposed && desktop.matches && !stop) stop = startScrollEffects(root);
+      }).catch(() => { /* Native scrolling remains available. */ });
     };
-
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
+    sync();
+    desktop.addEventListener("change", sync);
     return () => {
-      cancelled = true;
-      window.removeEventListener("load", start);
+      disposed = true;
+      desktop.removeEventListener("change", sync);
       stop?.();
     };
   }, []);

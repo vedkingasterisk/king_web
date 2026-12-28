@@ -1,4 +1,4 @@
-export interface BlogPost { title: string; date: string; url: string; excerpt: string; image?: string }
+export interface BlogPost { title: string; date: string; url: string; excerpt: string; image?: string; variants?: string }
 
 // Snapshot of the published KingAsterisk article archive.
 export const blogArchive: BlogPost[] = [
@@ -397,3 +397,14 @@ export const blogArchive: BlogPost[] = [
   {"title":"What Is Interactive Voice Response (IVR)? A Comprehensive Guide","date":"2022-12-01","url":"https://kingasterisk.com/what-is-interactive-voice-response-ivr-a-comprehensive-guide/","excerpt":"Interactive Voice Response, regularly known as IVR, is a strong media communications innovation that empowers robotized collaborations among PCs and people through voice and contact tone keypad choices.","image":"https://kingasterisk.com/wp-content/uploads/2024/01/IVR-Solution-768x430.png"},
   {"title":"Demystifying the Term: What Is a PBX Phone System?","date":"2022-11-25","url":"https://kingasterisk.com/demystifying-the-term-what-is-a-pbx-phone-system/","excerpt":"At KingAsterisk, We understand the evolving world of communication, and we’re here to demystify the term that’s at the core of modern business telephony: the PBX phone system.","image":"https://kingasterisk.com/wp-content/uploads/2024/01/PBX-System-1-1-768x430.png"},
 ];
+
+import { snapshot } from "../snapshot";
+for (const [position,[prefix,widths]] of Object.entries(snapshot.covers??{})) {
+ const post=blogArchive[Number(position)];
+ if(post)post.variants=widths.map(w=>snapshot.cdn+'/'+prefix+w+'.webp '+w+'w').join(', ');
+}
+for (const index of snapshot.verified ?? []) {
+  const post = blogArchive[index];
+  if (post) post.url = new URL(post.url).pathname;
+}
+blogArchive.unshift(...snapshot.posts);

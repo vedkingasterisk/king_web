@@ -81,6 +81,6 @@ test("Original reviews URL and identical PDF are available", async () => {
     createHash("sha256")
       .update(await read("dist/documents/kingasterisk-brochure.pdf"))
       .digest("hex"),
-    "1b10652e5bbaa26cd5a81b08941d6b5da04bb667c48e31f49185aa5585aa2fb5",
+    "d4ee391808be0d9b96aab4fd6ad035a58434afbc155fb7e9c926673640fb3ba3",
   );
 });

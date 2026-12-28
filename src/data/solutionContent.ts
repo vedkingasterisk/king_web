@@ -118,3 +118,6 @@ export const solutionContent: Record<IllustratedSolution, SolutionContent> = {
     ],
   },
 };
+
+import {applySections} from "../snapshot";
+applySections({solutionContent});

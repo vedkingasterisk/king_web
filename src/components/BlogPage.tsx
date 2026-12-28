@@ -1,3 +1,4 @@
+import {snapshot} from "../snapshot";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { blogArchive, type BlogPost } from "../data/blogArchive";
@@ -22,13 +23,14 @@ function readSearch() {
 
 function Story({ post, index }: { post: BlogPost; index: number }) {
   const { title, date, image, url, excerpt } = post;
+  const [fallback, setFallback] = useState(false);
   const [failed, setFailed] = useState(false);
   return <article className="story" style={{ "--order": index } as CSSProperties}>
     <a href={url} aria-label={title}>
       <div className="story-cover">
         {image && !failed
-          ? <img src={image} alt="" decoding="async" loading={index < 2 ? "eager" : "lazy"}
-              fetchPriority={index === 0 ? "high" : "auto"} onError={() => setFailed(true)} />
+          ? <img src={image} srcSet={fallback?undefined:post.variants} sizes={index===0?"(min-width: 900px) 730px, 95vw":"(min-width: 900px) 380px, 90vw"} alt="" decoding="async" loading={index < 2 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : "auto"} onError={() => post.variants&&!fallback?setFallback(true):setFailed(true)} />
           : <span aria-hidden="true">{monthFormat.format(new Date(date))}</span>}
       </div>
       <div className="story-copy">
@@ -52,6 +54,16 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
     return () => window.removeEventListener("popstate", restore);
   }, []);
 
+  useEffect(() => {
+    if (snapshot.private || snapshot.sections['seo:'+location.pathname]?.noindex) return;
+    const robots = document.head.querySelector('meta[name="robots"]') ?? document.createElement('meta');
+    if (searching) {
+      robots.setAttribute('name','robots');
+      robots.setAttribute('content','noindex,follow');
+      document.head.append(robots);
+    } else robots.remove();
+  }, [searching]);
+
   // Keep the browse path intact. Only the start of a search and explicit
   // pagination create entries. Typing refines the current entry in place.
   function update(value: string, next = 1, navigate = false) {
@@ -74,8 +86,8 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
     const content = rel ? (rel === "prev" ? <ChevronLeft /> : <ChevronRight />) : number;
     if (number === current) return <span key={label} aria-label={label} aria-current="page">{number}</span>;
     return searching
-      ? <button key={label} aria-label={label} onClick={() => update(query, number, true)}>{content}</button>
-      : <a key={label} aria-label={label} href={blogHref(number)} rel={rel}>{content}</a>;
+      ? <button data-guide-id="archive" key={label} aria-label={label} onClick={() => update(query, number, true)}>{content}</button>
+      : <a data-guide-id="archive" key={label} aria-label={label} href={blogHref(number)} rel={rel}>{content}</a>;
   }
 
   return <PublicFrame title="Blog">
@@ -88,7 +100,7 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
         <label htmlFor="blog-search">Search articles</label>
         <div className="archive-input">
           <Search size={19} aria-hidden="true" />
-          <input ref={input} id="blog-search" type="search" value={query} placeholder={`Search all ${blogArchive.length} articles`}
+          <input data-guide-id="search" ref={input} id="blog-search" type="search" value={query} placeholder={`Search all ${blogArchive.length} articles`}
             onChange={event => update(event.target.value)} />
           {query && <button aria-label="Clear search" onClick={() => update("")}><X size={18} /></button>}
         </div>

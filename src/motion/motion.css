@@ -67,3 +67,86 @@
   .company .plans a:hover { translate: 0 -2px; }
   .company .plans a { transition: translate .26s, background-color .26s; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Framer owns the slide crossfade. Its descendants reveal only when
+     the original loader hands control back to the hero. */
+  [data-campaign] > div:first-child > span {
+    animation: menu-entry .48s cubic-bezier(.22,1,.36,1) backwards;
+  }
+  [data-campaign] > div:first-child > span:nth-child(2) { animation-delay: .09s; }
+  [data-campaign] > div:first-child > span:nth-child(n+3) { animation-delay: .18s; }
+  [data-campaign] h1 { animation: campaign-title .84s .09s cubic-bezier(.22,1,.36,1) backwards; }
+  [data-campaign="1"] h1 { animation-name: campaign-across; }
+  [data-campaign="2"] h1 { animation-name: campaign-focus; }
+  [data-campaign] > p { animation: body-entry .55s .32s ease-out backwards; }
+  [data-campaign] > div:last-child { animation: body-entry .52s .47s ease-out backwards; }
+  [data-campaign]:focus-within > div:last-child { animation: none; }
+  #top video[data-guide-background] { transition: opacity .48s ease; }
+  .solutions .signal-path [role=group]::before {
+    transform: scaleX(var(--trace, 1));
+    transform-origin: left top;
+  }
+  .services .avatar-art:not([data-playing])::before,
+  .services .avatar-art:not([data-playing])::after,
+  .services .avatar-art:not([data-playing]) .avatar-wave span { animation-play-state: paused; }
+  .solutions a.action, .public-pages .inquiry-action {
+    translate: var(--pull-x, 0px) var(--pull-y, 0px);
+    transition: translate .25s cubic-bezier(.22,1,.36,1), background-color .22s, color .22s;
+  }
+  #about-overview ul[style*="--rule"] {
+    clip-path: polygon(0 0, calc(100% * var(--rule, 1)) 0, calc(100% * var(--rule, 1)) 1px, 100% 1px, 100% calc(100% - 1px), calc(100% * var(--rule, 1)) calc(100% - 1px), calc(100% * var(--rule, 1)) 100%, 0 100%);
+  }
+  .solutions .device-demo .dialer-device {
+    transition: width .4s cubic-bezier(.22,1,.36,1), border-radius .34s ease-out;
+  }
+  .company .journey summary::marker { transition: color .28s; }
+  .work-preview:has(.work-change) .work-toolbar h2, .services .directory-links li,
+  .services .screen-options button[aria-pressed=true] span, .solutions .filmstrip button[aria-pressed=true] span {
+    animation: menu-entry .32s ease-out;
+  }
+  .services .directory-links li:nth-child(even) { animation-delay: .075s; }
+  .services #jump-list:not([hidden]) { animation: body-entry .27s ease-out; }
+  .services .screen-frame button > span { transition: scale .22s ease-out; }
+  .services .screen-frame button:hover > span { scale: 1.04; }
+  .company .journey details[open] > p { animation: body-entry .32s ease-out; }
+  .company .journey summary { transition: color .24s ease; }
+  .company .journey li::before { transition: background-color .28s, border-color .28s, box-shadow .28s; }
+  .company .journey li:has([open])::before { animation: point-settle .38s ease-out; }
+  .editorial-page .work-index section, .solutions .task-preview, .solutions .record [data-changed=true],
+  .solutions .inline-quote, .services .language-desk [lang], .services .transcript blockquote {
+    animation: body-entry .33s cubic-bezier(.22,1,.36,1);
+  }
+  .solutions .route-grid tr[data-winner=true] td:last-child { animation: body-entry .34s ease-out; }
+  .editorial-page dialog[open]::backdrop { animation: backdrop-arrive .32s ease-out; }
+  .company .answers mark { animation: backdrop-arrive .25s ease-out; }
+  .editorial-page :is(.work-image,.story-cover,.departments li,.directory-links li) img,
+  .editorial-page :is(.reach-us a,.task button,.sample-actions button) > svg:first-child,
+  .company [data-guide-id=job] svg { transition: scale .32s cubic-bezier(.22,1,.36,1), rotate .28s ease; }
+  .editorial-page .story a { transition: translate .3s cubic-bezier(.22,1,.36,1); }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 740px) {
+  .solutions .signal-path [role=group]::before { transform: scaleY(var(--trace, 1)); }
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) and (hover:hover) {
+  .public-pages .story a:hover { translate: 0 -4px; }
+  .public-pages .story a:hover img, .work-preview button.work-image:hover img,
+  .company .departments li:hover img, .directory-links a:hover img { scale: 1.035; }
+  .editorial-page :is(.reach-us a,.task button,.sample-actions button):hover > svg:first-child {
+    rotate: -7deg;
+    scale: 1.09;
+  }
+}
+@keyframes campaign-title {
+  from { clip-path: inset(0 0 100%); translate: 0 20px; }
+  to { clip-path: inset(0 0 0%); translate: 0 0; }
+}
+@keyframes campaign-across {
+  from { clip-path: inset(0 100% 0 0); translate: -12px; }
+  to { clip-path: inset(0 0% 0 0); translate: 0; }
+}
+@keyframes campaign-focus {
+  from { clip-path: inset(45% 0); scale: .96; }
+  to { clip-path: inset(0% 0); scale: 1; }
+}
+@keyframes backdrop-arrive { from { opacity: 0; } }

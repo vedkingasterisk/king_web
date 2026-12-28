@@ -245,7 +245,7 @@ export function WebphoneSection() {
                 </div>
 
                 <div className="inline-flex rounded-xl border border-[#14263B]/10 bg-[#F8FAFC] p-1 text-[12px]">
-                  <button
+                  <button data-guide-id={mode !== "interactive" ? "webphone" : undefined}
                     type="button"
                     onClick={() => setMode("interactive")}
                     className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
@@ -256,7 +256,7 @@ export function WebphoneSection() {
                   >
                     Try UI Preview
                   </button>
-                  <button
+                  <button data-guide-id={mode !== "gallery" ? "webphone" : undefined}
                     type="button"
                     onClick={() => setMode("gallery")}
                     className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${

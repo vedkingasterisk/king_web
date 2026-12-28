@@ -23,7 +23,7 @@ function renderHeadlineWithAccent(headline: string, accent: string) {
 }
 
 export function HeroSection() {
-  const [intro, setIntro] = useState(() => document.documentElement.hasAttribute("data-ka-intro"));
+  const [intro, setIntro] = useState(() => typeof document !== "undefined" && document.documentElement.hasAttribute("data-ka-intro"));
   useEffect(() => {
     if (!intro) return;
     const reveal = () => setIntro(false);
@@ -40,7 +40,8 @@ export function HeroSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const slide = HERO_SLIDES[activeIndex];
-  const isSlideshowPaused = intro || isPaused || isHovered || prefersReducedMotion;
+  const [inView, setInView] = useState(true);
+  const isSlideshowPaused = !inView || intro || isPaused || isHovered || prefersReducedMotion;
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
@@ -75,6 +76,17 @@ export function HeroSection() {
   }, [isSlideshowPaused, activeIndex]);
 
   useEffect(() => {
+    const section = document.getElementById("top");
+    if (!section) return;
+    let onScreen = true;
+    const sync = () => setInView(onScreen && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); });
+    observer.observe(section);
+    document.addEventListener("visibilitychange", sync);
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", sync); };
+  }, []);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
@@ -98,6 +110,7 @@ export function HeroSection() {
   return (
     <section
       id="top"
+      data-motion-scene="home"
       aria-label="Hero showcase"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -116,7 +129,7 @@ export function HeroSection() {
             />
           </picture>
           {loadVideo && (
-            <video
+            <video data-guide-background=""
               ref={videoRef}
               src="/videos/call-center-hero.mp4"
               preload="none"
@@ -154,10 +167,11 @@ export function HeroSection() {
             <motion.div
               key={slide.id}
               className="w-full lg:max-w-[58%]"
-              initial={{ opacity: 0, y: 20 }}
-              animate={intro ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
+              data-campaign={intro ? undefined : activeIndex}
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: intro ? 0 : 1 }}
               exit={{ opacity: 0, y: -14 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
             >
               {/* Exact capability tags from live hero */}
               <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 font-mono text-[11.5px] font-medium tracking-wider text-[#65B7EA] backdrop-blur-md">
@@ -190,7 +204,7 @@ export function HeroSection() {
                   </a>
                 </MagneticButton>
 
-                <a
+                <a data-guide-id="demo"
                   href={SITE_META.demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"

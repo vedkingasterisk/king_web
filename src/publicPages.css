@@ -336,3 +336,23 @@ html:has(.work-dialog[open]) { overflow: hidden; }
   .visit-office { grid-template-columns: 1fr; gap: 1rem; }
   .visit-office img { max-width: 15rem; justify-self: center; }
 }
+
+.project-heading,.project-nav { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+.project-heading { margin-block:2rem; }
+.project-heading .work-mark { width:6.5rem; height:4rem; }
+.project-detail h1 { font-size:clamp(2rem,4vw,3.3rem); flex:1 1 20rem; }
+.project-tour { display:grid; grid-template-columns:minmax(17rem,1fr) minmax(0,2.15fr); align-items:center; gap:clamp(1.5rem,4vw,4rem); border-block:var(--rule); padding:2rem 0 3rem; }
+.project-info h2 { margin:1.25rem 0 .75rem; }
+.project-info label { display:block; font-size:.9rem; font-weight:650; margin-top:1.5rem; }
+.project-info select { width:100%; border:var(--rule); border-radius:.6rem; padding:.75rem; margin-top:.5rem; font-weight:500; background:white; }
+.project-detail .work-steps { gap:.8rem; justify-content:center; }
+.project-detail .project-art { display:grid; justify-items:center; position:relative; border:var(--rule); border-radius:1rem; overflow:hidden; background:var(--wash); cursor:zoom-in; }
+.project-art img { object-fit:contain; width:100%; height:clamp(22rem,44vw,36rem); }
+.project-art span { display:flex; gap:.5rem; align-items:center; margin:.5rem; padding:.5rem .85rem; border-radius:.5rem; background:var(--ink); color:white; font-size:.85rem; }
+.project-nav { justify-content:space-between; margin-top:1.5rem; }
+@container (max-width: 800px) {
+  .project-tour { grid-template-columns:minmax(0,1fr); padding:1.25rem 0; }
+  .project-art img { height:75cqw; max-height:26rem; }
+  .project-heading { margin-block:1rem; }
+  .project-info h2 { margin:.75rem 0 .5rem; }
+}

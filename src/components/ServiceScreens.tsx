@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import type { Screen } from "../data/serviceMedia";
 
 export function Screens({ items, panorama = false, vicidial = false, selection }: {
   items: Screen[]; panorama?: boolean; vicidial?: boolean;
-  selection?: { index: number; choose: (index: number) => void; fallback?: ReactNode };
+  selection?: { index: number; choose: (index: number) => void };
 }) {
   const [localIndex, setSelected] = useState(0);
   const selected = selection?.index ?? localIndex;
@@ -70,10 +70,9 @@ export function Screens({ items, panorama = false, vicidial = false, selection }
       <button type="button" className="demo-control" aria-label="Previous screen" onClick={() => move(selected - 1)}><ChevronLeft size={18} /></button>
       <button type="button" className="demo-control" aria-label="Next screen" onClick={() => move(selected + 1)}><ChevronRight size={18} /></button>
     </>}
-    <a className="demo-control" target="_blank" rel="noreferrer" href={source}>Open full image <ArrowUpRight size={16} aria-hidden /></a>
   </>;
   return <div className="screen-tour" data-tour={vicidial} data-panorama={panorama} onKeyDown={keys}>
-    {item ? <figure ref={stage}>
+    {item && <figure ref={stage}>
       <div className="screen-frame" onTouchStart={e => { touch.current = e.touches.length === 1 ? e.touches[0].clientX : null; }}
         onTouchEnd={e => {
           if (touch.current === null) return;
@@ -103,11 +102,11 @@ export function Screens({ items, panorama = false, vicidial = false, selection }
           {vicidial && <button type="button" className="demo-control guide-switch" aria-pressed={guided} onClick={() => setGuided(!guided)}>Follow scroll</button>}
         </div>
       </figcaption>
-    </figure> : selection?.fallback}
+    </figure>}
     {items.length > 1 && <div ref={screenChoices} role="group" aria-label="Choose a product screen" className="screen-options">
       {items.map(({ label, image, note }, index) => (
-        <button type="button" key={image} aria-label={label} aria-pressed={selected === index} onClick={() => move(index)}>
-          <img alt="" src={image} loading="lazy" />
+        <button data-guide-id={vicidial ? "screen" : "gallery"} type="button" key={image} aria-label={label} aria-pressed={selected === index} onClick={() => move(index)}>
+          <img alt="" src={image} loading="lazy" srcSet={import.meta.env.PROD ? "/images/thumbs"+image+".webp" : undefined} onError={e=>e.currentTarget.removeAttribute("srcset")} />
           <span>{vicidial && <small>{String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</small>}{label}</span>
           {note && <span className="chapter-caption">{note}</span>}
         </button>

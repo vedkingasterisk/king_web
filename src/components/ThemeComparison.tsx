@@ -32,12 +32,12 @@ export function ThemeComparison({ initial, close }: { initial: Project; close: (
       <img src={pair[1].screen} alt={pair[1].title} />
       <img src={pair[0].screen} alt={pair[0].title} style={{ clipPath: `inset(0 ${100-split}% 0 0)` }} />
       <div className="split-line" style={{ left: split+"%" }} aria-hidden="true"><span>‹ ›</span></div>
-      <input type="range" min="0" max="100" value={split} aria-label="Theme divider"
+      <input data-guide-id="divider" type="range" min="0" max="100" value={split} aria-label="Theme divider"
         aria-valuetext={`${split}% of A, ${100-split}% of B`} onChange={e => setSplit(e.currentTarget.valueAsNumber)} />
     </div>
     <div className="work-toolbar">
       <div className="pair-buttons">
-        {["A","B"].map((side, i) => <button key={side} className="work-tool" aria-label={"Show " + side + " in full"}
+        {["A","B"].map((side, i) => <button data-guide-id="side" key={side} className="work-tool" aria-label={"Show " + side + " in full"}
           data-mobile-active={mobileSide===i} data-full={split===(i===0 ? 100 : 0)}
           onClick={() => {setSplit(i===0 ? 100 : 0); setMobileSide(i);}}>{side}</button>)}
       </div>

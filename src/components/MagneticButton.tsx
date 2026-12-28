@@ -32,8 +32,9 @@ export function MagneticButton({
     const rect = el.getBoundingClientRect();
     const dx = e.clientX - (rect.left + rect.width / 2);
     const dy = e.clientY - (rect.top + rect.height / 2);
-    x.set(dx * strength);
-    y.set(dy * strength);
+    const pull = Math.min(strength, 4 / Math.max(1, Math.hypot(dx, dy)));
+    x.set(dx * pull);
+    y.set(dy * pull);
   };
 
   const handleMouseLeave = () => {

@@ -406,7 +406,6 @@ export function KingAsteriskPreloader() {
           veil.animate([{ opacity: 1 }, { opacity: 0 }], timing),
         );
         html.dataset.kaFlight = "";
-        reveal();
         flight.onfinish = finish;
         function followNav() {
           if (done) return;

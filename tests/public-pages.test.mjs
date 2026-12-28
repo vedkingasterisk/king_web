@@ -35,6 +35,29 @@ test("Portfolio keeps distinct destinations even when two entries share artwork"
   }
 });
 
+test("All project tours open on the site and include their original local screens", async () => {
+  const {projectTours} = await load("projectTours");
+  const {PortfolioProject} = await vite.ssrLoadModule("/src/components/PortfolioProject.tsx");
+  for (const project of projects) {
+    assert.match(project.url, /^\/portfolio(s|-website)\/[a-z0-9-]+\/$/);
+    const slug = project.url.split("/").at(-2);
+    for (const url of [project.url, project.url.slice(0,-1), project.url+"index.html"]) {
+      assert.equal(getPublicPage(url).project, project);
+    }
+    const page = await readFile("dist" + project.url + "index.html","utf8");
+    assert.ok(page.includes(project.title));
+    const markup = renderToStaticMarkup(createElement(PortfolioProject, {project}));
+    const tour = projectTours[slug];
+    assert.ok(tour.length > 1);
+    assert.equal(markup.match(/<option /g).length,tour.length);
+    assert.doesNotMatch(markup,/href="https?:/);
+    for (const [i,[title,description]] of tour.entries()) {
+      assert.ok(title && description);
+      await access(`dist/images/portfolio/${slug}/${i+1}.webp`);
+    }
+  }
+});
+
 test("Every filter preserves the source order and only distinct dialer themes can be paired", () => {
   assert.equal(themes.length, 15);
   for (const section of portfolioSections) {

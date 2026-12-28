@@ -16,3 +16,6 @@ export function getCompanyPage(pathname: string) {
   if(route==="/client-reviews") return COMPANY_PAGES[2];
   return COMPANY_PAGES.find(({ slug }) => route === `/${slug}`);
 }
+
+import {applySections} from "../snapshot";
+applySections({COMPANY_PAGES});

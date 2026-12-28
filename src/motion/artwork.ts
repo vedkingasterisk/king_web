@@ -14,7 +14,7 @@ export function depth(element: HTMLElement, amount: number, events: AbortSignal)
   if (!matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1024px)").matches) return;
   const x = gsap.quickTo(element, "x", { duration: .65, ease: "power3.out" });
   const y = gsap.quickTo(element, "y", { duration: .65, ease: "power3.out" });
-  const host = element.closest(".editorial-hero")!;
+  const host = element.closest(".editorial-hero, .device-demo, .catalogue") ?? element;
   host.addEventListener("pointermove", event => {
     if (!(event instanceof PointerEvent) || event.pointerType !== "mouse") return;
     const rect = host.getBoundingClientRect();
@@ -39,15 +39,19 @@ function layer(parent: HTMLElement, css: string) {
 // text is replaced. Object-fit letterboxing is measured in CSS pixels.
 export function artwork(tl: gsap.core.Timeline, img: HTMLImageElement, scene: Scene,
   about: boolean, mobile: boolean, events: AbortSignal) {
-  const targets: HTMLElement[] = [img];
   const host = img.parentElement!;
-  const panels = scene.panels;
+  // About has a dedicated frame. Fade the assembled frame once so that
+  // the bitmap cannot bleed through the card masks during the pop-up.
+  const targets: HTMLElement[] = [about ? host : img];
+  const panels = mobile && !about
+    ? scene.panels?.filter((_, index, all) => index === 0 || index === all.length - 1)
+    : scene.panels;
   const cleanups: (() => void)[] = [];
-  if (panels && (!mobile || about)) {
+  if (panels) {
     if (getComputedStyle(host).position === "static") gsap.set(host, { position: "relative" });
     const stage = layer(host, "visibility:hidden;overflow:hidden;");
     const surface = layer(stage, "");
-    targets.push(stage);
+    if (!about) targets.push(stage);
     const fit = () => {
       if (!img.naturalWidth || !img.offsetWidth) return;
       const w = img.offsetWidth, h = img.offsetHeight;
@@ -73,7 +77,8 @@ export function artwork(tl: gsap.core.Timeline, img: HTMLImageElement, scene: Sc
       document.addEventListener("visibilitychange", playIdle, { signal: events });
       cleanups.push(() => observer.disconnect());
     }
-    for (const [x,y,w,h,at,kind] of panels) {
+    for (const [x,y,w,h,delay,kind] of panels) {
+      const at = mobile && !about ? delay * .72 : delay;
       const cover = layer(surface, `left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:white;`);
       const plane = layer(cover, "inset:0;");
       const crop = layer(plane, "inset:0;overflow:hidden;");
@@ -81,6 +86,8 @@ export function artwork(tl: gsap.core.Timeline, img: HTMLImageElement, scene: Sc
       const pixels = layer(crop, `left:${-100*x/w}%;top:${-100*y/h}%;width:${10000/w}%;height:${10000/h}%;background:url("${img.src}") center/100% 100% no-repeat;`);
       const call = kind === "call", ratio = kind === "ratio";
       if (call || ratio) {
+        // Keep round corners clear of the laptop as the call layer moves.
+        if (call) cover.style.borderRadius = "7%";
         if (call) {
           tl.fromTo(crop, { xPercent: -15, scale: .78, opacity: 0 },
             { xPercent: 0, scale: 1.025, opacity: 1, ease: "power3.out", duration: .43 }, at)
@@ -99,7 +106,7 @@ export function artwork(tl: gsap.core.Timeline, img: HTMLImageElement, scene: Sc
           const float = layer(cover, "inset:0;");
           float.appendChild(plane);
           idle.to(float, { y: call ? -3 : 3, duration: 3.4, ease: "sine.inOut" }, 0);
-          depth(plane, call ? 6 : -5, events);
+          depth(plane, call ? 8 : -5, events);
         }
       } else {
         // Preserve the surrounding laptop and photographic detail. The two
@@ -132,7 +139,7 @@ export function artwork(tl: gsap.core.Timeline, img: HTMLImageElement, scene: Sc
   tl.from(targets, { opacity: 0, ease: "power4.out", ...start,
     ...(about && !mobile ? { filter: "blur(4px)" } : {}),
     ...(mobile ? { rotationX: 0, rotationY: 0, y: 12, duration: .7 } : {}),
-    ...(img.closest(".services") ? { duration: mobile ? .84 : .96 } : {}),
+    ...(scene.reveal === "page" ? { duration: .58 } : {}),
     clearProps: "transform,opacity,filter,clipPath" }, .2);
   if (scene.depth && !mobile) {
     // The parent of the image is also the copy grid, so activate depth on the image alone after assembly.

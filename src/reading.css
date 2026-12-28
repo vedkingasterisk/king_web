@@ -1,0 +1,226 @@
+.reading {
+  background: white;
+  color: #14263b;
+  min-height: 100svh;
+  padding: clamp(8rem, 12vw, 12rem) 5% 6rem;
+  overflow-wrap: anywhere;
+  font:
+    18px/1.8 Inter,
+    sans-serif;
+  --measure: 740px;
+}
+.reading.Serif .prose,
+.reading.Editorial h1 {
+  font-family: Georgia, serif;
+}
+.reading.Mono .prose,
+.reading.Technical small {
+  font-family: monospace;
+}
+.reading.Spacious {
+  line-height: 2.1;
+}
+.reading.Compact {
+  line-height: 1.55;
+}
+.reading header,
+.reading .columns,
+.reading > button {
+  max-width: 1100px;
+  margin: auto;
+}
+.reading header {
+  padding-bottom: 3rem;
+}
+.reading h1,
+.reading :is(h2, h3, h4) {
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  text-wrap: balance;
+  scroll-margin-top: 125px;
+}
+.reading h1 {
+  font-size: clamp(2.45rem, 5vw, 5rem);
+  margin: 1rem 0;
+  color: var(--accent);
+}
+.reading small {
+  color: var(--accent);
+  font-weight: 600;
+}
+.reading img,
+.reading video,
+.reading iframe {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 16px;
+  margin: 1rem auto;
+}
+.reading iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+}
+.reading.Inset header img {
+  max-width: 72%;
+}
+.reading .columns {
+  display: flex;
+  gap: 4%;
+  justify-content: center;
+}
+.reading .prose {
+  width: min(100%, var(--measure));
+  min-width: 0;
+}
+.reading nav {
+  width: 215px;
+  flex-shrink: 0;
+  align-self: start;
+  position: sticky;
+  top: 120px;
+  font-size: 0.85rem;
+  border-left: 2px solid var(--marker);
+  padding-left: 18px;
+}
+.reading nav a {
+  display: block;
+  padding: 0.3rem;
+}
+.reading h2 {
+  font-size: 2em;
+}
+.reading h3 {
+  font-size: 1.55em;
+}
+.reading h4 {
+  font-size: 1.3em;
+}
+.reading :is(h2, h3, h4) {
+  margin: 1.6em 0 0.6em;
+}
+.reading p {
+  margin: 1em 0;
+}
+.reading a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.reading ul,
+.reading ol {
+  margin-left: 1.4em;
+  list-style: revert;
+}
+.reading :is(aside, blockquote, details, pre) {
+  padding: 1em;
+  background: #eaf5fc;
+  margin-block: 1em;
+  border-left: 4px solid var(--accent);
+  overflow: auto;
+}
+.reading table {
+  display: block;
+  overflow: auto;
+}
+.reading td,
+.reading th {
+  border: 1px solid #cadbe5;
+  padding: 0.55em;
+}
+.reading th {
+  background: #eaf5fc;
+}
+.reading summary {
+  cursor: pointer;
+}
+.reading .action,
+.reading > button,
+.reading .yt {
+  display: block;
+  width: fit-content;
+  border-radius: 10px;
+  padding: 0.6em 1em;
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+  margin: 2rem auto;
+  cursor: pointer;
+}
+.reading.Technical {
+  --measure: 850px;
+}
+.reading.Technical h1 {
+  font-size: clamp(2em, 4vw, 3em);
+}
+.reading.Technical pre {
+  background: #041426;
+  color: #eaf5fc;
+}
+.reading.Technical .action {
+  margin-left: 0;
+  border-radius: 2px;
+}
+.reading.Product {
+  --measure: 680px;
+  background: linear-gradient(#eaf5fc, white 42rem);
+}
+.reading.Product header {
+  text-align: center;
+}
+.reading.Product .columns {
+  flex-direction: column;
+  align-items: center;
+}
+.reading.Product nav {
+  position: static;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em;
+  align-items: center;
+  justify-content: center;
+}
+.reading.Product .action {
+  border-radius: 40px;
+}
+.reading.Case {
+  --measure: 820px;
+}
+.reading.Case header {
+  display: flex;
+  align-items: center;
+  gap: 3%;
+  border-bottom: 5px solid var(--marker);
+  margin-bottom: 3rem;
+}
+.reading.Case header img {
+  max-width: 45%;
+}
+.reading.Case .action {
+  width: 100%;
+  text-align: center;
+}
+.reading.Editorial .columns,
+.reading.Case .columns {
+  flex-direction: row-reverse;
+}
+@media (max-width: 800px) {
+  .reading .columns,
+  .reading.Case header {
+    display: block;
+  }
+  .reading nav {
+    position: static;
+    margin-bottom: 2rem;
+    width: auto;
+  }
+  .reading {
+    font-size: 16px;
+  }
+  .reading.Case header img {
+    max-width: 100%;
+  }
+}
+.reading a[data-youtube] { display:block; position:relative; width:min(100%,42rem); margin:2rem auto; padding:0 0 .75rem; text-align:center; overflow:hidden; }
+.reading a[data-youtube] img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; margin:0 0 .75rem; }

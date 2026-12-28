@@ -95,6 +95,7 @@ async function checkDemo(root, slug) {
     case "multi-language-dialer":
       for(const [locale,screen] of [[3,1],[4,2],[5,3],[6,4],[7,6],[8,7],[12,8],[2,5]]) {
         await root.locator("select").selectOption(String(locale));
+        assert.equal(await root.locator(".language-desk .agent-controls li").count(),3);
         assert.equal(await root.locator("#screens .screen-frame img").getAttribute("src"),
           "/images/services/multi-language-dialer-"+screen+".png");
       }
@@ -204,9 +205,10 @@ for (const width of [1440,390]) for (const slug of slugs) {
       await summary.click();
       assert.ok(await summary.evaluate(e=>e.parentNode.open));
     }
-    assert.equal(await root.locator("#screens").count(),1);
+    const hasGallery = !!slug && slug !== "ivr-solution";
+    assert.equal(await root.locator("#screens").count(), Number(hasGallery));
     assert.equal(await root.locator("details #screens, #examples").count(),0);
-    {
+    if (hasGallery) {
       const first=root.locator("#screens .screen-options button").first();
       if (slug === "custom-vicidial" && width > 960) {
         await root.getByRole("button", {name:"Follow scroll"}).click();

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Film, Play } from "lucide-react";
+import { snapshot } from "../snapshot";
 import { SITE_META } from "../data/siteData";
 import { MagneticButton } from "./MagneticButton";
 
@@ -60,7 +61,7 @@ export function VideoSection() {
                     {/* Center Play Trigger */}
                     <div className="absolute inset-0 flex items-center justify-center">
                       <MagneticButton strength={0.22}>
-                        <button
+                        <button data-guide-id="video"
                           type="button"
                           onClick={handlePlay}
                           aria-label="Play KingAsterisk product video presentation"
@@ -128,6 +129,7 @@ export function VideoSection() {
                     onError={() => setVideoError(true)}
                     className="h-full w-full bg-[#041426] object-cover"
                   >
+                    {snapshot.presentation && <source src={snapshot.presentation} type="video/mp4" />}
                     <source src={SITE_META.videoUrl} type="video/mp4" />
                     Your browser does not support the video tag.
                   </video>
@@ -162,7 +164,7 @@ export function VideoSection() {
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               {!isPlaying && (
-                <button
+                <button data-guide-id="video"
                   type="button"
                   onClick={handlePlay}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#041426] px-6 py-3.5 text-[14.5px] font-semibold text-white transition-colors hover:bg-[#103E70]"

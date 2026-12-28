@@ -21,9 +21,11 @@ export function ProductVideoPlayer({ label, image, video, showLink = true }: {
             className="h-full w-full"
           />
         ) : (
-          <button type="button" onClick={() => setPlaying(true)} aria-label={`Play ${label} video`} className="group relative grid h-full w-full place-items-center overflow-hidden text-white">
-            <img src={image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain opacity-55" />
-            <span className="relative flex items-center gap-2.5 rounded-full border border-white/35 bg-midnight/90 px-6 py-3 text-sm font-semibold transition-colors group-hover:bg-royal"><CirclePlay className="size-6" aria-hidden="true" /> Play video</span>
+          <button data-guide-id="video" type="button" onClick={() => setPlaying(true)} aria-label={`Play ${label} video`} className="group relative grid h-full w-full place-items-center overflow-hidden text-white">
+            <img src={`/images/youtube/${video.id}.jpg`} onError={event => {
+              if (event.currentTarget.getAttribute("src") !== image) event.currentTarget.src = image;
+            }} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            <span className="absolute bottom-3 left-3 flex items-center gap-2.5 rounded-full border border-white/35 bg-midnight/90 px-6 py-3 text-sm font-semibold transition-colors group-hover:bg-royal"><CirclePlay className="size-6" aria-hidden="true" /> Play video</span>
           </button>
         )}
       </div>

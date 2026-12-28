@@ -34,3 +34,6 @@ export function getServicePage(pathname: string) {
   if (route === "/services") return SERVICES_INDEX;
   return SERVICE_PAGES.find(({ slug }) => route === `/services/${slug}`);
 }
+
+import {applySections} from "../snapshot";
+applySections({SERVICE_PAGES, SERVICES_INDEX});

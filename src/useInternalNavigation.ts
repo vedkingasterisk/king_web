@@ -1,3 +1,4 @@
+import {snapshot} from "./snapshot";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { getCompanyPage } from "./data/companyRoutes";
@@ -22,13 +23,26 @@ export function useInternalNavigation() {
   const internal = !!route.page;
   useEffect(() => {
     if (!route.page) return;
+    const seo=snapshot.sections['seo:'+path]
     const number = route.publicPage?.page;
     const title = route.page.label + (number && number > 1 ? " Page " + number : "");
-    document.title = title + " | KingAsterisk Technologies";
-    document.querySelector('meta[name="description"]')?.setAttribute("content", route.page.description);
+    document.title = seo?.title || title + " | KingAsterisk Technologies";
+    document.querySelector('meta[name="description"]')?.setAttribute("content", seo?.description || snapshot.sections.settings?.defaultDescription || route.page.description);
     // Static company pages include route-specific social and breadcrumb tags.
     const metadata = 'link[rel="canonical"],meta[property^="og:"],script[type="application/ld+json"]';
     document.head.querySelectorAll(metadata).forEach(tag => tag.remove());
+    if (route.publicPage) {
+      const canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      canonical.href = location.origin + path;
+      document.head.append(canonical);
+    }
+    const robots = document.querySelector('meta[name="robots"]') ?? document.createElement('meta');
+    if (seo?.noindex || new URLSearchParams(location.search).has('q') || snapshot.private) {
+      robots.setAttribute('name','robots');
+      robots.setAttribute('content','noindex,follow');
+      document.head.append(robots);
+    } else robots.remove();
     if (route.servicePage || route.solutionPage) {
       const canonical = document.createElement("link");
       canonical.rel = "canonical";
@@ -44,7 +58,7 @@ export function useInternalNavigation() {
       canonical.href = url;
       document.head.append(canonical);
       for (const [key, value] of Object.entries({
-        title: document.title, description: route.page.description, url, type: "website",
+        title: document.title, description: seo?.description || route.page.description, url, type: "website",
         image: "https://kingasterisk.com/images/kingasterisk/about-1.webp",
       })) {
         const meta = document.createElement("meta");
@@ -68,6 +82,7 @@ export function useInternalNavigation() {
     function changePage() {
       if (location.pathname === path) return;
       setPath(location.pathname);
+      window.dispatchEvent(new Event("ka-navigate"));
     }
     function click(event: MouseEvent) {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||

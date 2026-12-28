@@ -7,7 +7,7 @@ import { createServer } from "vite";
 
 // Transform the same TypeScript, JSX and imports as the site without a listener.
 const vite = await createServer({
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, ws: false, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
 after(() => vite.close());
@@ -23,9 +23,9 @@ const videos = {
   "avatar-dialer": "obSopgZJoU4",
 };
 const screens = {
-  index: 7, "asterisk-development": 4, "ivr-solution": 4,
+  index: 0, "asterisk-development": 4, "ivr-solution": 0,
   "call-center-dialer": 8, "custom-vicidial": 8, "crm-dialer": 8,
-  "multi-language-dialer": 8, "voice-broadcasting-software": 8, "cluster-dialer-setup": 7,
+  "multi-language-dialer": 13, "voice-broadcasting-software": 8, "cluster-dialer-setup": 7,
   "auto-dialer": 9, "power-dialer": 7, "preview-dialer": 7, "predictive-dialer": 7,
   "progressive-dialer": 6, "avatar-dialer": 8, "pbx-solution": 8,
 };
@@ -54,11 +54,12 @@ for (const page of [SERVICES_INDEX, ...SERVICE_PAGES]) {
     assert.doesNotMatch(html, /<iframe|<form|href="tel:/);
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
     assert.doesNotMatch(html, /id="examples"|View feature examples|More custom dashboards and reports|Contact center and phone system examples/);
-    assert.equal(html.match(/id="screens"/g)?.length, 1);
+    assert.equal(html.match(/id="screens"/g)?.length ?? 0, screens[slug || "index"] ? 1 : 0);
+    assert.doesNotMatch(html, /Open full image|Try the embedded live demo/);
     assert.equal(media.gallery.length, screens[slug || "index"]);
-    const choices = html.match(/class="screen-options">(.*?)<\/div>/s)[1];
+    const choices = html.match(/class="screen-options">(.*?)<\/div>/s)?.[1] ?? "";
     assert.deepEqual(Array.from(choices.matchAll(/<img [^>]*src="([^"]+)"/g), m => m[1]), media.gallery.map(s => s.image));
-    for (const file of [media.hero, media.heroScreen, media.illustration, ...media.gallery.flatMap(s => [s.image, s.original])].filter(Boolean)) {
+    for (const file of [media.hero, media.illustration, ...media.gallery.flatMap(s => [s.image, s.original])].filter(Boolean)) {
       await access("dist" + file);
     }
     if (!slug) {
@@ -67,13 +68,29 @@ for (const page of [SERVICES_INDEX, ...SERVICE_PAGES]) {
       return;
     }
     assert.ok(html.includes(controls[slug]));
+    if (media.illustration) assert.ok(html.includes(`src="${media.illustration}"`));
     assert.match(html, /id="workflow"/);
     assert.match(html, /id="capabilities"/);
+    const next = SERVICE_PAGES[(SERVICE_PAGES.indexOf(page) + 1) % SERVICE_PAGES.length];
+    const footer = html.match(/aria-label="Related services"[^>]*>(.*?)<\/nav>/s)[1];
+    assert.deepEqual([...footer.matchAll(/href="([^"]+)"/g)].map(m => m[1]),[serviceHref(next.slug)]);
     if (media.live) {
-      assert.match(html, /href="\/#live-demo"/);
+      const actions = html.match(/class="follow-links">(.*?)<\/div>/s)[1];
+      assert.equal(actions.match(/<a /g)?.length,1);
+      assert.match(actions, /Live demo/);
       assert.match(html, /https:\/\/demo.kingasterisk.com\//);
     }
+    if (slug === "multi-language-dialer") {
+      assert.deepEqual(media.gallery.map(s=>s.lang).sort(),["de","el","en","es","fil","fr","hi","id","it","ja","ms","nl","ru"]);
+    }
+    if (slug === "call-center-dialer") {
+      const options = html.match(/class="topic dialing-options">(.*?)<\/article>/s)[1];
+      assert.equal(options.match(/data-guide-id="modes"/g).length,5);
+    }
     if (videos[slug]) {
+      const poster = "/images/youtube/" + media.video.id + ".jpg";
+      assert.ok(html.includes(poster));
+      await access("dist" + poster);
       assert.equal(html.match(/youtube.com\/watch/g)?.length, 1);
       assert.ok(html.replaceAll("&amp;", "&").includes("watch?v=" + videos[slug]));
     }
@@ -141,7 +158,7 @@ test("Each route has a single named opening, real artwork and ordered section li
       assert.ok(hero.includes('aria-label="Expand demo"'));
       assert.ok(hero.includes(openings[slug]));
     } else {
-      const image = slug === "custom-vicidial" ? "/images/kingasterisk/service-custom-vicidial-screen-1.webp" : `/images/kingasterisk/service-${slug}.webp`;
+      const image = `/images/kingasterisk/service-${slug}.webp`;
       assert.ok(hero.includes(`src="${image}"`));
     }
     const opening = html.split("service-body")[0];

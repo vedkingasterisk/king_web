@@ -36,6 +36,7 @@ export function LiveDemoBanner() {
   const [fullscreenError, setFullscreenError] = useState(false);
   const previewRef = useRef<HTMLIFrameElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const isMultilingual = selected.id === "multilingual";
@@ -75,6 +76,17 @@ export function LiveDemoBanner() {
     observer.observe(viewport);
     return () => observer.disconnect();
   }, []);
+
+  function focusDemo() {
+    const panel = panelRef.current;
+    const player = playerRef.current;
+    if (!panel || !player) return;
+    // Keep the controls in view when they fit. On short screens prioritize the
+    // player and its fullscreen toolbar below the floating navigation.
+    const target = panel.offsetHeight + 96 <= window.innerHeight ? panel : player;
+    target.scrollIntoView({ block: "start" });
+    previewRef.current?.focus({ preventScroll: true });
+  }
 
   async function toggleFullscreen() {
     const player = playerRef.current;
@@ -133,14 +145,14 @@ export function LiveDemoBanner() {
               transition={{ duration: 0.65, delay: 0.08 }}
               className="min-w-0"
             >
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#041426]/85">
+              <div ref={panelRef} className="scroll-mt-24 overflow-hidden rounded-2xl border border-white/10 bg-[#041426]/85">
                 <div className="p-2.5 sm:p-3">
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Live demo views">
                     {DEMO_PORTAL_VIEWS.map((view) => {
                       const Icon = view.icon;
                       const active = view.id === selected.id;
                       return (
-                        <button
+                        <button data-guide-id={active ? undefined : `demo-${view.id}`}
                           key={view.id}
                           type="button"
                           onClick={() => setSelected(view)}
@@ -181,10 +193,7 @@ export function LiveDemoBanner() {
                       <button
                         type="button"
                         aria-controls="live-demo-preview"
-                        onClick={() => {
-                          playerRef.current?.scrollIntoView({ block: "center" });
-                          previewRef.current?.focus({ preventScroll: true });
-                        }}
+                        onClick={focusDemo}
                         className="btn-orange inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold"
                       >
                         <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -204,14 +213,14 @@ export function LiveDemoBanner() {
                 </div>
                 <div
                   ref={playerRef}
-                  className="live-demo-player bg-midnight"
+                  className="live-demo-player scroll-mt-24 bg-midnight"
                 >
-                  {document.fullscreenEnabled && (
+                  {typeof document !== "undefined" && document.fullscreenEnabled && (
                     <div className="live-demo-toolbar flex items-center justify-end gap-3 border-t border-white/10 px-2 py-1">
                       {fullscreenError && (
                         <p className="text-xs text-white/80" role="status">Couldn’t switch fullscreen mode.</p>
                       )}
-                      <button
+                      <button data-guide-id="fullscreen"
                         ref={fullscreenButtonRef}
                         type="button"
                         aria-controls="live-demo-preview"

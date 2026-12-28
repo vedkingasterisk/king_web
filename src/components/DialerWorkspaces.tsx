@@ -13,8 +13,8 @@ export const methods = [
 type Method = (typeof methods)[number][0];
 export const leads = ["Mira", "Leon", "June"];
 
-export function Advance({ action, onClick }: { action?: string; onClick: () => void }) {
-  return <button type="button" className="demo-control sample-next" onClick={onClick}>{action || "Restart"} <ArrowRight size={16} aria-hidden /></button>;
+export function Advance({ action, onClick, guideId }: { guideId?: "list" | "next" | "assign" | "broadcast" | "queue" | "incoming"; action?: string; onClick: () => void }) {
+  return <button data-guide-id={guideId} type="button" className="demo-control sample-next" onClick={onClick}>{action || "Restart"} <ArrowRight size={16} aria-hidden /></button>;
 }
 
 function Queue() {
@@ -52,7 +52,7 @@ function Queue() {
       })}
     </dl>
     <div className="sample-actions">
-      {!running && <Advance action={done ? undefined : actions[step % 3]} onClick={() => setStep(done ? 0 : step + 1)} />}
+      {!running && <Advance guideId={step === 0 ? "list" : undefined} action={done ? undefined : actions[step % 3]} onClick={() => setStep(done ? 0 : step + 1)} />}
       {!done && <button type="button" className="demo-control" onClick={() => setRunning(!running)}>{running ? "Pause list" : "Run automatically"}</button>}
       <p>{done ? "List completed" : "Campaign follows list order"}</p>
     </div>
@@ -68,7 +68,7 @@ function Workstation() {
       <div key={current} className="caller-initial">{lead?.[0] ?? <Check />}</div>
       <h3>{lead ? "Current lead · " + lead : "Queue cleared"}</h3>
       <p>{lead ? "On call · Priority " + (current + 1) : "All calls completed"}</p>
-      <Advance action={lead && "End current call"} onClick={() => setCurrent(lead ? current + 1 : 0)} />
+      <Advance guideId={leads[current + 1] ? "next" : undefined} action={lead && "End current call"} onClick={() => setCurrent(lead ? current + 1 : 0)} />
     </div>
     <div className="next-up"><Clock3 size={16} aria-hidden /> Next contact <strong>{leads[current + 1] ?? "None"}</strong></div>
   </div>;
@@ -97,7 +97,7 @@ function Dossier() {
     <div className="record-notes"><NotebookPen size={18} aria-hidden /><strong>Notes</strong> Needs a second bedroom</div>
     <p role="status">{result[state]}</p>
     <div className="sample-actions">
-      {!done && <button type="button" className="demo-control" aria-pressed={state === "review"} onClick={() => {setState("review"); setTab(1);}}>Review</button>}
+      {!done && <button data-guide-id="review" type="button" className="demo-control" aria-pressed={state === "review"} onClick={() => {setState("review"); setTab(1);}}>Review</button>}
       <Advance action={!done ? "Simulate call" : undefined} onClick={() => {setState(done ? "start" : "call"); setTab(0);}} />
       {!done && <button type="button" className="demo-control" onClick={() => setState("skip")}>Skip record</button>}
     </div>
@@ -120,7 +120,7 @@ function PacingReport() {
       <p>Staffing scenarios · 0 to 4 agents</p>
     </div>
     <div className="interpretation">
-      <label>Available agents · {agents}<input type="range" min="0" max="4" value={agents} onChange={e => { setAgents(+e.target.value); setAnswered(false); }} /></label>
+      <label>Available agents · {agents}<input data-guide-id="availability" type="range" min="0" max="4" value={agents} onChange={e => { setAgents(+e.target.value); setAnswered(false); }} /></label>
       <p aria-live="polite">{attempts} planned attempts with {agents} available. Illustrative figures only. Actual pacing also depends on answer rates and abandonment limits.</p>
       <div className="sample-actions">
         <Advance action={agents && !answered ? "Simulate answer" : undefined} onClick={() => {
@@ -145,7 +145,7 @@ function AssignmentBoard() {
       </li>)}
     </ol>
     <div className="sample-actions">
-      <Advance action={done ? undefined : "Make agent " + (step + 1) + " available"} onClick={() => setStep(done ? 0 : step + 1)} />
+      <Advance guideId={done ? undefined : "assign"} action={done ? undefined : "Make agent " + (step + 1) + " available"} onClick={() => setStep(done ? 0 : step + 1)} />
       <p>Each assignment waits for readiness. Predictive pacing anticipates it.</p>
     </div>
   </div>;
@@ -166,7 +166,7 @@ export function DialerComparison({ slug }: { slug: ServiceSlug }) {
     <div className="comparison">
       <div role="group" aria-label="Dialing method">
         <span>Compare dialing methods</span>
-        {methods.map(item => <button key={item[0]} type="button" aria-pressed={item === method} onClick={() => setMethod(item)}>{item[1]}</button>)}
+        {methods.map(item => <button data-guide-id="modes" key={item[0]} type="button" aria-pressed={item === method} onClick={() => setMethod(item)}>{item[1]}</button>)}
       </div>
       <nav className="method-links" aria-label="Dialer guides">
         {methods.map(([key, text]) => <a key={key} aria-current={key === slug ? "page" : undefined} href={serviceHref(key)}>{text} Dialer</a>)}

@@ -81,10 +81,12 @@ function Section({ title, children, layout = false }: { title: string; children:
 }
 
 function SearchField({
+  guideId,
   label,
   value,
   onChange,
 }: {
+  guideId: "reviews" | "faq";
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -98,6 +100,7 @@ function SearchField({
           aria-hidden="true"
         />
         <input
+          data-guide-id={guideId}
           type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -140,7 +143,7 @@ function About() {
       <section id="about-overview" className="space-y-6">
         <h2 className={sectionTitle}>{story.intro[0]}</h2>
         <p>{story.intro[2]}</p>
-        <ul className="grid gap-4 border-y border-slate-200 py-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-guide-id="expertise" className="grid gap-4 border-y border-slate-200 py-6 sm:grid-cols-2 lg:grid-cols-4">
           {story.strengths.map((s, i) => {
             const Icon = [Network, Layers3, Check, Headphones][i];
             return (
@@ -167,7 +170,7 @@ function About() {
           {story.milestones.map(([title, text], i) => (
             <li key={title}>
               <details open={i === 0}>
-                <summary>{title}</summary>
+                <summary data-guide-id="timeline">{title}</summary>
                 <p>{text}</p>
               </details>
             </li>
@@ -255,7 +258,7 @@ function Team() {
     <>
       <div className="staff-tabs" role="group" aria-label="Departments">
         {["", ...teamGroups.map(group => group.title)].map(title => (
-          <button key={title} aria-pressed={department === title} onClick={() => {
+          <button data-guide-id="department" key={title} aria-pressed={department === title} onClick={() => {
             setDepartment(title);
             document.querySelector(".departments")?.scrollIntoView();
           }}>
@@ -268,7 +271,7 @@ function Team() {
         className={`${card} lg:hidden lg:sticky lg:top-24 z-10 bg-white flex flex-wrap items-center justify-between gap-3 font-semibold text-midnight`}
       >
         Browse by department
-        <select
+        <select data-guide-id="department"
           value={department}
           onChange={(event) => {
             setDepartment(event.target.value);
@@ -419,6 +422,7 @@ function Reviews() {
       <div className="page-surface page-surface-alt flex flex-wrap items-end justify-between gap-4 rounded-3xl border p-5 sm:p-7">
         <div className="grid gap-3">
           <SearchField
+            guideId="reviews"
             label="Search reviews"
             value={search}
             onChange={updateSearch}
@@ -462,7 +466,7 @@ function Reviews() {
         {["Country", "Project"].map((label, i) => (
           <label key={label} className="min-w-0 text-sm font-semibold">
             {label}
-            <select
+            <select data-guide-id="filter"
               className="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3"
               value={i ? projectFilter : country}
               onChange={(e) => {
@@ -607,7 +611,7 @@ function Pricing() {
         className="relative mx-auto grid max-w-5xl grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1 md:grid-cols-4"
       >
         {products.map(({ name }, i) => (
-          <button
+          <button data-guide-id="product"
             key={name}
             className="relative isolate min-h-14 rounded-xl px-2 py-4 text-sm font-semibold aria-pressed:text-white"
             aria-pressed={i === active}
@@ -644,7 +648,7 @@ function Pricing() {
             key={title}
             className={card + " flex flex-col bg-white only:md:col-start-2"}
           >
-            <h3 className="text-sm font-bold tracking-wider text-royal">
+            <h3 data-guide-id="features" className="text-sm font-bold tracking-wider text-royal">
               {title}
             </h3>
             <p className="my-5 flex flex-wrap items-baseline gap-2">
@@ -684,7 +688,7 @@ function Career() {
   const [resume, setResume] = useState("");
   const [busy, setBusy] = useState(false);
   const endpoint = (import.meta as ImportMeta & { env: Record<string, string> })
-    .env.VITE_APPLICATION_ENDPOINT;
+    .env.VITE_APPLICATION_ENDPOINT || "/api/v1/applications";
   async function apply(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -707,9 +711,10 @@ function Career() {
     setBusy(true);
     setStatus("Submitting…");
     try {
-      const res = await fetch(endpoint, { method: "POST", body: fields });
-      if (!res.ok || (await res.json()).status !== "mail_sent") throw Error();
-      setStatus("Application sent.");
+      const local = endpoint === "/api/v1/applications";
+      const res = await fetch(endpoint, { method: "POST", headers: local ? {"X-King":"1"} : {}, body: fields });
+      if (!res.ok || (await res.json()).status !== (local ? "received" : "mail_sent")) throw Error();
+      setStatus(local ? "Application received." : "Application sent.");
       form.reset();
       setResume("");
     } catch {
@@ -736,7 +741,7 @@ function Career() {
           <h3 className="mb-6 text-xl font-bold">{careerIntro[4]}</h3>
           {jobs.map(({ title, body }) => (
             <details key={title} className="border-b border-slate-200 py-5">
-              <summary className="flex justify-between text-xl">
+              <summary data-guide-id="job" className="flex justify-between text-xl">
                 {title}
                 <Plus />
               </summary>
@@ -751,7 +756,7 @@ function Career() {
                   </p>
                 ),
               )}
-              <a
+              <a data-guide-id="apply"
                 href="#apply"
                 onClick={(event) => {
                   event.preventDefault();
@@ -812,7 +817,7 @@ function Career() {
           className={card + " grid min-w-0 gap-5 bg-pearl font-semibold"}
           onSubmit={apply}
         >
-          <h2 className={sectionTitle}>Apply for this position</h2>
+          <h2 data-guide-id="application" className={sectionTitle}>Apply for this position</h2>
           <label>
             Role
             <select
@@ -900,6 +905,7 @@ function Career() {
               .
             </p>
           )}
+          <input hidden name="website" tabIndex={-1} autoComplete="off" />
           <button disabled={busy} className={primaryLink}>
             {endpoint ? "Submit" : "Open email draft"}
           </button>
@@ -977,6 +983,7 @@ function Faq() {
     <div ref={list} className="knowledge mx-auto grid w-full max-w-6xl gap-8">
       <div className="z-20 bg-white py-3 lg:sticky lg:top-24">
         <SearchField
+          guideId="faq"
           label="Search questions"
           value={search}
           onChange={setSearch}
@@ -1051,7 +1058,7 @@ function Faq() {
             {questions.map(({ question, answer }) => (
               <details
                 id={questionId(question)}
-                  open={location.hash === "#" + questionId(question)}
+                  open={typeof location !== "undefined" && location.hash === "#" + questionId(question)}
                 key={question}
                 className="editorial-faq-item group border-b border-slate-200"
               >
@@ -1067,9 +1074,9 @@ function Faq() {
                 </p>
                 <a
                   className="mb-4 inline-block text-sm font-bold text-royal underline"
-                  href={"#" + questionId(question)}
+                  href="/contact/"
                 >
-                  Link to question
+                  Contact Us
                 </a>
               </details>
             ))}
@@ -1106,10 +1113,10 @@ function Brochure() {
             <h2 className="font-display text-xl font-bold text-midnight sm:text-2xl">
               Contact center solutions brochure
             </h2>
-            <p className="mt-1 text-sm text-slate-600">PDF · 32 MB</p>
+            <p className="mt-1 text-sm text-slate-600">PDF · 15 MB</p>
           </div>
         </div>
-        <button
+        <button data-guide-id="preview-pdf"
           type="button"
           className={secondaryLink}
           aria-expanded={preview}
@@ -1135,7 +1142,7 @@ function Brochure() {
       </EnterView>
       <a
         className={secondaryLink}
-        href="https://kingasterisk.com/wp-content/uploads/2026/04/KINGASTERISK_BROCHURE.pdf"
+        href={brochure}
       >
         Open original PDF if preview is unavailable
       </a>
@@ -1208,7 +1215,7 @@ const pages = {
     image: cultureEvents[0]?.photos[0],
   },
   faq: { Content: Faq, image: undefined },
-  brochure: { Content: Brochure, image: "/documents/cover.png" },
+  brochure: { Content: Brochure, image: "/documents/brochure-cover.png" },
 };
 
 export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
@@ -1310,7 +1317,7 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
                     : page.description}
             </p>
             {isAbout && (
-              <dl className="mt-6 flex flex-wrap gap-8">
+              <dl data-guide-id="statistics" className="mt-6 flex flex-wrap gap-8">
                 <Counter value={2130} label="Completed projects" />
                 <Counter value={75} label="Countries" />
               </dl>
@@ -1326,15 +1333,15 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
             )}
             {page.slug === "brochure" && (
               <div className="mt-6 flex flex-wrap gap-3">
-                <a
+                <a data-guide-id="download"
                   href={brochure}
                   download
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-midnight transition-colors hover:bg-slate-200"
                 >
                   <Download className="size-4" aria-hidden="true" />
-                  Download brochure (32 MB)
+                  Download brochure (15 MB)
                 </a>
-                <a
+                <a data-guide-id="pdf"
                   href={brochure}
                   target="_blank"
                   rel="noreferrer"
@@ -1357,9 +1364,9 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
               />
               {(career || culture) && (
                 <img
-                  src={cultureEvents[culture ? 3 : 0].photos[0]}
+                  src={career ? careerPhotos[7] : cultureEvents[3].photos[0]}
                   className="absolute -bottom-5 -left-3 w-1/3 -rotate-3 rounded-xl border-4 border-white shadow-lg"
-                  alt={cultureEvents[culture ? 3 : 0].title}
+                  alt={career ? "KingAsterisk team" : cultureEvents[3].title}
                 />
               )}
             </div>
@@ -1406,7 +1413,7 @@ export default function CompanyPage({ page }: { page: CompanyPageInfo }) {
             <img
               loading="lazy"
               alt="Partner with KingAsterisk"
-              src={career ? careerPhotos[7] : companyPhoto}
+              src={companyPhoto}
             />
           </section>
         )}

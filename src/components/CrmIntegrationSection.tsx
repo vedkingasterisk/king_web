@@ -101,11 +101,11 @@ export function CrmIntegrationSection() {
                 const Icon = ICONS[idx];
                 const isActive = item.id === activeId;
                 return (
-                  <button
+                  <button data-guide-id="crm"
                     key={item.id}
                     type="button"
                     onMouseEnter={() => setActiveId(item.id)}
-                    onFocus={() => setActiveId(item.id)}
+                    onFocus={e => !e.currentTarget.hasAttribute("data-guide-focus") && setActiveId(item.id)}
                     onClick={() => setActiveId(item.id)}
                     className={`group flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition-all duration-250 ${
                       isActive
@@ -168,11 +168,11 @@ export function CrmIntegrationSection() {
                 const Icon = ICONS[idx + 3];
                 const isActive = item.id === activeId;
                 return (
-                  <button
+                  <button data-guide-id="crm"
                     key={item.id}
                     type="button"
                     onMouseEnter={() => setActiveId(item.id)}
-                    onFocus={() => setActiveId(item.id)}
+                    onFocus={e => !e.currentTarget.hasAttribute("data-guide-focus") && setActiveId(item.id)}
                     onClick={() => setActiveId(item.id)}
                     className={`group flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition-all duration-250 ${
                       isActive
