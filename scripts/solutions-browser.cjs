@@ -145,6 +145,40 @@ for(const width of [1440,390]) for(const [index,url] of urls.entries()){
       await root.getByLabel("Rate in USD per minute").fill("oops");await text(".amount","Enter a rate");
     }
     if(index===7){
+      const dashboard=root.locator(".ai-console");
+      const clock=dashboard.locator(".ai-line time");
+      await text(".ai-tips","Objection Detected");
+      await text(".ai-stats strong","92%");
+      await hit("Play demo");
+      await page.waitForFunction(()=>document.querySelector(".ai-line time")?.textContent!=="00:01:24");
+      await hit("Hold");
+      const held=await clock.innerText();
+      await hit("Mute");
+      assert.equal(await button("Unmute").getAttribute("aria-pressed"),"true");
+      await page.waitForTimeout(1100);
+      assert.equal(await clock.innerText(),held);
+      await hit("Unmute");await hit("Resume");
+      await hit("Pause demo");
+      await hit("Minimize dashboard");
+      assert.equal(await dashboard.locator(".ai-panes").count(),0);
+      await hit("Restore dashboard");
+      for(const [step,signal,score] of [
+        ["Greeting","Call Connected",85],["Customer Need","Need Identified",89],
+        ["Objection","Objection Detected",92],["AI Suggestion","Objection Addressed",96],
+        ["Close","Next Step Identified",98],
+      ]){
+        await hit(step);
+        await text(".ai-tips",signal);
+        await text(".ai-stats strong",score+"%");
+        await text(".ai-flow [aria-current=step]",step);
+      }
+      await hit("Transfer");await hit("Cancel");
+      await hit("Transfer");await hit("Support");
+      await text(".ai-line","Transferred to Support");
+      await hit("Restart demo");await hit("End Call");
+      await text(".ai-line","Ended");
+      await hit("Restart demo");await text(".ai-chat","Who’s calling?");
+      assert.ok(await dashboard.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       for(const [i,time] of ["00:04","00:09","00:14"].entries()){
         const source=root.locator(".source-link").nth(i);
         if(phone)await source.tap();else await source.press("Enter");
