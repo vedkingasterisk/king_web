@@ -6,7 +6,6 @@ import {
   Globe2,
   Mail,
   Menu,
-  MessageCircle,
   Play,
   X,
 } from "lucide-react";
@@ -125,17 +124,6 @@ export function Navbar({ path }: { path: string }) {
                 >
                   <Mail className="h-3.5 w-3.5 text-[#65B7EA]" />
                   <span className="hidden sm:inline">{SITE_META.email}</span>
-                </a>
-                <span className="h-3 w-px bg-white/15" aria-hidden="true" />
-                <a
-                  href={SITE_META.whatsapp.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp Chat"
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FFB45C]"
-                >
-                  <MessageCircle className="h-3.5 w-3.5 text-[#FF850B]" />
-                  <span className="hidden sm:inline">WhatsApp Chat</span>
                 </a>
                 <span className="h-3 w-px bg-white/15" aria-hidden="true" />
                 <label className="inline-flex items-center gap-1.5" translate="no">
@@ -582,22 +570,13 @@ export function Navbar({ path }: { path: string }) {
                   <Play className="h-4 w-4 fill-current" />
                   <span>Launch Live Demo</span>
                 </a>
-                <div className="grid grid-cols-2 gap-2.5 pt-1 text-[13px]">
+                <div className="grid pt-1 text-[13px]">
                   <a
                     href={`mailto:${SITE_META.email}`}
                     className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2.5 text-white/80 hover:text-white"
                   >
                     <Mail className="h-3.5 w-3.5 text-[#65B7EA]" />
                     <span>Email Us</span>
-                  </a>
-                  <a
-                    href={SITE_META.whatsapp.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2.5 text-white/80 hover:text-white"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5 text-[#FF850B]" />
-                    <span>WhatsApp</span>
                   </a>
                 </div>
               </div>

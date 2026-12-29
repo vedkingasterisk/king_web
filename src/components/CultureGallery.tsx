@@ -1,3 +1,4 @@
+import { ImagePreview } from "./ImagePreview";
 ﻿import { originals, anniversary } from "../data/companyDetails";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
@@ -211,16 +212,10 @@ export function CultureGallery() {
                 >
                   <ChevronLeft className="size-5" aria-hidden="true" />
                 </button>
-                <a
-                  className="text-sm underline"
-                  target="_blank"
-                  rel="noreferrer"
-                  href={
-                    (originals as Record<string, string>)[album.photos[photo]]
-                  }
-                >
+                <ImagePreview className="text-sm underline" alt={album.name}
+                  src={(originals as Record<string,string>)[album.photos[photo]] || album.photos[photo]}>
                   Original
-                </a>
+                </ImagePreview>
                 <span role="status" className="text-sm tabular-nums text-ice">
                   {photo + 1} of {album.photos.length}
                 </span>

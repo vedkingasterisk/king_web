@@ -1,7 +1,5 @@
 # Sora website assistant
 
-[Desktop chat](sora/chat-1440.png) · [Mobile chat](sora/chat-390.png) · [Source action](sora/answer-1440.png)
-
 ## Try it
 
 Click Sora or press Enter or Space while the character has keyboard focus. The same character moves into the chat header. Ask “Show me predictive dialer” and select **View Predictive Dialer**. Sora opens the public page and points to an available control. Try “Where can I see pricing?” or “I want a live demo.” Sora waits for a visitor action before navigating. It never submits an inquiry, chooses a plan or applies for a job.

@@ -1,3 +1,4 @@
+import { ImagePreview } from "./ImagePreview";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Maximize2 } from "lucide-react";
@@ -91,11 +92,11 @@ export function VicidialShowcase() {
                   </span>
                 </div>
 
-                <a href={activeTab.screenshotUrl} target="_blank" rel="noreferrer"
+                <ImagePreview src={activeTab.screenshotUrl} alt={activeTab.screenshotAlt}
                   className="inline-flex items-center gap-1.5 rounded-md bg-[#103E70] px-2.5 py-1 text-[11px] font-medium text-white">
                   <Maximize2 className="h-3 w-3" aria-hidden />
                   Open full image
-                </a>
+                </ImagePreview>
               </div>
 
               {/* Viewport Body */}

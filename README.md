@@ -29,7 +29,7 @@ With the stack running, replace the email below with your own and run once in a 
 npm run owner -- you@example.com
 ```
 
-Open the newest message addressed to you in `.local/mail/` with a mail reader. Follow the single-use setup link, choose a password of at least 12 characters and sign in. Set up the authenticator and store recovery codes securely. Local mail stays on disk. On the local stack, the first Owner can be created even if other panel accounts already exist. If an Owner already exists, use password recovery or ask the existing administrator for an invitation. There is no default password. The accounts in screenshots belong to isolated test databases.
+Open the newest message addressed to you in `.local/mail/` with a mail reader. Follow the single-use setup link, choose a password of at least 12 characters and sign in. Set up the authenticator and store recovery codes securely. Local mail stays on disk. On the local stack, the first Owner can be created even if other panel accounts already exist. If an Owner already exists, use password recovery or ask the existing administrator for an invitation. There is no default password.
 
 To rehearse a release, invite an Editor and Publisher, upload a cover with alt text, write a draft, preview and submit. As Publisher, approve and publish or schedule a revision. Open its URL in a signed-out browser. Save a subsequent draft to see that the live version stays unchanged. Withdraw to remove public access.
 
@@ -42,6 +42,6 @@ To rehearse a release, invite an Editor and Publisher, upload a cover with alt t
 
 ## Handoff
 
-[Progress](FULLSTACK-PROGRESS.md) · [Verification and screenshots](docs/VERIFICATION.md) · [API, permissions and database](docs/SYSTEM.md) · [Imports, backup and deployment](docs/OPERATIONS.md) · [Coverage matrix](docs/coverage.json) · [Articles held for review](docs/legacy-review.json)
+[Sora](docs/SORA.md) · [API, permissions and database](docs/SYSTEM.md) · [Imports, backup and deployment](docs/OPERATIONS.md) · [Articles held for review](docs/legacy-review.json)
 
 **Production cutover is blocked.** The local rehearsal retains 52 legacy links at WordPress. Production hosting, storage, DNS, mail, scanning, consent integration and recovery need a separate staging sign-off.

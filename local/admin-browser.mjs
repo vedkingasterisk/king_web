@@ -6,7 +6,6 @@ export async function verifyAdmin({
   login,
   goto,
   button,
-  pool,
   origin,
 }) {
   const { owner, admin, publisher, editor } = clients,

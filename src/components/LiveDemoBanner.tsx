@@ -77,7 +77,15 @@ export function LiveDemoBanner() {
     return () => observer.disconnect();
   }, []);
 
+  function requestDemoFill() {
+    // The portal owns the public sample account and the form. Never send credentials.
+    previewRef.current?.contentWindow?.postMessage(
+      { type: "kingasterisk:fill-public-demo" }, new URL(SITE_META.demoUrl).origin,
+    );
+  }
+
   function focusDemo() {
+    requestDemoFill();
     const panel = panelRef.current;
     const player = playerRef.current;
     if (!panel || !player) return;
@@ -237,6 +245,7 @@ export function LiveDemoBanner() {
                     <iframe
                       id="live-demo-preview"
                       ref={previewRef}
+                      onLoad={requestDemoFill}
                       src={previewUrl}
                       title={`${previewTitle} live demo`}
                       loading="lazy"

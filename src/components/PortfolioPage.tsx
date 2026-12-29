@@ -1,3 +1,4 @@
+import { ImagePreview } from "./ImagePreview";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Columns2, Expand, X } from "lucide-react";
 import { portfolioSections } from "../data/portfolioContent";
@@ -202,7 +203,7 @@ export function PortfolioPage() {
         </div>
         <div className="work-image"><ProjectImage project={enlarged} /></div>
         <div className="work-toolbar">
-          <a href={enlarged.screen} className="public-link" target="_blank" rel="noreferrer">Full size <Expand size={16} /></a>
+          <ImagePreview src={enlarged.screen} alt={enlarged.title} className="public-link">Full size <Expand size={16} /></ImagePreview>
           <a href={enlarged.url} className="public-link">View project <ArrowUpRight size={18} /></a>
           {matches.length > 1 && <StepButtons move={direction => setEnlarged(step(enlarged, direction))} />}
         </div>

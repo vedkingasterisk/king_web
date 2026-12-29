@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import "../services.css";
 import "../serviceLayouts.css";
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Headphones, Maximize2, MessageCircle, Minimize2, Timer,
+  PhoneOutgoing, Zap, FileSearch, Activity, UserCheck, ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Headphones, Maximize2, MessageCircle, Minimize2, Timer,
 } from "lucide-react";
 import { ProductVideoPlayer } from "./ProductVideoPlayer";
 import { ServiceDemo } from "./TelephonyDemos";
@@ -50,19 +50,26 @@ function CompareLinks() {
 }
 
 function DialingOptions() {
-  const { title, items } = serviceContent["call-center-dialer"].topics[0];
-  const groups = [[methods[0], methods[1]], [methods[2], methods[4]], [methods[3]]];
+  const [compare, setCompare] = useState(false);
+  const icons = [PhoneOutgoing, Zap, FileSearch, Activity, UserCheck];
   return <article className="topic dialing-options">
-    <h3>{title}</h3>
-    <dl>{items.map(([name, description], i) => <div key={name}>
-      <dt>{name}</dt>
-      <dd>{description}</dd>
-      <dd>{groups[i].map(([slug, label, detail]) =>
-        <a key={slug} href={serviceHref(slug)} data-guide-id="modes">
-          <strong>{label} <ArrowRight size={16} aria-hidden /></strong>
-          {detail}
-        </a>)}</dd>
-    </div>)}</dl>
+    <h3>{serviceContent["call-center-dialer"].topics[0].title}</h3>
+    <div className="dialing-grid">{methods.map(([slug, label, detail], i) => {
+      const Icon = icons[i];
+      return <a key={slug} href={serviceHref(slug)} data-guide-id="modes">
+        <span aria-hidden="true"><Icon size={23} />0{i + 1}</span>
+        <strong>{label}<ArrowRight size={18} aria-hidden /></strong>
+        {detail}
+      </a>;
+    })}</div>
+    <button className={outline + " mt-5"} type="button" aria-expanded={compare}
+      aria-controls="dialing-comparison" onClick={() => setCompare(!compare)}>
+      Compare dialing workflows <ChevronDown className={compare ? "rotate-180" : ""} size={18} aria-hidden />
+    </button>
+    <div hidden={!compare} id="dialing-comparison" className="mt-4">
+      <dl>{serviceContent["call-center-dialer"].topics[0].items.map(([name, text]) =>
+        <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+    </div>
   </article>;
 }
 
@@ -197,7 +204,6 @@ function Resources({ page }: { page: ServicePageInfo }) {
     {articles[slug] && <a className={`${outline} mt-4`} href={`https://kingasterisk.com/category/${articles[slug]}`}>Read related articles <ArrowUpRight size={16} aria-hidden /></a>}
     {vicidial && <aside className="mt-6 grid gap-3">
       <a className="font-semibold text-royal underline" href="/portfolios/">Browse customization projects</a>
-      <p>KingAsterisk announced a 60% Christmas discount on custom VICIdial theme development in December 2026. Confirm dates and eligibility with the team. <a className="font-semibold text-royal underline" href="https://kingasterisk.com/get-60-off-custom-vicidial-theme/">Read the announcement</a></p>
     </aside>}
   </div>;
 }

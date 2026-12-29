@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import pg from "pg";
 import { spawn, spawnSync } from "node:child_process";
-import { randomUUID, randomBytes } from "node:crypto";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { once } from "node:events";
 const env = process.env,
@@ -31,8 +31,7 @@ for (let i = 0; i < 2; i++) {
   run("server/cli.ts", "migrate");
   run("server/cli.ts", "seed");
 }
-const { pool, one, register, enqueue, hash, recover } =
-  await import("../server/core");
+const { pool, one, register } = await import("../server/core");
 const originalMail = new Set(await readdir(".local/mail"));
 const pass = randomBytes(24).toString("hex");
 const children = new Set<ReturnType<typeof spawn>>();
@@ -377,7 +376,7 @@ try {
   if (process.argv.includes("--browser"))
     await (
       await import("../local/browser.mjs")
-    ).verify({ origin, pass, clients, link, pool });
+    ).verify({ origin, pass, clients, link });
   const { createOTP } = await import("@better-auth/utils/otp");
   const { base32 } = await import("@better-auth/utils/base32");
   const owner = clients.owner.request;

@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-export async function verify({ origin, pass, clients, link, pool }) {
+export async function verify({ origin, pass, clients, link }) {
   const browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "chrome",
   });
@@ -96,7 +96,7 @@ export async function verify({ origin, pass, clients, link, pool }) {
     if (process.argv.includes("--admin"))
       await (
         await import("./admin-browser.mjs")
-      ).verifyAdmin({ page, clients, button, login, goto, pool, origin });
+      ).verifyAdmin({ page, clients, button, login, goto, origin });
     assert.deepEqual(errors, []);
   } catch (e) {
     await page.screenshot({ path: ".local/error.png" });

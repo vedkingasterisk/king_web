@@ -14,6 +14,13 @@ export function Screens({ items, panorama = false, vicidial = false, selection }
   const dialog = useRef<HTMLDialogElement>(null);
   const enlarge = useRef<HTMLButtonElement>(null);
   const screenChoices = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!selection) return;
+    const strip = screenChoices.current;
+    const button = strip?.querySelectorAll("button")[selected];
+    if (strip && button) strip.scrollLeft += button.getBoundingClientRect().left -
+      strip.getBoundingClientRect().left - (strip.clientWidth - button.offsetWidth) / 2;
+  }, [selected, !!selection]);
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     const chapters = screenChoices.current;
@@ -46,7 +53,7 @@ export function Screens({ items, panorama = false, vicidial = false, selection }
     if (selection) selection.choose(next);
     else setSelected(next);
     const strip = screenChoices.current;
-    if (strip && strip.scrollWidth > strip.clientWidth) {
+    if (!selection && strip && strip.scrollWidth > strip.clientWidth) {
       const choice = strip.querySelectorAll("button")[next];
       strip.scrollLeft += choice.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     }

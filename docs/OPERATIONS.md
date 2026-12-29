@@ -17,7 +17,7 @@ The local checkout was the design and listing baseline. Public WordPress reads p
 | Missing local references or failed media jobs at verification | 0 |
 | Public snapshots and legacy destinations | 342 and 52 |
 
-See [import status](import-status.json), [review reasons per URL](legacy-review.json) and the [field, reference and anchor matrix](coverage.json). The two PDF paths preserve access to the local and original destinations. Reference counts in the report cover structured collections. CSS, dynamically constructed paths and code references need separate inspection. There are 103 distinct external inline image URLs outside the authorized import domain. No third-party image or YouTube content was copied.
+See [review reasons per URL](legacy-review.json). For current results, `npm run report` writes `.local/import-status.json` and `npm run coverage` generates the field, reference and anchor matrix in `docs/coverage.json`. The two PDF paths preserve access to the local and original destinations. Reference counts in the report cover structured collections. CSS, dynamically constructed paths and code references need separate inspection. There are 103 distinct external inline image URLs outside the authorized import domain. No third-party image or YouTube content was copied.
 
 The verifier matches the source URL, author ID, title, source day, UTC timestamp, sanitized body and normalized text excluding CSS. It compares links, images, alt attributes, headings, embed targets, captions and tables. It checks processed media before copying variants. The author mapping for WordPress ID 1 uses the [public article's](https://kingasterisk.com/vicidial-webrtc-browser-based-calling/) author metadata, kingasterisk. The local display day follows the approved listing. Machine checks do not confer ownership or constitute final editorial review.
 
@@ -61,6 +61,8 @@ Version 1 uses the matching bundled data. For subsequent versions, the published
 - The archive uses separate, read-only verified imports. Studio revisions apply to newly authored posts. Preset settings are copied into the article revision. Rich story modules appear after the editor prose with configurable CTA placement. Inline images and tables can be inserted in the editor.
 
 ## Delivery and isolation
+
+Keep the S3rver emulator in `local/store` on trusted loopback only. The December 2026 local audit flagged its dependencies. Replace the emulator before shared use and exclude it from deployment.
 
 The downloader accepts only HTTPS KingAsterisk upload paths. It pins public IPv4 lookups, checks redirects, bounds elapsed time and size, and processes two sources at a time. Private staging uses short-lived signed PUTs. Staff files are limited to 256 MiB, with 8 MiB upload parts. Browser URLs must target the reachable object endpoint. The local emulator uses a separate signed gate and local part assembly. Production uses S3 multipart APIs. The local store cannot verify cloud IAM or multipart interoperability.
 
