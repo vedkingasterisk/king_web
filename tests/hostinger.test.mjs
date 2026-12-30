@@ -1,7 +1,35 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import "tsx/esm";
 const { publicPreview } = await import("../server/public-preview.js");
+
+test("Hostinger can require server.js and start the preview on an assigned port", () => {
+  const result = spawnSync(process.execPath, ["--input-type=commonjs", "-e", `
+    const { startup } = require("./server.js");
+    startup.then(async app => {
+      const assert = require("node:assert/strict");
+      try {
+        assert.ok(app.server.listening);
+        const res = await app.inject({
+          url: "/api/v1/health",
+          headers: { host: "staging-test.hostingersite.com" }
+        });
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.json().mode, "public-preview");
+      } finally {
+        await app.close();
+      }
+    });
+  `], {
+    timeout: 15000, encoding: "utf8",
+    env: {
+      PATH: process.env.PATH, NODE_ENV: "production", KING_PUBLIC_PREVIEW: "1",
+      ORIGIN: "https://staging-test.hostingersite.com", HOST: "127.0.0.1", PORT: "0",
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
 
 test("Hostinger preview is restricted to public pages and public Sora data", async t => {
   process.env.NODE_ENV = "production";
