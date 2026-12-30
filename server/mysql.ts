@@ -99,7 +99,9 @@ export function createDatabase(options: mysql.PoolOptions, limit: number) {
   });
   raw.on("connection", (c) =>
     c.query(
-      "SET SESSION time_zone='+00:00', transaction_isolation='REPEATABLE-READ', group_concat_max_len=16777216, sql_mode='STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ONLY_FULL_GROUP_BY,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'",
+      "SET SESSION " +
+        (process.env.KING_HOSTINGER_DB === "1" ? "collation_connection='utf8mb4_nopad_bin', " : "") +
+        "time_zone='+00:00', transaction_isolation='REPEATABLE-READ', group_concat_max_len=16777216, sql_mode='STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ONLY_FULL_GROUP_BY,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'",
       (err) => {
         if (err) c.destroy();
       },

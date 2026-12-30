@@ -439,6 +439,7 @@ export function publicRoutes(app: FastifyInstance) {
       const known = new Set([
         ...routes,
         ...verified.map((v) => v.path),
+        ...(migrated ? (await rows("select path from published")).map(v => v.path) : []),
         ...list.map((v) => v.path),
       ]);
       const recommendations = post.id && !preview && post.data?.theme?.related !== false ? await related(pool,post.id) : [];
