@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import { Worker } from "node:worker_threads";
 import { stat } from "node:fs/promises";
 import type { Database } from "../wordpress/importer";
@@ -8,19 +9,20 @@ import { buildIndex } from "./search";
 // Never query the staff, submissions, previews or non-live revision tables.
 const migrated = "exists(select 1 from wordpress_imports where state='imported')";
 async function revision(db: Database) {
-  const {
-    rows: [data],
-  } = await db.query(`select md5(concat_ws('|',
- ${migrated},
- (select string_agg(name||':'||live,',' order by name) from sections),
- (select string_agg(path||':'||id||':'||live,',' order by path) from published),
- (select string_agg(l.path||':'||s.source_hash,',' order by l.path) from legacy l join legacy_snapshots s using(path) join paths p using(path) where l.state='verified' and p.kind='legacy'))) as id`);
+  const hash=createHash("sha256");
+  for(const query of [
+   "select "+migrated+" as imported",
+   "select name,live from sections order by name",
+   "select path,id,live from published order by path",
+   "select l.path,s.source_hash from legacy l join legacy_snapshots s using(path) join paths p using(path) where l.state='verified' and p.kind='legacy' order by l.path"
+  ])hash.update(JSON.stringify((await db.query(query)).rows));
+  const data={id:hash.digest("hex")};
   return data.id + ":" + (await stat("dist/sora-index.mjs")).mtimeMs;
 }
 async function snapshot(db: Database): Promise<Input> {
   const built = (await stat("dist/sora-index.mjs")).mtime;
   return db.transaction(async (c) => {
-    await c.query("set transaction isolation level repeatable read read only");
+
     const {
       rows: [catalog],
     } = await c.query(`select ${migrated} as imported`);
@@ -33,13 +35,13 @@ async function snapshot(db: Database): Promise<Input> {
     const articles = catalog.imported
       ? []
       : await rows(
-          `select l.path,l.listing->>'title' title,l.listing->>'excerpt' excerpt,s.body,coalesce(s.modified,l.source_date,s.verified) updated
+          `select l.path,json_unquote(json_extract(l.listing,'$.title')) title,json_unquote(json_extract(l.listing,'$.excerpt')) excerpt,s.body,coalesce(s.modified,l.source_date,s.verified) updated
      from legacy l join paths p using(path) join legacy_snapshots s using(path) where l.state='verified' and p.kind='legacy'`,
         );
     const managed = await rows(
-      `select p.path,p.data->>'title' title,p.data->>'excerpt' excerpt,s.body,coalesce(p.modified,p.published,s.generated) updated,p.published
+      `select p.path,json_unquote(json_extract(p.data,'$.title')) title,json_unquote(json_extract(p.data,'$.excerpt')) excerpt,s.body,coalesce(p.modified,p.published,s.generated) updated,p.published
      from published p join snapshots s on s.post=p.id and s.version=p.live
-     where coalesce(p.data->>'noindex','false')!='true' and coalesce(p.data->>'canonical','') in ('',p.path) order by p.published desc,p.id`,
+     where coalesce(json_unquote(json_extract(p.data,'$.noindex')),'false')!='true' and coalesce(json_unquote(json_extract(p.data,'$.canonical')),'') in ('',p.path) order by p.published desc,p.id`,
     );
     return {
       databaseBlog: catalog.imported,

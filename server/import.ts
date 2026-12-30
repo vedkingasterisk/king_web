@@ -264,7 +264,7 @@ export async function seed(dry: boolean) {
   await tx(async (c) => {
     if (prod) {
       const target = process.argv.find(s => s.startsWith("--database="))?.slice(11);
-      if (!target || target !== (await one("select current_database() as name", [], c)).name)
+      if (!target || target !== (await one("select database() as name", [], c)).name)
         throw Error("Confirm the production seed target with --database=NAME");
     }
     for (const path of [
@@ -274,16 +274,12 @@ export async function seed(dry: boolean) {
       ),
     ])
       await c.query(
-        "insert into paths(path,kind) values($1,'static') on conflict do nothing",
+        "insert into paths(path,kind) values($1,'static') /* deduplicate */",
         [path],
       );
     for (const [name, value] of sourcesList) {
-      const created = await one(
-        "insert into sections(name,live) values($1,1) on conflict do nothing returning name",
-        [name],
-        c,
-      );
-      if (created)
+      const created=await c.query("insert into sections(name,live) values($1,1) /* deduplicate */",[name]);
+      if(created.rowCount)
         await c.query(
           "insert into section_history(name,version,data) values($1,1,$2)",
           [name, JSON.stringify(value)],
@@ -291,18 +287,20 @@ export async function seed(dry: boolean) {
     }
     for (const { path, listing, position, wp, body, report } of imported) {
       await c.query(
-        "insert into paths(path,kind) values($1,'legacy') on conflict do nothing",
+        "insert into paths(path,kind) values($1,'legacy') /* deduplicate */",
         [path],
       );
-      await c.query(
-        `insert into legacy(path,listing,position,wp_id,body,source_date,author_id,state,report) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(path) do update set wp_id=excluded.wp_id,body=excluded.body,source_date=excluded.source_date,author_id=excluded.author_id,state=excluded.state,report=excluded.report where not $11::boolean and excluded.body is not null and (legacy.state='missing' or (legacy.state='review' and legacy.wp_id=excluded.wp_id and legacy.body=$10 and legacy.body<>excluded.body))`,
+      const prior=await c.query("select path from legacy where path=$1 for update",[path]);
+      await c.query(prior.rowCount?
+        "update legacy set wp_id=$4,body=$5,source_date=$6,author_id=$7,state=$8,report=$9 where path=$1 and not $11 and $5 is not null and (state='missing' or (state='review' and wp_id=$4 and body=$10 and body<>$5))":
+        `insert into legacy(path,listing,position,wp_id,body,source_date,author_id,state,report) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [
           path,
           listing,
           position,
           wp?.id,
           body || null,
-          wp?.date_gmt ? wp.date_gmt + "Z" : null,
+          wp?.date_gmt ? new Date(wp.date_gmt + "Z") : null,
           wp?.author,
           body ? "review" : "missing",
           report,
@@ -315,7 +313,7 @@ export async function seed(dry: boolean) {
     }
     for (const [source, a] of assets)
       await c.query(
-        `insert into media(source,name,bytes,mime,width,height,checksum,alt,state,rights) values($1,$2,$3,$4,$5,$6,$7,$8,'inventory','KingAsterisk source inventory. Verify rights before distribution.') on conflict do nothing`,
+        `insert into media(source,name,bytes,mime,width,height,checksum,alt,state,rights) values($1,$2,$3,$4,$5,$6,$7,$8,'inventory','KingAsterisk source inventory. Verify rights before distribution.') /* deduplicate */`,
         [
           source,
           a.name,
@@ -345,7 +343,7 @@ export async function seed(dry: boolean) {
         .filter((s) => assets.has(s));
       if (matches.length)
         await c.query(
-          "insert into source_refs select source,$1,position from unnest($2::text[]) with ordinality as x(source,position) on conflict do nothing",
+          "insert into source_refs select source,$1,ord from json_table($2,'$[*]' columns(source text path '$',ord for ordinality)) x where true on duplicate key update collection=source_refs.collection",
           [collection, matches],
         );
     }

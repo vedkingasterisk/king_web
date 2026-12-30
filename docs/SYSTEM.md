@@ -2,7 +2,7 @@
 
 ## Persistent data
 
-Better Auth manages identity, credential, verification, session and authenticator tables. The migration CLI takes an advisory lock, runs the library migrations and checks each numbered SQL file against its recorded checksum. Never edit an applied migration. Add a new numbered SQL file. Drizzle handles typed analytics reads and health checks. Parameterized PostgreSQL queries implement transactions, row locks, publication and jobs.
+Better Auth manages identity, credential, verification, session and authenticator tables. The [MySQL runbook](MYSQL.md) covers provisioning and checks. Drizzle handles analytics. The API and worker use parameterized MySQL queries, row locks and explicit transactions. The original PostgreSQL migration files remain immutable for checksum verification.
 
 ```mermaid
 erDiagram

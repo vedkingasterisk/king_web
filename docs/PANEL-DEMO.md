@@ -1,8 +1,8 @@
 # KingAsterisk panel walkthrough
 
-Open [Admin](http://127.0.0.1:4186/admin/) or [SEO Studio](http://127.0.0.1:4186/seo/). Use the two lines of the private login file printed by the demo launcher for the email and password. Both panels share the same sign-in. The file is generated for this session in your system temporary directory, outside the website.
+Open [Admin](http://127.0.0.1:5196/admin/) or [SEO Studio](http://127.0.0.1:5196/seo/). Use the two lines of the private login file printed by the demo launcher for the email and password. Both panels share the same sign-in. The file is generated for this session in your system temporary directory, outside the website.
 
-The **Demo Data** banner applies to every record in this separate database, including any edits you make. Click **?** for help. Use Escape or click outside to dismiss it. No production connection, mail delivery, remote storage, external model or publication worker runs here. The media store and PostgreSQL database exist only in memory. Do not enter real customer data or upload sensitive files.
+The **Demo Data** banner applies to every record in this separate database, including any edits you make. Click **?** for help. Use Escape or click outside to dismiss it. No production connection, mail delivery, remote storage, external model or publication worker runs here. The media store is in memory. The demo runs a new socket-only MySQL instance in its own private temporary directory. Normal shutdown discards this temporary instance. Do not enter real customer data or upload sensitive files.
 
 ## First walkthrough
 
@@ -57,4 +57,4 @@ The 37 non-SEO page collections use the existing KingAsterisk source registry, i
 
 Use **Discard demo** as the owner and confirm. This closes only the demo server and discards every practice edit and upload in that session. The public blog preview and production are independent. A fresh start recreates the initial examples with a new password. From `king_web-cleanup` with dependencies and the website build present, run `npm run panels:demo`. The demo expects the project's existing `dist` output, including the Sora index.
 
-`npm run panels:verify` exercises a fresh in-memory instance and closes it. `node local/panels/browser.mjs` checks a running demo in Chrome. The optional `--discard` browser test performs destructive practice edits and closes the running demo. Use it only on a fresh test session.
+`npm run panels:verify` exercises a fresh temporary MySQL instance and closes it. `node local/panels/browser.mjs` checks a running demo in Chrome. The optional `--discard` browser test performs destructive practice edits and closes the running demo. Use it only on a fresh test session.

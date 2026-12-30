@@ -3,10 +3,10 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
-const origin = "http://127.0.0.1:4186";
+const origin = "http://127.0.0.1:5196";
 const [email, password] = (
   await readFile(
-    join(tmpdir(), "kingasterisk-panel-" + process.getuid() + ".txt"),
+    join(tmpdir(), "kingasterisk-mysql-panel-" + process.getuid() + ".txt"),
     "utf8",
   )
 )

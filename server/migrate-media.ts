@@ -75,7 +75,7 @@ const limit = Number(
   process.argv.find((s) => s.startsWith("--limit="))?.slice(8) || 1500,
 );
 const list = await rows(
-  "select * from media where source is not null and state in ('inventory','failed') and (source like 'https:%')=$1 and (not $3::boolean or source like '%.mp4') order by source limit $2",
+  "select * from media where source is not null and state in ('inventory','failed') and (source like 'https:%')=$1 and (not $3 or source like '%.mp4') order by source limit $2",
   [remote, limit, process.argv.includes("--videos")],
 );
 console.log("Candidates", list.length, dry ? "dry run" : "copy");

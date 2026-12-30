@@ -22,7 +22,7 @@ import { analytics } from "./analytics";
 const prefix = "/api/v1/admin/";
 const team = () =>
   rows(
-    'select s.id,s.role,s.active,s.created,u.email,u."twoFactorEnabled" mfa,(select count(*) from session where "userId"=s.id and "expiresAt">now()) sessions from staff s join "user" u on s.id=u.id order by s.created',
+    'select s.id,s.role,s.active,s.created,u.email,u.`twoFactorEnabled` mfa,(select count(*) from session where `userId`=s.id and `expiresAt`>now()) sessions from staff s join `user` u on s.id=u.id order by s.created',
   );
 export function adminRoutes(app: FastifyInstance) {
   app.get(prefix + "analytics", async (req) => {
@@ -77,9 +77,9 @@ export function adminRoutes(app: FastifyInstance) {
       })
       .parse(req.body);
     const target = await tx(async (c) => {
-      await c.query("select pg_advisory_xact_lock(123489)");
+      await c.query("select name from migrations where name='001_content.sql' for update");
       const target = await one(
-        'select s.*,u.email from staff s join "user" u on u.id=s.id where s.id=$1 for update',
+        'select s.*,u.email from staff s join `user` u on u.id=s.id where s.id=$1 for update',
         [id],
         c,
       );
@@ -110,13 +110,13 @@ export function adminRoutes(app: FastifyInstance) {
           action === "enable",
         ]);
       if (action === "mfa") {
-        await c.query('delete from "twoFactor" where "userId"=$1', [id]);
+        await c.query('delete from `twoFactor` where `userId`=$1', [id]);
         await c.query(
-          'update "user" set "twoFactorEnabled"=false where id=$1',
+          'update `user` set `twoFactorEnabled`=false where id=$1',
           [id],
         );
       }
-      await c.query('delete from session where "userId"=$1', [id]);
+      await c.query('delete from session where `userId`=$1', [id]);
       await c.query("delete from previews where creator=$1", [id]);
       await log(c, actor.id, "staff " + action + (role ? " " + role : ""), id);
       return target;
@@ -127,7 +127,7 @@ export function adminRoutes(app: FastifyInstance) {
   app.get(prefix + "audit", async (req) => {
     await guard(req, "admin");
     return rows(
-      'select a.*,u.email from audit a left join "user" u on u.id=a.actor order by a.id desc limit 1000',
+      'select a.*,u.email from audit a left join `user` u on u.id=a.actor order by a.id desc limit 1000',
     );
   });
   app.get(prefix + "inbox", async (req) => {
@@ -137,7 +137,7 @@ export function adminRoutes(app: FastifyInstance) {
     return {
       team: await team(),
       items: await rows(
-        "select s.*,a.mime,j.state delivery,j.id job from submissions s left join attachments a on a.submission=s.id left join jobs j on j.unique_key=s.id::text where s.kind=$1 order by s.created desc",
+        "select s.*,a.mime,j.state delivery,j.id job from submissions s left join attachments a on a.submission=s.id left join jobs j on j.unique_key=s.id where s.kind=$1 order by s.created desc",
         [kind],
       ),
     };
@@ -190,7 +190,7 @@ export function adminRoutes(app: FastifyInstance) {
       );
       if (b.remove) {
         const a = await one(
-          "select key from attachments where submission=$1",
+          "select attachments.key from attachments where submission=$1",
           [b.id],
           c,
         );
@@ -227,18 +227,18 @@ export function adminRoutes(app: FastifyInstance) {
         "select id,kind,state,at,attempts,error,updated from jobs order by case when state='done' then 1 else 0 end,updated desc limit 300",
       ),
       backlog: await rows(
-        "select state,kind,count(*) from jobs group by state,kind",
+        "select state,kind,count(*) as count from jobs group by state,kind",
       ),
       assets: await rows(
-        "select state,count(*),sum(bytes) bytes from media group by state",
+        "select state,count(*) as count,sum(bytes) bytes from media group by state",
       ),
       schedules: await rows(
-        "select due,scheduled,data->>'title' title from posts p join revisions r on r.post=p.id and r.version=p.scheduled",
+        "select due,scheduled,json_unquote(json_extract(data,'$.title')) title from posts p join revisions r on r.post=p.id and r.version=p.scheduled",
       ),
       errors: await rows(
         "select path,count(*) total from events where kind='missing' group by path order by total desc limit 100",
       ),
-      legacy: await rows("select state,count(*) from legacy group by state"),
+      legacy: await rows("select state,count(*) as count from legacy group by state"),
       redirects: await rows(
         "select a.path,coalesce(p.path,r.destination) destination from paths a left join published p on a.post=p.id left join redirects r on r.path=a.path where a.kind='redirect'",
       ),
@@ -266,12 +266,9 @@ export function adminRoutes(app: FastifyInstance) {
     await tx(async (c) => {
       if (b.action === "refresh") await enqueue(c, "invalidate", { id: "all" });
       if (b.action === "retry") {
-        const job = await one(
-          "update jobs set state='waiting',at=now(),attempts=0,error=null where id=$1 and state='failed' returning *",
-          [b.id],
-          c,
-        );
-        check(job, "Only failed jobs can be retried", 409);
+        const result=await c.query("update jobs set state='waiting',at=now(),attempts=0,error=null where id=$1 and state='failed'",[b.id]);
+        check(result.rowCount,"Only failed jobs can be retried",409);
+        const job=await one("select * from jobs where id=$1",[b.id],c);
         if (job.kind === "media")
           check(
             (

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useIsPresent } from "framer-motion";
 import {
   ArrowRight,
@@ -9,24 +9,25 @@ import {
   X,
   Trash2,
   PanelsTopLeft,
-  PhoneCall,
-  Scale,
+  Headphones,
+  Tags,
   MonitorPlay,
-  Mail,
-  BriefcaseBusiness,
+  ListRestart,
+  Compass,
+  ExternalLink,
   BookOpenText,
 } from "lucide-react";
 import type { Controls, View } from "./connect";
 import type { Source, useConversation } from "./conversation";
 import { demoPortal } from "./links";
 import { ui, type Language } from "./registry";
-const suggestions = [
-  ["Explore our services", PanelsTopLeft],
-  ["Find the right dialer", PhoneCall],
-  ["Compare pricing", Scale],
-  ["Request a live demo", MonitorPlay],
-  ["Contact our team", Mail],
-  ["Explore career opportunities", BriefcaseBusiness],
+import { labels, nextTopics, start, type Topic } from "./topics";
+
+const starters = [
+  { id: "find", Icon: PanelsTopLeft, detail: "Dialers, VICIdial, CRM and AI" },
+  { id: "pricing", Icon: Tags, detail: "Compare plans or get a quote" },
+  { id: "support", Icon: Headphones, detail: "Troubleshoot or talk to the team" },
+  { id: "demo", Icon: MonitorPlay, detail: "Explore the dialer in action" },
 ] as const;
 type Props = {
   lang: Language;
@@ -45,6 +46,20 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
   const present = useIsPresent();
   const { turns, draft, write, ask, busy } = chat;
   const menu = view.menu ?? [];
+  const [tour, showTour] = useState(false);
+  const last = turns.at(-1);
+  const options = nextTopics(last?.topic, last?.sources[0]?.url);
+  const guiding = tour && menu.length > 0;
+  function send(question: string, choice?: Topic) {
+    showTour(false);
+    stick.current = true;
+    void ask(question, choice);
+  }
+  function choose(topic: Topic) {
+    const question =
+      last?.topic !== "pricing" && topic.endsWith("Price") ? labels[topic] + " pricing" : labels[topic];
+    send(question, topic);
+  }
   useEffect(() => {
     if (matchMedia("(pointer:fine)").matches) field.current?.focus({ preventScroll: true });
     else log.current?.focus({ preventScroll: true });
@@ -52,9 +67,9 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
   useLayoutEffect(() => {
     const el = log.current;
     if (!el) return;
-    if (!turns.length) el.scrollTop = 0;
+    if (!turns.length || guiding) el.scrollTop = 0;
     else if (stick.current) el.scrollTop = el.scrollHeight;
-  }, [turns]);
+  }, [turns, guiding, busy]);
   const action = (s: Source) => (
     <a
       key={s.url}
@@ -77,7 +92,7 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
         }
       }}
     >
-      <BookOpenText size={15} />
+      {s.url === demoPortal ? <ExternalLink size={15} /> : <BookOpenText size={15} />}
       {s.label}
       <ChevronRight size={14} />
     </a>
@@ -123,6 +138,7 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
           aria-label="Clear conversation"
           disabled={!turns.length && !draft}
           onClick={() => {
+            showTour(false);
             chat.clear();
             field.current?.focus();
           }}
@@ -137,6 +153,7 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
         </button>
       </div>
       <div
+        id="sora-log"
         className="sora-log"
         tabIndex={-1}
         ref={log}
@@ -145,27 +162,7 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;
         }}
       >
-        <div className="sora-bubble sora-welcome">
-          Hi! I'm Sora, your KingAsterisk assistant.
-          <br />
-          How can I help you today?
-        </div>
-        <div className="sora-choices">
-          {suggestions.map(([question, Icon]) => (
-            <button
-              disabled={busy}
-              key={question}
-              onClick={() => {
-                stick.current = true;
-                void ask(question);
-              }}
-            >
-              <Icon size={15} />
-              {question}
-            </button>
-          ))}
-        </div>
-        {menu.length > 0 && (
+        {guiding ? (
           <div className="sora-actions">
             <strong>{ui.title[lang]}</strong>
             {menu.slice(0, 3).map(({ tip, text }) => (
@@ -178,24 +175,61 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
                 <ArrowRight size={15} />
               </button>
             ))}
+            {menu.length > 3 && (
+              <button className="sora-next" onClick={control.next}>
+                {ui.next[lang]} <ChevronRight size={15} />
+              </button>
+            )}
           </div>
-        )}
-        {turns.map(({ question, answer, sources }, i) => (
-          <div key={i} className="sora-turn">
-            <div className="sora-bubble sora-question">{question}</div>
-            <div className="sora-bubble">
-              {answer || (
-                <span role="status" aria-label="Sora is thinking" className="sora-dots">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              )}
+        ) : !last ? (
+          <div className="sora-welcome">
+            <h2>How can I help?</h2>
+            <p>Pick a topic or ask me a question.</p>
+            <div className="sora-choices" role="group" aria-label="Help topics">
+              {starters.map(({ id, Icon, detail }) => (
+                <button key={id} data-topic={id} onClick={() => choose(id)}>
+                  <span className="sora-topic-icon">
+                    <Icon size={19} />
+                  </span>
+                  <span>
+                    <strong>{labels[id]}</strong>
+                    <small>{detail}</small>
+                  </span>
+                  <ChevronRight size={17} />
+                </button>
+              ))}
             </div>
-            {sources.map(action)}
-            {answer && !sources.length && (!busy || i < turns.length - 1) && action(contact)}
           </div>
-        ))}
+        ) : (
+          <>
+            {turns.map(({ question, answer, sources, topic }, i) => (
+              <div key={i} className="sora-turn">
+                <div className="sora-bubble sora-question">{question}</div>
+                <div className="sora-bubble">
+                  {answer || (
+                    <span role="status" aria-label="Sora is thinking" className="sora-dots">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  )}
+                </div>
+                {sources.map(action)}
+                {answer && !topic && !sources.length && (!busy || i < turns.length - 1) && action(contact)}
+              </div>
+            ))}
+            {!busy && (
+              <div className="sora-replies" role="group" aria-label="Suggested replies">
+                {options.map((id) => (
+                  <button key={id} data-topic={id} onClick={() => choose(id)}>
+                    {last.topic !== "pricing" && id.endsWith("Price") ? "See pricing" : labels[id]}
+                    <ChevronRight size={15} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         <div className="sr-only" role="status">
           {busy ? "Sora is thinking" : turns.at(-1)?.answer}
         </div>
@@ -203,8 +237,7 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          stick.current = true;
-          void ask(draft);
+          send(draft);
         }}
         className="sora-compose"
       >
@@ -222,26 +255,24 @@ export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: 
         </button>
       </form>
       <div className="sora-foot">
-        {menu.length > 1 && (
+        {menu.length > 0 && (
           <button
+            aria-expanded={guiding}
+            aria-controls="sora-log"
             onClick={() => {
-              control.next();
-              log.current?.querySelector(".sora-actions")?.scrollIntoView({ block: "nearest" });
+              stick.current = true;
+              showTour(!guiding);
             }}
           >
-            {ui.next[lang]}
-            <ChevronRight size={13} />
+            <Compass size={14} />
+            {guiding ? "Back to chat" : ui.title[lang]}
           </button>
         )}
-        <a
-          href="/contact/"
-          onClick={(e) => {
-            if (location.pathname === "/contact/") e.preventDefault();
-            guide(contact);
-          }}
-        >
-          Contact our team
-        </a>
+        {last && options !== start && !guiding && (
+          <button disabled={busy} onClick={() => choose("menu")}>
+            <ListRestart size={14} /> Main menu
+          </button>
+        )}
         <button onClick={hide}>{ui.hide[lang]}</button>
       </div>
     </motion.div>

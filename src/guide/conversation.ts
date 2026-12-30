@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { approvedPath, assetPath, demoPortal, type Source } from "./links";
+import { isTopic, matchTopic, respond, type Topic } from "./topics";
 export type { Source } from "./links";
-type Turn = { question: string; answer: string; sources: Source[] };
+type Turn = { question: string; answer: string; sources: Source[]; topic?: Topic };
 const storageKey = "ka.sora.chat.v1";
 function validSource(s: Source) {
   return (
@@ -19,6 +20,7 @@ function history(): Turn[] {
           (t) =>
             typeof t?.question === "string" &&
             typeof t.answer === "string" &&
+            (t.topic === undefined || isTopic(t.topic)) &&
             Array.isArray(t.sources) &&
             t.sources.every(validSource),
         )
@@ -60,39 +62,47 @@ export function useConversation() {
     update([]);
     save([]);
   }
-  async function ask(value: string) {
+  async function ask(value: string, choice?: Topic) {
     const question = value.trim();
     if (active.current || !question || question.length > 500) return;
     const controller = new AbortController(),
       { signal } = controller;
     active.current = controller;
     const before = turns.slice(-19);
+    const last = before.at(-1);
+    const path = approvedPath(location.pathname) ? location.pathname : "/";
+    const prior = last?.sources[0]?.url;
+    const previous = prior && approvedPath(prior) ? prior : undefined;
+    const topic = choice ?? matchTopic(question, last?.topic, previous, path);
     let text = "",
       sources: Source[] = [];
     function put(final = false) {
       if (active.current !== controller) return;
-      const next = before.concat({ question, answer: text, sources });
+      const next = before.concat({ question, answer: text, sources, topic });
       update(next);
       if (final) save(next);
     }
-    write("");
+    if (!choice) write("");
     wait(true);
     speak(false);
     clearTimeout(timer.current);
     put();
     const timeout = setTimeout(() => controller.abort(), 25000);
     try {
-      const previous = before.at(-1)?.sources[0]?.url;
+      if (topic) {
+        const result = await respond(topic);
+        if (active.current !== controller) return;
+        text = result.text;
+        sources = result.sources;
+        speak(true);
+        return;
+      }
       const res = await fetch("/api/v1/sora", {
         method: "POST",
         credentials: "omit",
         signal,
         headers: { "Content-Type": "application/json", "X-King": "1" },
-        body: JSON.stringify({
-          message: question,
-          path: approvedPath(location.pathname) ? location.pathname : "/",
-          previous: previous && approvedPath(previous) ? previous : undefined,
-        }),
+        body: JSON.stringify({ message: question, path, previous }),
       });
       if (!res.ok || !res.body) throw Error(String(res.status));
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -119,11 +129,25 @@ export function useConversation() {
       }
       if (!complete || !text) throw Error("Incomplete");
     } catch (error) {
-      text =
-        error instanceof Error && error.message === "429"
-          ? "Please wait a minute before sending another message."
-          : "I couldn't find that information on the KingAsterisk website. Would you like me to connect you with our team?";
+      if (active.current !== controller) return;
+      const limited = error instanceof Error && error.message === "429";
+      text = limited
+        ? "Please wait a minute before sending another message."
+        : "I couldn’t load that answer. Try one of the options below or contact the team.";
       sources = [];
+      // A CMS page must never substitute static content for live or withdrawn records.
+      if (!limited && !topic && !signal.aborted && !document.getElementById("snapshot")) {
+        try {
+          const { staticAnswer } = await import("./staticSearch");
+          const result = await staticAnswer(question, path, previous, signal);
+          if (active.current !== controller) return;
+          text = result.text;
+          sources = result.sources;
+          speak(true);
+        } catch {
+          // The guided choices remain available when both search paths fail.
+        }
+      }
     } finally {
       clearTimeout(timeout);
       if (active.current === controller) {

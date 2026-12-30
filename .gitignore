@@ -5,3 +5,12 @@ dist/
 !.env.example
 
 .local/
+
+# Local deployment settings and private database exports
+*.env
+*.dump
+*.cnf
+*.sql.gz
+*.sql
+!server/migrations/*.sql
+!migration/schema.sql

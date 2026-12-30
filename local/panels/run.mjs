@@ -4,12 +4,13 @@ import { randomBytes } from "node:crypto";
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
 if (process.env.NODE_ENV === "production") throw Error("Local rehearsal only");
 // No inherited targets, mail credentials, worker, scanner or external model.
-const origin = "http://127.0.0.1:4186";
+const origin = "http://127.0.0.1:5196";
+const PANEL_MYSQL_BASE=resolve(process.env.PANEL_MYSQL_BASE||"../king-migration-private/tools/mysql");
 for (const key of Object.keys(process.env))
   if (!["PATH", "HOME", "TMPDIR", "LANG", "TZ", "SystemRoot"].includes(key))
     delete process.env[key];
 Object.assign(process.env, {
-  NODE_ENV: "development",
+  NODE_ENV: "development",PANEL_MYSQL_BASE,
   ORIGIN: origin,
   ASSET_URL: origin + "/private-media",
   AUTH_SECRET: randomBytes(32).toString("hex"),
@@ -51,7 +52,7 @@ const result = await build({
 });
 if (
   Object.keys(result.metafile.inputs).some((p) =>
-    /^server\/(runtime|database|worker|deliver|index)\.ts$/.test(p),
+    /^server\/(runtime|worker|deliver|index)\.ts$/.test(p),
   ) ||
   !result.metafile.inputs["local/panels/memory.ts"]
 )

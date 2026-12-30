@@ -1,8 +1,7 @@
-// No network clients or database URL. PGlite's default filesystem is in memory.
-import { PGlite } from "@electric-sql/pglite";
+// A separate MySQL database for the previously in-memory WordPress rehearsal only.
+import {pool,tx} from "../server/runtime";
 import {
   readFile,
-  readdir,
   mkdir,
   writeFile,
   stat,
@@ -14,14 +13,17 @@ import ffmpeg from "@ffmpeg-installer/ffmpeg";
 import sharp from "sharp";
 import assert from "node:assert/strict";
 import { migrate, type Storage } from "../server/wordpress/importer";
-import { report } from "../server/wordpress/report";
+
 import { root, store, digest } from "../server/wordpress/discover";
 import { browse, related } from "../server/blog";
 import { catalogStatus } from "../server/wordpress/catalog";
 import { routes } from "../server/import";
 import { parse, nodes, plain } from "../server/wordpress/html";
 
-const db = new PGlite();
+assert.equal(process.env.MYSQL_DATABASE,"ka_preview");
+assert.equal(process.env.MYSQL_REHEARSAL,"1");
+assert.equal(process.env.NODE_ENV,"development");
+const db={query:pool.query,transaction:tx};
 const target = { origin: "https://kingasterisk.com", cdn: "/wp-preview-media" };
 const published = new Set<string>();
 const storage: Storage = {
@@ -39,15 +41,17 @@ const storage: Storage = {
       key.slice(17, 20) +
       "-" +
       key.slice(20, 32);
-    const prior = (await db.query<any>("select * from media where id=$1", [id]))
+    const prior = (await db.query("select * from media where id=$1", [id]))
       .rows[0];
     if (prior) {
       assert.equal(prior.checksum, checksum);
-      return {
-        ...prior,
-        files: (await db.query("select * from variants where media=$1", [id]))
-          .rows,
-      };
+      const files=(await db.query("select * from variants where media=$1",[id])).rows;
+      assert.equal(files.length,asset.kind==="video"?2:1);
+      for(const f of files){
+       assert.equal(f.bytes,(await stat(path+"/"+f.key.split("/")[1])).size);
+       published.add(target.cdn+"/"+f.key);
+      }
+      return {...prior,files};
     }
     await mkdir(path, { recursive: true, mode: 0o700 });
     const files: any[] = [];
@@ -122,22 +126,14 @@ const storage: Storage = {
   },
 };
 try {
-  // Only the auth FK is needed. This test never provisions users.
-  await db.exec('create table "user"(id text primary key)');
-  for (const name of (await readdir("server/migrations"))
-    .filter((n) => n.endsWith(".sql"))
-    .sort())
-    await db.exec(await readFile("server/migrations/" + name, "utf8"));
-  await db.query(
-    "insert into paths(path,kind) select unnest($1::text[]),'static'",
-    [routes],
-  );
+  for(const path of routes)
+    await db.query("insert into paths(path,kind) values($1,'static') /* deduplicate */",[path]);
   const result = await migrate(db, storage, target);
   console.log(result.summary);
-  const records = await db.query<any>(
+  const records = await db.query(
     "select w.wp_id,w.source,p.data,p.published,p.modified,p.path,s.head,s.body from wordpress_imports w join published p on p.id=w.post join snapshots s on s.post=p.id and s.version=p.live",
   );
-  const aliases = await db.query<any>(
+  const aliases = await db.query(
     "select path,destination from wordpress_redirects",
   );
   const publicPaths = new Set([
@@ -225,7 +221,7 @@ try {
   const search = await browse(db, target.cdn, 1, "VICIdial agent");
   assert(search.total > 0 && search.total < first.total);
   const current = (
-    await db.query<any>(
+    await db.query(
       "select id,path from published order by published desc limit 1",
     )
   ).rows[0];
@@ -238,10 +234,10 @@ try {
   console.log(
     "Search, categories, pagination, related and launch checks passed",
   );
-  assert.equal(checks.verified, result.summary.imported);
+  assert.equal(checks.verified, result.summary.imported+result.summary.duplicates);
   assert.equal(result.summary.failed, 0);
   const serve = process.argv.includes("--preview");
-  if (serve || process.argv.includes("--browser")) {
+  if (serve || process.argv.includes("--browser") || process.argv.includes("--index")) {
     const { app, library } = await (
       await import("./wp-preview")
     ).preview(db, target.cdn, published);
@@ -283,8 +279,8 @@ try {
       if (process.argv.includes("--browser"))
         await (await import("./wp-browser")).checkBrowser(app);
       if (serve) {
-        const base = await app.listen({ host: "127.0.0.1", port: 4179 });
-        console.log("In-memory preview", base + "/blog/");
+        const base = await app.listen({ host: "127.0.0.1", port: 5193 });
+        console.log("MySQL WordPress preview", base + "/blog/");
         await new Promise<void>((done) => {
           process.once("SIGINT", done);
           process.once("SIGTERM", done);
@@ -306,11 +302,11 @@ try {
       ledger,
     });
     assert.equal(ledger, result.summary.discovered);
-    assert.equal(replay.summary.duplicates, result.summary.imported);
+    assert.equal(replay.summary.duplicates, checks.verified);
     assert.equal(replay.summary.imported, 0);
-    await report(result, checks, replay.summary);
+
     if (result.summary.review) process.exitCode = 2;
   }
 } finally {
-  await db.close();
+  await pool.end();
 }

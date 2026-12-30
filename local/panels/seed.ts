@@ -19,7 +19,7 @@ export async function seed(api: Request, owner: string) {
   // Initialize the built-in site version using the production source registry.
   await tx(async (c) => {
     await c.query(
-      "insert into paths(path,kind) select unnest($1::text[]),'static'",
+      "insert into paths(path,kind) select item,'static' from json_table($1,'$[*]' columns(item varchar(700) path '$')) j",
       [routes],
     );
     for (const [name, value] of Object.entries(sources)) {
@@ -316,7 +316,7 @@ async function history(api: Request) {
         kind: "view",
       });
       await sql(
-        "update events set created=now()-$2::int*interval '1 day'-$3::int*interval '1 second' where id=$1",
+        "update events set created=now()-interval $2 day-interval $3 second where id=$1",
         [id, Math.floor(i / 2), 1 - n],
       );
     }
@@ -332,19 +332,19 @@ async function history(api: Request) {
         kind: ["demo", "brochure", "whatsapp"][(i / 4) % 3],
       });
       await sql(
-        "update events set created=now()-$2::int*interval '1 day' where id=$1",
+        "update events set created=now()-interval $2 day where id=$1",
         [id, Math.floor(i / 2)],
       );
     }
     if (i % 3 === 0)
       await sql(
-        "insert into events(id,session,visitor,channel,device,path,kind,created) values(gen_random_uuid(),$1,$2,$3,$4,$5,'article',now()-$6::int*interval '1 day')",
-        [session, visitor, channel, device, record.path, Math.floor(i / 2)],
+        "insert into events(id,session,visitor,channel,device,path,kind,created) values($7,$1,$2,$3,$4,$5,'article',now()-interval $6 day)",
+        [session, visitor, channel, device, record.path, Math.floor(i / 2),randomUUID()],
       );
   }
   await api("/old-contact-center/", undefined, 404);
   await sql(
-    "insert into daily select (created at time zone 'UTC')::date,kind,path,count(*) from events group by 1,2,3",
+    "insert into daily select date(created),kind,path,count(*) from events group by 1,2,3",
   );
   await sql(
     "insert into jobs(kind,state,payload,attempts,error) values ('summary','done','{}',1,null),('invalidate','failed','{}',1,'Demo Data · Cache service disconnected')",

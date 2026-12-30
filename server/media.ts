@@ -25,7 +25,7 @@ import {
   prod,
   type Client,
 } from "./core";
-import { createHmac } from "node:crypto";
+import { randomUUID,createHmac } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
@@ -72,7 +72,7 @@ export async function read(Key: string, limit = max) {
 }
 export const assetsFor = async (ids: string[], c: Client = pool) => {
   const list = await rows(
-    "select m.id,m.alt,m.caption,m.focus,m.mime,json_agg(v order by v.width desc) files from media m join variants v on v.media=m.id and v.version=m.version where m.id=any($1) and m.state='ready' group by m.id",
+    "select m.id,m.alt,m.caption,m.focus,m.mime,json_arrayagg(json_object('media',v.media,'key',v.key,'width',v.width,'height',v.height,'bytes',v.bytes,'mime',v.mime,'version',v.version)) files from media m join variants v on v.media=m.id and v.version=m.version where m.id in (select item from json_table($1,'$[*]' columns(item char(36) path '$')) j) and m.state='ready' group by m.id",
     [ids],
     c,
   );
@@ -206,7 +206,7 @@ export async function processFile(id: string) {
     await tx(async (c) => {
       for (const f of files)
         await c.query(
-          "insert into variants values($1,$2,$3,$4,$5,$6,$7) on conflict do nothing",
+          "insert into variants values($1,$2,$3,$4,$5,$6,$7) /* deduplicate */",
           f,
         );
       await c.query(
@@ -228,7 +228,7 @@ export function mediaRoutes(app: FastifyInstance) {
   app.get("/api/v1/media", async (req) => {
     await guard(req);
     return rows(
-      `select m.*, (select count(distinct post) from media_refs r where r.media=m.id) uses,(select string_agg(distinct collection,', ') from source_refs where source=m.source) collections,(select split_part(key,'/',2) from variants where media=m.id and version=m.version and mime='image/webp' order by width limit 1) thumb from media m order by created desc`,
+      `select m.*, (select count(distinct post) from media_refs r where r.media=m.id) uses,(select group_concat(distinct collection separator ', ') from source_refs where source=m.source) collections,(select substring_index(substring_index(variants.key,'/',2),'/',-1) from variants where media=m.id and version=m.version and mime='image/webp' order by width limit 1) thumb from media m order by created desc`,
     );
   });
   app.post("/api/v1/media", async (req) => {
@@ -252,8 +252,8 @@ export function mediaRoutes(app: FastifyInstance) {
         "Permission denied",
         403,
       );
-    const { id } = await one(
-      "insert into media(owner,name,alt,bytes,caption,focus,supersedes,version) values($1,$2,$3,$4,$5,$6,$7,$8) returning id",
+    const id=randomUUID(); await pool.query(
+      "insert into media(id,owner,name,alt,bytes,caption,focus,supersedes,version) values($9,$1,$2,$3,$4,$5,$6,$7,$8)",
       [
         u.id,
         b.name,
@@ -262,7 +262,7 @@ export function mediaRoutes(app: FastifyInstance) {
         b.caption,
         b.focus,
         b.supersedes,
-        (old?.version || 0) + 1,
+        (old?.version || 0) + 1,id,
       ],
     );
     return { id };

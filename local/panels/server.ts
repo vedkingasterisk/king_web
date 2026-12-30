@@ -9,12 +9,12 @@ import Fastify from "fastify";
 import files from "@fastify/static";
 import rateLimit from "@fastify/rate-limit";
 import multipart from "@fastify/multipart";
-import { getMigrations } from "better-auth/db/migration";
-import { readdir, readFile } from "node:fs/promises";
+
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
-import { auth, register, origin, check } from "../../server/core";
+import { register, origin, check } from "../../server/core";
 import { memory } from "./memory";
 import { security, guard } from "../../server/security";
 import { adminRoutes } from "../../server/admin";
@@ -22,14 +22,6 @@ import { postRoutes } from "../../server/posts";
 import { publicRoutes } from "../../server/public";
 import { mediaRoutes } from "../../server/media";
 
-await (await getMigrations(auth.options)).runMigrations();
-for (const file of (await readdir("server/migrations"))
-  .filter((f) => f.endsWith(".sql"))
-  .sort())
-  await memory.exec(await readFile("server/migrations/" + file, "utf8"));
-await memory.exec(
-  "comment on schema public is 'Demo Data only'; alter table posts add check (live is null and published is null and status <> 'published'); alter table sections add check(live=1)",
-);
 const email = "owner@demo.kingasterisk.test",
   password = randomBytes(16).toString("base64url");
 const owner = await register(email, "owner", undefined, password);
@@ -156,7 +148,7 @@ const api: Request = async (path, body, expected = 200) => {
 };
 const sample = await seed(api, owner);
 sampleId = sample.id;
-const file = join(tmpdir(), "kingasterisk-panel-" + process.getuid!() + ".txt");
+const file = join(tmpdir(), "kingasterisk-mysql-panel-" + process.getuid!() + ".txt");
 if (process.argv.includes("--verify")) {
   const anonymous = await app.inject({ url: "/api/v1/posts", headers });
   assert.equal(anonymous.statusCode, 401);
@@ -203,7 +195,7 @@ if (process.argv.includes("--verify")) {
   await memory.close();
 } else {
   await api("auth/sign-out", {});
-  await app.listen({ host: "127.0.0.1", port: 4186 });
+  await app.listen({ host: "127.0.0.1", port: 5196 });
   await writeFile(file + ".new", email + "\n" + password + "\n", {
     mode: 0o600,
     flag: "wx",

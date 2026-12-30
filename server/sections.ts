@@ -209,11 +209,8 @@ export async function sectionChange(actor: Actor, body: unknown) {
           .strict()
           .parse(value);
         check(
-          await one(
-            "select 1 from pg_timezone_names where name=$1",
-            [config.timezone],
-            c,
-          ),
+          (()=>{
+          try{new Intl.DateTimeFormat("en",{timeZone:config.timezone});return true}catch{return false}})(),
           "Unknown timezone",
         );
       } else validate(sources[name], value, name, true);

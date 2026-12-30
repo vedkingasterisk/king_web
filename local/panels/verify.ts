@@ -140,7 +140,7 @@ export async function verify(
     current.views,
     (
       await one(
-        "select count(*)::int n from events where kind in ('view','article') and (created at time zone 'Asia/Kolkata')::date >= (now() at time zone 'Asia/Kolkata')::date-6",
+        "select count(*) n from events where kind in ('view','article') and date(created+interval 330 minute)>=date(now()+interval 330 minute)-interval 6 day",
       )
     ).n,
   );

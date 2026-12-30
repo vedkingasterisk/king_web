@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createHash } from "node:crypto";
-export const root = ".local/wordpress";
+export const root = process.env.MYSQL_REHEARSAL==="1" && process.env.MYSQL_DATABASE==="ka_preview" && process.env.WP_REHEARSAL_ROOT || ".local/wordpress";
 export const site = "https://kingasterisk.com";
 export const digest = (v: string | Buffer) =>
   createHash("sha256").update(v).digest("hex");

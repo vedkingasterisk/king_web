@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import { z } from "zod";
 import type { createLibrary } from "./library";
 import { answer, fallback } from "./search";
+import * as model from "./model";
 import { approvedPath } from "./types";
 const path = z.string().max(1024).refine(approvedPath).optional();
 const schema = z
@@ -26,7 +27,7 @@ export function soraRoutes(app: FastifyInstance, library: ReturnType<typeof crea
       let reply;
       try {
         const index = await library();
-        reply = await answer(index, message, path, previous);
+        reply = await answer(index, message, path, previous, model);
         if (process.env.SORA_MODEL_URL && index !== (await library())) reply = fallback(message);
       } catch {
         reply = fallback(message);

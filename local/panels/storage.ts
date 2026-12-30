@@ -95,7 +95,7 @@ export function storage(app: FastifyInstance) {
           }
           await processFile(id);
           await pool.query(
-            "update jobs set state='done',updated=now() where state='waiting' and kind in ('media','regenerate') and payload->>'id'=$1",
+            "update jobs set state='done',updated=now() where state='waiting' and kind in ('media','regenerate') and json_unquote(json_extract(payload,'$.id'))=$1",
             [id],
           );
         } catch {
@@ -104,7 +104,7 @@ export function storage(app: FastifyInstance) {
             [id],
           );
           await pool.query(
-            "update jobs set state='failed',attempts=1,error='Check file type and size' where state='waiting' and kind in ('media','regenerate') and payload->>'id'=$1",
+            "update jobs set state='failed',attempts=1,error='Check file type and size' where state='waiting' and kind in ('media','regenerate') and json_unquote(json_extract(payload,'$.id'))=$1",
             [id],
           );
         }

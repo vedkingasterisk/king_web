@@ -39,8 +39,8 @@ function shell(path: string) {
 }
 async function archiveCovers() {
   const covers =
-    await rows(`select l.position, m.id, m.version, array_agg(v.width order by v.width) widths
- from legacy l join media m on m.source=l.listing->>'image' join deliveries d on d.media=m.id
+    await rows(`select l.position, m.id, m.version, concat('[',group_concat(v.width order by v.width),']') widths
+ from legacy l join media m on m.source=json_unquote(json_extract(l.listing,'$.image')) collate utf8mb4_0900_bin join deliveries d on d.media=m.id
  join variants v on v.media=m.id and v.version=m.version where v.mime='image/webp' and m.state='ready'
  group by l.position,m.id,m.version order by l.position`);
   return Object.fromEntries(
@@ -126,12 +126,9 @@ async function submit(req: FastifyRequest, application: boolean) {
       new Date().toISOString().slice(0, 10),
   );
   await tx(async (c) => {
-    const record = await one(
-      "insert into submissions(kind,dedupe,source,details) values($1,$2,$3,$4) on conflict do nothing returning id",
-      [kind, dedupe, b.source, b],
-      c,
-    );
-    if (!record) return;
+    const record={id:crypto.randomUUID()};
+    const inserted=await c.query("insert into submissions(id,kind,dedupe,source,details) values($5,$1,$2,$3,$4) /* deduplicate */",[kind,dedupe,b.source,b,record.id]);
+    if(!inserted.rowCount)return;
     if (attachment) {
       const key = "resumes/" + record.id;
       await put(key, attachment.bytes, attachment.mime);
@@ -201,7 +198,7 @@ export function publicRoutes(app: FastifyInstance) {
         /^\/blog\/page\/\d{1,4}\/$/.test(b.path)
       )
         await pool.query(
-          "insert into events(id,kind,path,visitor,session,channel,device) values($1,$2,$3,$4,$5,$6,$7) on conflict do nothing",
+          "insert into events(id,kind,path,visitor,session,channel,device) values($1,$2,$3,$4,$5,$6,$7) /* deduplicate */",
           [
             b.id,
             p && b.kind === "view" ? "article" : b.kind,
@@ -292,12 +289,12 @@ export function publicRoutes(app: FastifyInstance) {
     const migrated = !!await one("select 1 from wordpress_imports where state='imported' limit 1");
     const siteIndex = ["/sitemap.xml","/feed.xml","/rss.xml"].includes(path);
     const list = await rows(
-      `select id,path,published,modified,data-'blocks'-'doc'-'theme'-'importedHtml' data,(select key from variants where media=nullif(data->>'cover','')::uuid and mime='image/webp' order by abs(width-768) limit 1) as cover from published where $1 or data->>'featured'='true' order by published desc,id`, [!migrated||siteIndex],
+      `select id,path,published,modified,json_remove(data,'$.blocks','$.doc','$.theme','$.importedHtml') data,(select variants.key from variants where media=nullif(json_unquote(json_extract(data,'$.cover')),'') and mime='image/webp' order by abs(width-768) limit 1) as cover from published where $1 or json_unquote(json_extract(data,'$.featured'))='true' order by published desc,id`, [!migrated||siteIndex],
     );
     const verified = migrated ? [] : await rows(
       "select position,l.path from legacy l join legacy_snapshots s using(path) where l.state='verified' order by position",
     );
-    const count = migrated ? Math.ceil((await one("select count(*)::int n from published")).n/6) : Math.ceil((blogArchive.length + list.length) / 6);
+    const count = migrated ? Math.ceil((await one("select count(*) n from published")).n/6) : Math.ceil((blogArchive.length + list.length) / 6);
     const indexable = list.filter(
       (p) =>
         !p.data.noindex && (!p.data.canonical || p.path === p.data.canonical),
@@ -376,7 +373,15 @@ export function publicRoutes(app: FastifyInstance) {
           "select s.head,s.body as html from legacy_snapshots s join legacy l using(path) where l.state='verified' and s.path=$1",
           [path],
         );
-        if (snapshot) post = { legacy: snapshot };
+        if (snapshot) {
+          // Archived HTML contains the previous emulator origins. Keep the stored snapshot exact.
+          if (!prod && env.MYSQL_REHEARSAL==="1"){
+            for (const part of ["head","html"])snapshot[part]=snapshot[part]
+              .replaceAll("http://127.0.0.1:4578/king-public/",env.ASSET_URL+"/")
+              .replaceAll("http://127.0.0.1:4178/",origin+"/");
+          }
+          post = { legacy: snapshot };
+        }
       }
       if (
         !post && !migrated &&

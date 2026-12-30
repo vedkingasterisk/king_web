@@ -3,11 +3,21 @@ import { processFile, remove, put, read } from "./media";
 import { scheduled } from "./posts";
 import nodemailer from "nodemailer";
 import { setTimeout as delay } from "node:timers/promises";
-const mail = nodemailer.createTransport(env.SMTP_URL!);
+const mail = prod ? nodemailer.createTransport(env.SMTP_URL!) : undefined;
 async function work() {
-  const j = await one(
-    `update jobs set state='running',attempts=attempts+1,lease=gen_random_uuid(),updated=now() where id=(select id from jobs where (state='waiting' and at<=now()) or (state='running' and updated<now()-interval '10 minutes') order by at,id limit 1 for update skip locked) returning *`,
-  );
+  const j = await tx(async (c) => {
+    const next = await one(
+      "select id from jobs where ((state='waiting' and at<=now()) or (state='running' and updated<now()-interval 10 minute)) and ($1 or kind not in ('email','notify')) order by at,id limit 1 for update skip locked",
+      [prod],
+      c,
+    );
+    if (!next) return;
+    await c.query(
+      "update jobs set state='running',attempts=attempts+1,lease=$1,updated=now() where id=$2",
+      [crypto.randomUUID(), next.id],
+    );
+    return one("select * from jobs where id=$1", [next.id], c);
+  });
   if (!j) return false;
   try {
     const data = j.payload;
@@ -30,14 +40,12 @@ async function work() {
         await remove(data.key);
         break;
       case "invalidate":
-        await pool.query("select pg_notify('publication',$1)", [data.id]);
+        // Readers check the live revision on every request. Completion persists the invalidation in jobs.
         break;
       case "email":
       case "notify": {
         if (j.kind === "notify") {
-          const s = await one("select kind from submissions where id=$1", [
-            data.id,
-          ]);
+          const s = await one("select kind from submissions where id=$1", [data.id]);
           const settings = await one(
             "select h.data from sections s join section_history h on h.name=s.name and h.version=s.live where s.name='settings'",
           );
@@ -53,8 +61,7 @@ async function work() {
               "/",
           });
         }
-        if (!prod && new URL(env.SMTP_URL!).hostname !== "127.0.0.1")
-          throw Error("Local SMTP only");
+        if (!mail) throw Error("Local SMTP only");
         await mail.sendMail({
           from: env.MAIL_FROM || "studio@example.test",
           to: data.to,
@@ -66,11 +73,11 @@ async function work() {
       }
       case "summary":
         await pool.query(
-          "insert into daily select (created at time zone 'UTC')::date,kind,path,count(*) from events group by 1,2,3 on conflict(day,kind,path) do update set total=excluded.total",
+          "insert into daily select * from (select date(created) d,kind,path,count(*) amount from events group by 1,2,3) stats on duplicate key update total=stats.amount",
         );
         await tx(async (c) => {
           const old = await rows(
-            "select s.id,a.key from submissions s left join attachments a on a.submission=s.id where s.status='archived' and s.updated<now()-interval '1 day'*(select (h.data->>'retentionDays')::int from sections t join section_history h on h.name=t.name and h.version=t.live where t.name='settings') for update of s",
+            "select s.id,a.key from submissions s left join attachments a on a.submission=s.id where s.status='archived' and s.updated<now()-interval (select (json_unquote(json_extract(h.data,'$.retentionDays'))) from sections t join section_history h on h.name=t.name and h.version=t.live where t.name='settings') day for update of s",
             [],
             c,
           );
@@ -79,36 +86,22 @@ async function work() {
             await c.query("delete from submissions where id=$1", [row.id]);
           }
         });
-        await pool.query(
-          "delete from events where created<now()-interval '180 days'",
-        );
+        await pool.query("delete from events where created<now()-interval 180 day");
         await pool.query("delete from previews where expires<now()");
         break;
       default:
         throw Error("Unknown job");
     }
     await pool.query(
-      "update jobs set state='done',updated=now(),error=null,payload=case when kind='email' then '{}'::jsonb else payload end where id=$1 and lease=$2",
+      "update jobs set state='done',updated=now(),error=null,payload=case when kind='email' then '{}' else payload end where id=$1 and lease=$2",
       [j.id, j.lease],
     );
   } catch (e: any) {
     const failed = j.attempts >= 4;
-    console.error(
-      "Job",
-      j.id,
-      j.kind,
-      e.name,
-      e.code || "",
-      e.safe ? e.message : "",
-    );
+    console.error("Job", j.id, j.kind, e.name, e.code || "", e.safe ? e.message : "");
     await pool.query(
-      "update jobs set state=$3,error=$4,at=now()+interval '2 seconds'*power(3,attempts-1),updated=now() where id=$1 and lease=$2",
-      [
-        j.id,
-        j.lease,
-        failed ? "failed" : "waiting",
-        e.safe ? e.message : "Processing failed",
-      ],
+      "update jobs set state=$3,error=$4,at=now()+interval (2*power(3,attempts-1)) second,updated=now() where id=$1 and lease=$2",
+      [j.id, j.lease, failed ? "failed" : "waiting", e.safe ? e.message : "Processing failed"],
     );
     if (failed && j.kind === "media")
       await pool.query(
@@ -132,7 +125,8 @@ while (!stop) {
       last = hour;
     }
     if (!(await work())) await delay(500);
-  } catch {
+  } catch (e: any) {
+    console.error("Worker error", e.code || e.name);
     await delay(2500);
   }
 }

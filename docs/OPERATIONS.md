@@ -1,4 +1,6 @@
-# Import, storage and operations
+# Historical PostgreSQL operations
+
+This describes the source deployment. For the migrated copy, use the [MySQL runbook](MYSQL.md). Do not run the PostgreSQL commands below against MySQL.
 
 ## Reconciliation on 24 December 2026
 

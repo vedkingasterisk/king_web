@@ -76,7 +76,7 @@ export function security(app: FastifyInstance) {
     const validation = err instanceof ZodError;
     const status = validation
       ? 400
-      : err.code === "23505"
+      : err.code === "ER_DUP_ENTRY"
         ? 409
         : err.statusCode || 500;
     if (status >= 500)

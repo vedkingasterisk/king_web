@@ -96,8 +96,9 @@ export async function migrate(
             throw Error("WordPress source changed. Compare before replacing.");
           if (prior?.post) return "duplicate";
           if (issues.length) {
-            await c.query(
-              "insert into wordpress_imports(wp_id,path,source_hash,source,state,issues) values($1,$2,$3,$4,'review',$5) on conflict(wp_id) do update set issues=excluded.issues,updated=now() where wordpress_imports.state='review' and wordpress_imports.source_hash=excluded.source_hash",
+            if(prior)await c.query("update wordpress_imports set issues=$2,updated=now() where wp_id=$1 and state='review' and source_hash=$3",[id,issues,sourceHash]);
+            else await c.query(
+              "insert into wordpress_imports(wp_id,path,source_hash,source,state,issues) values($1,$2,$3,$4,'review',$5)",
               [
                 id,
                 path,
@@ -166,11 +167,8 @@ export async function migrate(
             )
           )
             throw Error("Rendered content or media mismatch");
-          const { id: post } = await one(
-            c,
-            "insert into posts(version,published,modified,updated) values(1,$1,$2,$2) returning id",
-            [published, modified],
-          );
+          const post=crypto.randomUUID();
+          await c.query("insert into posts(id,version,published,modified,updated) values($3,1,$1,$2,$2)",[published,modified,post]);
           if (existing)
             await c.query(
               "update paths set post=$2,kind='article' where path=$1",
@@ -186,7 +184,7 @@ export async function migrate(
             [post, JSON.stringify(a), modified],
           );
           await c.query(
-            "insert into media_refs select unnest($1::uuid[]),$2,1",
+            "insert into media_refs select item,$2,1 from json_table($1,'$[*]' columns(item char(36) path '$')) j",
             [mediaIds(a), post],
           );
           const terms = [
@@ -198,11 +196,11 @@ export async function migrate(
           for (const [kind, name] of terms)
             if (name) {
               await c.query(
-                "insert into terms(kind,name) values($1,$2) on conflict do nothing",
+                "insert into terms(kind,name) values($1,$2) /* deduplicate */",
                 [kind, name],
               );
               await c.query(
-                "insert into post_terms select $1,1,id from terms where kind=$2 and name=$3 on conflict do nothing",
+                "insert into post_terms select $1,1,id from terms where kind=$2 and name=$3 /* deduplicate */",
                 [post, kind, name],
               );
             }
@@ -262,7 +260,7 @@ export async function migrate(
     )
       continue;
     await db.query(
-      "insert into wordpress_redirects(path,destination) select $1,$2 where not exists(select 1 from paths where path=$1) on conflict do nothing",
+      "insert into wordpress_redirects(path,destination) select $1,$2 where not exists(select 1 from paths where path=$1) /* deduplicate */",
       [path, destination],
     );
   }
@@ -277,8 +275,8 @@ export async function migrate(
     videos: [...staged.values()].filter((m) => m.mime === "video/mp4").length,
     ...(await one(
       db,
-      `select count(*) filter(where kind='category')::int categories,count(*) filter(where kind='tag')::int tags,
- (select count(*)::int from wordpress_redirects) redirects from terms`,
+      `select count(case when kind='category' then 1 end) categories,count(case when kind='tag' then 1 end) tags,
+ (select count(*) from wordpress_redirects) redirects from terms`,
     )),
   };
   return { summary, records, failed };

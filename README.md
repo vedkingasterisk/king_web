@@ -1,14 +1,14 @@
 # KingAsterisk website and staff tools
 
-Local implementation based on `85d4478`. React 19 and Vite still build the public site. Fastify serves it alongside published HTML, authenticated staff tools and a versioned API. The worker, Studio and Admin use the same PostgreSQL database.
+Local implementation based on `85d4478`. React 19 and Vite still build the public site. Fastify serves it alongside published HTML, authenticated staff tools and a versioned API. The worker, Studio and Admin use the same MySQL database.
 
-## Production PostgreSQL
+## Hostinger
 
-The API and background worker require remote PostgreSQL. Local database creation, fixture imports, and local backup and restore commands are disabled. The runtime never reads `.local/env`.
+See [Hostinger setup](docs/HOSTINGER.md) for the Fastify entry file, environment variables, build and required services.
 
-Use Node 26. Run `npm ci`, `npm run check` and `npm test` for a build and tests without a database. The Vite preview alone cannot process submissions.
+## Isolated MySQL migration
 
-Use [read-only inspection](docs/OPERATIONS.md#inspect-an-existing-database) before connecting the application. After approval, inject the production settings from [the server template](.env.example) through the host's secret manager. Use fresh credentials. Supervise `npm start` and `npm run worker` separately. Both use the same `DATABASE_URL`. Keep the migration credential out of both processes.
+Use the [MySQL runbook](docs/MYSQL.md) for local startup, verification, export and rollback. This copy is separate from the PostgreSQL checkout. Use Node 26, the existing lockfiles and the server-only [environment template](.env.example). Start the Fastify API and worker separately. Building the UI does not start a database or initialize data.
 
 | Path | Purpose |
 |---|---|
@@ -30,6 +30,6 @@ To rehearse a release, invite an Editor and Publisher, upload a cover with alt t
 
 ## Handoff
 
-[Sora](docs/SORA.md) · [API, permissions and database](docs/SYSTEM.md) · [Imports, backup and deployment](docs/OPERATIONS.md) · [Articles held for review](docs/legacy-review.json)
+[Sora](docs/SORA.md) · [API, permissions and database](docs/SYSTEM.md) · [MySQL migration and recovery](docs/MYSQL.md) · [Articles held for review](docs/legacy-review.json)
 
 **Production cutover is blocked.** The local rehearsal retains 52 legacy links at WordPress. Production hosting, storage, DNS, mail, scanning, consent integration and recovery need a separate staging sign-off.

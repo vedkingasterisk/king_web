@@ -1,26 +1,16 @@
-import pg from "pg";
-import { remoteDatabase } from "./database";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { client, createDatabase, remoteMysql, lab, type Client } from "./mysql";
+export type { Client } from "./mysql";
+import { drizzle } from "drizzle-orm/mysql2";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 export const env = process.env,
   prod = env.NODE_ENV === "production";
-if (!prod)
-  throw Error(
-    "The backend requires NODE_ENV=production and remote PostgreSQL.",
-  );
+
 export const origin = z.url().parse(env.ORIGIN);
-if (origin !== new URL(origin).origin)
-  throw Error("Use the exact ORIGIN without a trailing slash");
+if (origin !== new URL(origin).origin) throw Error("Use the exact ORIGIN without a trailing slash");
 for (const value of [env.ASSET_URL, env.S3_ENDPOINT]) {
   const url = new URL(z.url().parse(value));
-  if (
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    (prod && url.protocol !== "https:")
-  )
+  if (url.username || url.password || url.search || url.hash || (prod && url.protocol !== "https:"))
     throw Error("Check asset and storage URLs");
 }
 if (
@@ -34,17 +24,32 @@ if (
     env.S3_GATE)
 )
   throw Error("Production configuration incomplete");
-export const pool = new pg.Pool({
-  ...(await remoteDatabase(
-    process.argv[2] === "migrate"
-      ? env.MIGRATION_URL || env.DATABASE_URL
-      : env.DATABASE_URL,
-  )),
-  max: 10,
-});
-export const db = drizzle(pool);
+export const driver = createDatabase(
+  prod ? await remoteMysql(env) : lab(env),
+  Number(env.MYSQL_POOL_SIZE || 10),
+);
+export const pool = {
+  ...client(driver),
+  end: () => driver.promise().end(),
+  async connect() {
+    const conn = await new Promise<import("mysql2").PoolConnection>((resolve, reject) =>
+      driver.getConnection((err, c) => (err ? reject(err) : resolve(c))),
+    );
+    let released = false;
+    return {
+      ...client(conn),
+      release: (destroy = false) => {
+        if (!released) {
+          released = true;
+          if (destroy) conn.destroy();
+          else conn.release();
+        }
+      },
+    };
+  },
+};
+export const db = drizzle(driver, { mode: "default" });
 export const ping = () => db.execute(sql`select 1`);
-export type Client = Pick<pg.PoolClient, "query">;
 export async function tx<T>(fn: (c: Client) => Promise<T>) {
   const c = await pool.connect();
   try {
@@ -53,7 +58,7 @@ export async function tx<T>(fn: (c: Client) => Promise<T>) {
     await c.query("commit");
     return result;
   } catch (e) {
-    await c.query("rollback");
+    await c.query("rollback").catch(() => c.release(true));
     throw e;
   } finally {
     c.release();

@@ -1,4 +1,4 @@
-import { choose, translate } from "./model";
+import type * as Model from "./model";
 import { approvedPath, type Entry } from "./types";
 import { language, localized, responses, type Language } from "./language";
 
@@ -118,7 +118,8 @@ export function fallback(q: string, offTopic = false): Reply {
   const lang = language(q);
   return { text: offTopic ? responses[lang].unrelated : responses[lang].missing, sources: [], lang };
 }
-export async function answer(index: Index, q: string, context = "", previous = ""): Promise<Reply> {
+export async function answer(index: Index, q: string, context = "", previous = "",
+  model?: Pick<typeof Model, "choose" | "translate">): Promise<Reply> {
   const lang = language(q),
     ui = responses[lang],
     missing = () => fallback(q);
@@ -540,11 +541,11 @@ export async function answer(index: Index, q: string, context = "", previous = "
     .slice(0, 6)
     .map((r) => r.e);
   if (!ranked.length) return fallback(q, !inDomain);
-  const selected = await choose(q, ranked);
+  const selected = model ? await model.choose(q, ranked) : ranked[0];
   if (!selected) return missing();
   const focus = selected.url.startsWith("/services/") ? "product" : "";
-  if (lang !== "en" && localized(selected, lang).startsWith(ui.quote)) {
-    const translated = await translate(selected.content, lang).catch(() => undefined);
+  if (model && lang !== "en" && localized(selected, lang).startsWith(ui.quote)) {
+    const translated = await model.translate(selected.content, lang).catch(() => undefined);
     if (translated) return send([selected], focus, translated);
   }
   return send([selected], focus);

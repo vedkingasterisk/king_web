@@ -1,7 +1,7 @@
 // Explicit, isolated staging adapter only. No defaults to production or local env files.
 import { migrate, type Storage } from "../server/wordpress/importer";
 import { digest, store, retry } from "../server/wordpress/discover";
-import { remoteDatabase } from "../server/database";
+import { remoteMysql } from "../server/mysql";
 const env = process.env;
 const name = process.argv
   .find((x) => x.startsWith("--staging-database="))
@@ -29,7 +29,7 @@ if (
   throw Error(
     "Supply the dedicated staging database, staging buckets, origin and explicit staging confirmation.",
   );
-const options = await remoteDatabase(env.WP_STAGING_DATABASE_URL);
+const options = await remoteMysql({...env,DATABASE_URL:env.WP_STAGING_DATABASE_URL});
 if (options.database !== name) throw Error("Unexpected staging database");
 Object.assign(env, {
   NODE_ENV: "production",
@@ -48,10 +48,10 @@ const storage: Storage = {
     const source = asset.url,
       checksum = digest(bytes);
     let m = await one("select * from media where source=$1", [source]);
-    if (!m)
-      m = await one(
+    if (!m){
+      await pool.query(
         `insert into media(source,name,alt,mime,bytes,checksum,state,rights)
-     values($1,$2,$3,$4,$5,$6,'inventory','WordPress migration') returning *`,
+     values($1,$2,$3,$4,$5,$6,'inventory','WordPress migration')`,
         [
           source,
           new URL(source).pathname.split("/").pop() || key,
@@ -61,6 +61,7 @@ const storage: Storage = {
           checksum,
         ],
       );
+    m=await one("select * from media where source=$1",[source]);}
     if (m.owner || (m.checksum && m.checksum !== checksum))
       throw Error("Existing media differs");
     if (m.state !== "ready") {
@@ -107,7 +108,7 @@ try {
   const {
     rows: [target],
   } = await lock.query(
-    "select current_database() as name,pg_try_advisory_lock(470061) as acquired,to_regclass('wordpress_imports') is not null as migrated",
+    "select database() as name,get_lock(concat(database(),'.wp_import'),0) as acquired,exists(select 1 from information_schema.tables where table_schema=database() and table_name='wordpress_imports') as migrated",
   );
   if (target.name !== name || !target.acquired || !target.migrated)
     throw Error("Staging schema, database or lock unavailable");

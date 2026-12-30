@@ -1,14 +1,15 @@
-import { pgTable, uuid, text, timestamp } from "drizzle-orm/pg-core";
+import { Temporal } from "@js-temporal/polyfill";
+import { mysqlTable, char, text, datetime } from "drizzle-orm/mysql-core";
 import { sql, eq, and, gte, lt, inArray, desc } from "drizzle-orm";
 import { db, one, rows, check } from "./core";
 import { z } from "zod";
-const events = pgTable("events", {
-  id: uuid().primaryKey(),
+const events = mysqlTable("events", {
+  id: char({ length: 36 }).primaryKey(),
   path: text().notNull(),
-  visitor: uuid(),
-  session: uuid(),
+  visitor: char({ length: 36 }),
+  session: char({ length: 36 }),
   kind: text().notNull(),
-  created: timestamp({ withTimezone: true }).notNull(),
+  created: datetime({ fsp: 6 }).notNull(),
   device: text(),
   channel: text(),
 });
@@ -24,35 +25,32 @@ export async function analytics(query: unknown) {
   const zone =
     (
       await one(
-        "select h.data->>'timezone' zone from sections s join section_history h on s.name=h.name and s.live=h.version where s.name='settings'",
+        "select json_unquote(json_extract(h.data,'$.timezone')) zone from sections s join section_history h on s.name=h.name and s.live=h.version where s.name='settings'",
       )
     )?.zone || "Asia/Kolkata";
-  const span = await one(
-    `with d as (select coalesce($1::date, (now() at time zone $4)::date+1-$3::int) a,coalesce($2::date,(now() at time zone $4)::date)+1 b)
- select (a::timestamp at time zone $4) first,(b::timestamp at time zone $4) last,((a-(b-a))::timestamp at time zone $4) previous,b-a days from d`,
-    [start, end, days, zone],
-  );
+  const today = Temporal.Now.plainDateISO(zone);
+  const a = start ? Temporal.PlainDate.from(start) : today.subtract({ days: days - 1 });
+  const b = (end ? Temporal.PlainDate.from(end) : today).add({ days: 1 });
+  const length = a.until(b).days;
+  const at = (d: Temporal.PlainDate) => new Date(d.toZonedDateTime(zone).epochMilliseconds);
+  const span = { first: at(a), last: at(b), previous: at(a.subtract({ days: length })), days: length };
   check(span.days >= 1 && span.days <= 180, "Select between 1 and 180 days");
   async function period(from: Date, to: Date) {
     const [summary] = await db
       .select({
-        views: sql<number>`count(*) filter(where kind in ('view','article'))::int`,
-        sessions: sql<number>`count(distinct session) filter(where kind in ('view','article'))::int`,
-        visitors: sql<number>`count(distinct visitor) filter(where kind in ('view','article'))::int`,
-        demos: sql<number>`count(*) filter(where kind='demo')::int`,
-        whatsapp: sql<number>`count(*) filter(where kind='whatsapp')::int`,
-        brochures: sql<number>`count(*) filter(where kind='brochure')::int`,
+        views: sql<number>`count(case when kind in ('view','article') then 1 end)`,
+        sessions: sql<number>`count(distinct case when kind in ('view','article') then session end)`,
+        visitors: sql<number>`count(distinct case when kind in ('view','article') then visitor end)`,
+        demos: sql<number>`count(case when kind='demo' then 1 end)`,
+        whatsapp: sql<number>`count(case when kind='whatsapp' then 1 end)`,
+        brochures: sql<number>`count(case when kind='brochure' then 1 end)`,
       })
       .from(events)
       .where(
-        and(
-          gte(events.created, from),
-          lt(events.created, to),
-          path ? eq(events.path, path) : undefined,
-        ),
+        and(gte(events.created, from), lt(events.created, to), path ? eq(events.path, path) : undefined),
       );
     const counts = await one(
-      "select count(*) filter(where kind='inquiry')::int inquiries,count(*) filter(where kind='application')::int applications from submissions where created>=$1 and created<$2 and ($3='' or source=$3)",
+      "select count(case when kind='inquiry' then 1 end) inquiries,count(case when kind='application' then 1 end) applications from submissions where created>=$1 and created<$2 and ($3='' or source=$3)",
       [from, to, path],
     );
     return { ...summary, ...counts };
@@ -67,32 +65,32 @@ export async function analytics(query: unknown) {
   );
   const rank = (key: "device" | "path" | "channel", articles = false) =>
     db
-      .select({ label: events[key], views: sql<number>`count(*)::int` })
+      .select({ label: events[key], views: sql<number>`count(*)` })
       .from(events)
       .where(articles ? and(filters, eq(events.kind, "article")) : filters)
       .groupBy(events[key])
       .orderBy(desc(sql`count(*)`))
       .limit(20);
   const landing = await rows(
-    `select path label,count(*)::int views from (select distinct on(session) path from events where kind in ('view','article') and created>=$1 and created<$2 order by session,created) l group by path order by views desc limit 12`,
+    `select path label,count(*) views from (select path,row_number() over(partition by session order by created,id) rn from events where kind in ('view','article') and created>=$1 and created<$2) l where rn=1 group by path order by views desc limit 12`,
     [first, last],
   );
-  const daily = await rows(
-    `select to_char(created at time zone $3,'YYYY-MM-DD') label,count(*)::int views from events where created>=$1 and created<$2 and kind in ('view','article') and ($4='' or path=$4) group by 1 order by 1`,
-    [first, last, zone, path],
+  const dailyRows = await rows(
+    "select created from events where created>=$1 and created<$2 and kind in ('view','article') and ($3='' or path=$3)",
+    [first, last, path],
   );
-  if (daily.length) {
-    const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: zone });
-    const all = Array.from({ length: span.days }, (_, i) =>
-      fmt.format(new Date(+first + (i * 24 + 12) * 3600000)),
-    );
-    const values = new Map(daily.map((r) => [r.label, r.views]));
-    daily.splice(
-      0,
-      daily.length,
-      ...all.map((label) => ({ label, views: values.get(label) || 0 })),
-    );
+  const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: zone });
+  const counts = new Map<string, number>();
+  for (const row of dailyRows) {
+    const key = fmt.format(row.created);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+  const daily = dailyRows.length
+    ? Array.from({ length: span.days }, (_, i) => {
+        const label = a.add({ days: i }).toString();
+        return { label, views: counts.get(label) ?? 0 };
+      })
+    : [];
   return {
     zone,
     first,
@@ -102,9 +100,7 @@ export async function analytics(query: unknown) {
     current,
     prior: await period(previous, first),
     active: (
-      await one(
-        "select count(distinct session)::int n from events where created>now()-interval '5 minutes'",
-      )
+      await one("select count(distinct session) n from events where created>now()-interval 5 minute")
     ).n,
     daily,
     landing,

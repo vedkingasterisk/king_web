@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
   pool,
@@ -43,7 +44,7 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
   safePath(a.path);
   if(a.importedHtml!==undefined) {
     if(p.data?.importedHtml===undefined){
-      const source=await one("select 1 from revisions where data->>'importedHtml'=$1 limit 1",[a.importedHtml],c);
+      const source=await one("select 1 from revisions where json_unquote(json_extract(data,'$.importedHtml'))=$1 limit 1",[a.importedHtml],c);
       check(source,"Use a migrated revision as the source of an HTML copy");
     }
     a.importedHtml=cleanArticle(a.importedHtml);
@@ -53,7 +54,7 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
   const ids = mediaIds(a);
   render(a);
   if (ids.length)
-    await c.query("select id from media where id=any($1) for share", [ids]);
+    await c.query("select id from media where id in (select item from json_table($1,'$[*]' columns(item char(36) path '$')) j) for share", [ids]);
   const assets = await assetsFor(ids, c);
   check(
     ids.every((id) => assets[id]),
@@ -67,7 +68,7 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
     );
   const version = p.version + 1;
   await c.query(
-    "insert into paths(path,post,kind) values($1,$2,'reserved') on conflict do nothing",
+    "insert into paths(path,post,kind) values($1,$2,'reserved') /* deduplicate */",
     [a.path, id],
   );
   check(
@@ -87,7 +88,7 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
     "update posts set version=$2,status='draft',scheduled=null,due=null,updated=now() where id=$1",
     [id, version],
   );
-  await c.query("insert into media_refs select unnest($1::uuid[]),$2,$3", [
+  await c.query("insert into media_refs select item,$2,$3 from json_table($1,'$[*]' columns(item char(36) path '$')) j", [
     ids,
     id,
     version,
@@ -100,11 +101,11 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
   ])
     if (name) {
       await c.query(
-        "insert into terms(kind,name) values($1,$2) on conflict do nothing",
+        "insert into terms(kind,name) values($1,$2) /* deduplicate */",
         [kind, name],
       );
       await c.query(
-        "insert into post_terms select $1,$2,id from terms where kind=$3 and name=$4 on conflict do nothing",
+        "insert into post_terms select $1,$2,id from terms where kind=$3 and name=$4 /* deduplicate */",
         [id, version, kind, name],
       );
     }
@@ -114,7 +115,7 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
 async function validate(c: Client, a: Article) {
   check(
     !(await one(
-      "select id from published where lower(data->>'title')=lower($1) and id<>(select post from paths where path=$2)",
+      "select id from published where lower(json_unquote(json_extract(data,'$.title')))=lower($1) and id<>(select post from paths where path=$2)",
       [a.title, a.path],
       c,
     )),
@@ -168,7 +169,7 @@ export async function publish(c: Client, p: any, actor: string) {
   );
   const snapshot = render(a, assets, false, times.published, times.modified);
   await c.query(
-    "insert into snapshots(post,version,head,body) values($1,$2,$3,$4) on conflict do nothing",
+    "insert into snapshots(post,version,head,body) values($1,$2,$3,$4) /* deduplicate */",
     [p.id, p.version, snapshot.head, snapshot.html],
   );
   await log(c, actor, "publish v" + p.version, p.id);
@@ -215,12 +216,12 @@ export function postRoutes(app: FastifyInstance) {
   app.post("/api/v1/terms", async (req) => {
     const u = await guard(req),
       t = term.parse(req.body);
-    const saved = await one(
-      "insert into terms(kind,name,theme) values($1,$2,$3) on conflict(kind,name) do update set theme=excluded.theme,version=terms.version+1 returning *",
-      [t.kind, t.name, t.theme],
-    );
-    await log(pool, u.id, "term " + t.kind, saved.id);
-    return saved;
+    return tx(async c=>{
+     await c.query("insert into terms(kind,name,theme) values($1,$2,$3) as fresh on duplicate key update theme=fresh.theme,version=terms.version+1",[t.kind,t.name,t.theme]);
+     const saved=await one("select * from terms where kind=$1 and name=$2",[t.kind,t.name],c);
+     await log(c,u.id,"term "+t.kind,saved.id);
+     return saved;
+    });
   });
   app.post("/api/v1/posts", async (req) => {
     const u = await guard(req),
@@ -228,13 +229,9 @@ export function postRoutes(app: FastifyInstance) {
         .object({ id: z.uuid().optional(), version: z.int(), data: article })
         .parse(req.body);
     return tx(async (c) => {
-      const p = id
-        ? await lock(c, id, version)
-        : await one(
-            "insert into posts(creator) values($1) returning *",
-            [u.id],
-            c,
-          );
+      const key=id??randomUUID();
+      if(!id) await c.query("insert into posts(id,creator) values($1,$2)",[key,u.id]);
+      const p=id?await lock(c,id,version):await one("select * from posts where id=$1",[key],c);
       check(
         !["scheduled", "archived"].includes(p.status),
         "Cancel scheduling or restore the post before editing",
@@ -260,7 +257,7 @@ export function postRoutes(app: FastifyInstance) {
     const u = await guard(req),
       token = secret();
     await pool.query(
-      "insert into previews select $1,id,version,now()+interval '15 minutes',$2 from posts where id=$3",
+      "insert into previews select $1,id,version,now()+interval 15 minute,$2 from posts where id=$3",
       [hash(token), u.id, routeId(req)],
     );
     return { url: "/preview/" + token + "/" };
@@ -343,7 +340,7 @@ export function postRoutes(app: FastifyInstance) {
           status,
           action === "withdraw",
           action === "schedule" ? version : null,
-          action === "schedule" ? when : null,
+          action === "schedule" ? new Date(when!) : null,
         ],
       );
       if (action === "withdraw") await enqueue(c, "invalidate", { id });

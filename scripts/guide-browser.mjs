@@ -54,15 +54,15 @@ async function go(p, path) {
 }
 async function show(p, id) {
   await p.locator(trigger).click();
+  await p.locator('[aria-controls="sora-log"]').click();
   for (let i = 0; i < 24; i++) {
     const btn = p.locator('[data-action="' + id + '"]');
     if (await btn.count()) {
       await btn.click();
       return;
     }
-    if (!(await p.locator(".sora-foot button").first().isVisible())) break;
-    if ((await p.locator(".sora-foot button").count()) < 2) break;
-    await p.locator(".sora-foot button").first().click();
+    if (!(await p.locator(".sora-next").isVisible())) break;
+    await p.locator(".sora-next").click();
   }
   throw Error("missing " + id + " " + (await p.locator(".sora-panel").innerText()));
 }
@@ -591,6 +591,7 @@ async function matrix() {
     await go(p, "/blog/");
     const el = p.locator(trigger);
     await el.press("Enter");
+    await p.locator('[aria-controls="sora-log"]').press("Enter");
     await p.locator("[data-action=search]").press("Enter");
     await p.waitForFunction(() => document.activeElement.id === "blog-search");
     await checkResting(p);

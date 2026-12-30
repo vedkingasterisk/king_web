@@ -1,51 +1,31 @@
-import { getMigrations } from "better-auth/db/migration";
 import { readdir, readFile } from "node:fs/promises";
-import {
-  pool,
-  tx,
-  auth,
-  register,
-  recover,
-  hash,
-  one,
-  check,
-  env,
-} from "./core";
+import { pool, register, recover, hash, check } from "./core";
 import { z } from "zod";
 const action = process.argv[2];
 if (action === "migrate") {
-  if (env.MIGRATION_URL) env.DATABASE_URL = env.MIGRATION_URL;
-  await tx(async (c) => {
-    await c.query("select pg_advisory_xact_lock(456781)");
-    await c.query(
-      "create table if not exists migrations(name text primary key,checksum text, created timestamptz default now())",
+  // The PostgreSQL ledger remains immutable. Provision a fresh MySQL target via migration/transfer.mjs.
+  const ledger = (await pool.query("select name,checksum from migrations")).rows;
+  const expected = (await readdir("server/migrations")).filter(
+    (name) => name.endsWith(".sql") && name !== "006_wordpress.sql",
+  );
+  check(
+    ledger.length === expected.length && ledger.every((row) => expected.includes(row.name)),
+    "Unexpected source migration history",
+  );
+  for (const row of ledger) {
+    check(
+      row.checksum === hash(await readFile("server/migrations/" + row.name, "utf8")),
+      "Migration checksum changed",
     );
-    await (await getMigrations(auth.options)).runMigrations();
-    for (const name of (await readdir("server/migrations")).sort()) {
-      const sql = await readFile("server/migrations/" + name, "utf8");
-      const found = await one(
-        "select checksum from migrations where name=$1",
-        [name],
-        c,
-      );
-      if (found) {
-        check(found.checksum === hash(sql), "Migration checksum changed");
-        continue;
-      }
-      await c.query(sql);
-      await c.query("insert into migrations(name,checksum) values($1,$2)", [
-        name,
-        hash(sql),
-      ]);
-      console.log("Applied", name);
-    }
-  });
+  }
+  await pool.query("select wp_id from wordpress_imports limit 0");
+  await pool.query("select id from published limit 0");
+  console.log("MySQL baseline verified. No schema changes applied.");
 } else if (action === "owner") {
   const email = z.email().parse(process.argv[3]);
   await register(email, "owner");
   await recover(email);
   console.log("Check your email for the one-time setup link");
-} else if (action === "seed")
-  await (await import("./import")).seed(process.argv.includes("--dry-run"));
+} else if (action === "seed") await (await import("./import")).seed(process.argv.includes("--dry-run"));
 else throw Error("Expected migrate, seed or owner");
 await pool.end();

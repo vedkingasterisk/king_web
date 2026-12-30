@@ -8,10 +8,10 @@ import { article } from "./contract";
 
 check(
   !prod &&
-    env.S3_ENDPOINT === "http://127.0.0.1:4578" &&
-    new URL(env.DATABASE_URL!).host === "127.0.0.1:55474" &&
-    origin === "http://127.0.0.1:4178" &&
-    env.ASSET_URL === "http://127.0.0.1:4578/king-public",
+    env.S3_ENDPOINT === "http://127.0.0.1:"+(Number(env.PORT)-600) &&
+    env.MYSQL_REHEARSAL==="1" && ["ka_app","ka_test","ka_current"].includes(env.MYSQL_DATABASE!) &&
+    origin === "http://127.0.0.1:"+env.PORT &&
+    env.ASSET_URL === env.S3_ENDPOINT+"/king-public",
   "Local rehearsal only",
 );
 const apply = process.argv.includes("--apply");
@@ -241,14 +241,14 @@ for (const row of await rows(
     if (m.delivered) continue;
     await release({ [m.id]: assets[m.id] });
     await pool.query(
-      "insert into deliveries(media,id) values($1,$2) on conflict do nothing",
+      "insert into deliveries(media,id) values($1,$2) /* deduplicate */",
       [m.id, "legacy-" + m.id],
     );
     m.delivered = true;
   }
   await tx(async (c) => {
     await c.query(
-      "insert into legacy_snapshots(path,source_hash,head,body,modified) values($1,$2,$3,$4,$5) on conflict do nothing",
+      "insert into legacy_snapshots(path,source_hash,head,body,modified) values($1,$2,$3,$4,$5) /* deduplicate */",
       [path, fingerprint, head, snapshot, modified],
     );
     await c.query(
@@ -258,7 +258,7 @@ for (const row of await rows(
   });
 }
 const [{ total, verified }] = await rows(
-  "select count(*)::int total,count(*) filter(where state='verified')::int verified from legacy",
+  "select count(*) total,count(case when state='verified' then 1 end) verified from legacy",
 );
 const result = {
   apply,

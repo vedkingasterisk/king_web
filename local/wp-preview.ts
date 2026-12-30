@@ -11,7 +11,7 @@ import type { Database } from "../server/wordpress/importer";
 import { createLibrary } from "../server/sora/library";
 import { soraRoutes } from "../server/sora/api";
 
-// Only called by the in-memory rehearsal. Never use a configured model or
+// Only called by the isolated MySQL rehearsal. Never use a configured model or
 // register the production API, analytics, staff routes or form handlers.
 export async function preview(
   db: Database,

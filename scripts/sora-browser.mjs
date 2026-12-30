@@ -1,11 +1,39 @@
 import assert from "node:assert/strict";
 import { chromium } from "../local/node_modules/playwright/index.mjs";
 import { mkdir } from "node:fs/promises";
-const base = "http://127.0.0.1:4178";
+const base = process.env.GUIDE_ORIGIN || "http://127.0.0.1:4178";
 const browser = await chromium.launch({ channel: "chrome" });
 const errors = [];
 await mkdir(".local/sora", { recursive: true });
 try {
+  // Serve the built HTML without a CMS snapshot and simulate a static host.
+  const staticPage = await browser.newPage({ reducedMotion: "reduce" });
+  staticPage.setDefaultTimeout(6000);
+  staticPage.on("pageerror", e => errors.push(e.message));
+  await staticPage.route("**/*", r => {
+    const url = new URL(r.request().url());
+    if (url.origin !== base) return r.fulfill({ status: 200, body: "" });
+    if (url.pathname === "/about-us/") return r.fulfill({ path: "dist/about-us/index.html" });
+    if (url.pathname === "/api/v1/sora") return r.fulfill({ status: 404, body: "" });
+    return r.continue();
+  });
+  await staticPage.goto(base + "/about-us/", {waitUntil:"domcontentloaded"});
+  await staticPage.locator(".sora-trigger").click();
+  const input = staticPage.getByLabel("Message Sora");
+  for (const [message, target] of [
+    ["Show me predictive dialer", "/services/predictive-dialer/"],
+    ["How much?", "/pricing/"],
+    ["Request a callback", "/contact/"],
+    ["Who is your CEO?", "/our-team/"],
+  ]) {
+    await input.fill(message);
+    await input.press("Enter");
+    const turn = staticPage.locator(".sora-turn").filter({hasText: message}).last();
+    await turn.locator("a").first().waitFor();
+    assert.equal(await turn.locator("a").first().getAttribute("href"), target, await turn.innerText());
+  }
+  await staticPage.close();
+  console.log("Static site without the Sora API verified");
   for (const width of [1440, 390, 320]) {
     const phone = width < 680;
     const p = await browser.newPage({
@@ -19,6 +47,7 @@ try {
     });
     p.setDefaultTimeout(8500);
     await p.addInitScript(() => {
+      if (self !== top) return;
       sessionStorage.setItem("kingasterisk.intro.v1", "1");
       localStorage.setItem("king-analytics", "off");
     });
@@ -63,7 +92,31 @@ try {
       await p.goto(base + "/about-us/");
       await open();
       await panel.screenshot({ path: ".local/sora/chat-" + width + ".png" });
-      assert.equal(await p.locator(".sora-choices button").count(), 6);
+      assert.equal(await p.locator(".sora-choices button").count(), 4);
+      assert.equal(await p.locator(".sora-actions").count(), 0);
+      const pick = async id => {
+        await panel.locator('[data-topic="' + id + '"]').click();
+        await panel.locator(".sora-replies").waitFor();
+        const count = await panel.locator(".sora-replies button").count();
+        assert(count >= 3 && count <= 5);
+        assert(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
+      };
+      await pick("find");
+      await pick("outbound");
+      await pick("predictive");
+      assert.equal(await panel.locator(".sora-source").last().getAttribute("href"), "/services/predictive-dialer/");
+      await pick("predictivePrice");
+      assert.match(await panel.locator(".sora-turn").last().innerText(), /Predictive Dialer.*\$/s);
+      await panel.getByRole("button", {name:"Main menu"}).click();
+      await pick("support");
+      await pick("audio");
+      assert.match(await panel.locator(".sora-turn").last().innerText(), /headset/);
+      await pick("contact");
+      assert.equal(await panel.locator(".sora-source").last().getAttribute("href"), "/contact/");
+      await panel.locator('[aria-controls="sora-log"]').click();
+      await panel.locator(".sora-actions").waitFor();
+      await panel.getByRole("button", {name:"Back to chat"}).click();
+      await panel.getByLabel("Clear conversation").click();
       await ask("Show me predictive dialer");
       assert.equal(
         await p.locator(".sora-source").first().getAttribute("href"),
