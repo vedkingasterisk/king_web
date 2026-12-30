@@ -6,6 +6,7 @@ import ipaddr from "ipaddr.js";
 import { fileTypeFromBuffer } from "file-type";
 import { check, pool, rows, hash, tx, enqueue } from "./core";
 import { put } from "./media";
+import { archiveReader } from "./archive-media";
 import { setTimeout as delay } from "node:timers/promises";
 async function download(source: string, hops = 0): Promise<Buffer> {
   const u = new URL(source);
@@ -66,6 +67,10 @@ async function download(source: string, hops = 0): Promise<Buffer> {
 }
 const remote = process.argv.includes("--remote"),
   dry = !process.argv.includes("--apply");
+const archive = process.argv.find(s => s.startsWith("--archive="));
+if (archive && (!remote || !archive.slice(10)))
+  throw Error("Use --remote --archive=PATH with a local snapshot");
+const fromArchive = archive && await archiveReader(archive.slice(10));
 const limit = Number(
   process.argv.find((s) => s.startsWith("--limit="))?.slice(8) || 1500,
 );
@@ -81,7 +86,9 @@ async function copy() {
     if (dry) continue;
     try {
       let bytes;
-      if (remote) {
+      if (fromArchive) {
+        bytes = await fromArchive(m.source);
+      } else if (remote) {
         await delay(750);
         bytes = await download(m.source);
       } else {
@@ -92,10 +99,13 @@ async function copy() {
         );
         bytes = await readFile(path);
       }
-      const mime = (await fileTypeFromBuffer(bytes))?.mime,
+      // Keep the three shipped illustrations private. Never accept uploaded SVGs.
+      const illustration = !remote && m.checksum &&
+        /^\/images\/sora\/sora-(point|guide-once|still)\.svg$/.test(m.source);
+      const mime = illustration ? "image/svg+xml" : (await fileTypeFromBuffer(bytes))?.mime,
         checksum = hash(bytes);
       check(
-        mime &&
+        mime && (illustration ||
           [
             "image/jpeg",
             "image/webp",
@@ -103,16 +113,16 @@ async function copy() {
             "image/avif",
             "application/pdf",
             "video/mp4",
-          ].includes(mime),
+          ].includes(mime)),
         "Check format",
       );
       check(
         !m.checksum || m.checksum === checksum,
         "Source changed. Review manually.",
       );
-      const pdf = mime === "application/pdf";
+      const preserve = mime === "application/pdf" || mime === "image/svg+xml";
       await put(
-        pdf ? "original/" + m.id + "/1" : "staging/" + m.id,
+        preserve ? "original/" + m.id + "/" + m.version : "staging/" + m.id,
         bytes,
         mime,
       );
@@ -123,11 +133,11 @@ async function copy() {
             m.id,
             bytes.length,
             mime,
-            pdf ? "preserved" : "processing",
+            preserve ? "preserved" : "processing",
             checksum,
           ],
         );
-        if (!pdf) await enqueue(c, "media", { id: m.id });
+        if (!preserve) await enqueue(c, "media", { id: m.id });
       });
       good++;
     } catch (e: any) {
@@ -140,4 +150,5 @@ async function copy() {
 }
 await Promise.all([copy(), copy()]);
 console.log("Copied", good);
+if (!dry && good !== list.length) process.exitCode = 1;
 await pool.end();

@@ -131,7 +131,7 @@ export default function GuideProvider(route: Route) {
       data-journey={journey ?? undefined}
       translate="no"
       lang={lang}
-      data-cue={cue?.tip.id}
+      data-cue={cue && (cue.tip?.id ?? "section")}
       data-paused={paused || !home || undefined}
     >
       <div
@@ -172,7 +172,6 @@ export default function GuideProvider(route: Route) {
           key={cue.serial}
           aria-hidden="true"
           className="sora-sign"
-          data-delayed={cue.layout.glide && !reduced}
         >
           {label && (
             <div className="sora-hint" style={label}>

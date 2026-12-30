@@ -13,6 +13,7 @@ import {
   type Client,
   type Actor,
 } from "./core";
+import { cleanArticle } from "./wordpress/html";
 import { guard } from "./security";
 import { article, move, preflight, term, type Article } from "./contract";
 import { render, mediaIds } from "./render";
@@ -40,6 +41,13 @@ export function safePath(path: string) {
 }
 async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
   safePath(a.path);
+  if(a.importedHtml!==undefined) {
+    if(p.data?.importedHtml===undefined){
+      const source=await one("select 1 from revisions where data->>'importedHtml'=$1 limit 1",[a.importedHtml],c);
+      check(source,"Use a migrated revision as the source of an HTML copy");
+    }
+    a.importedHtml=cleanArticle(a.importedHtml);
+  }
   if (!/^\/blog\/[a-z0-9-]+\/$/.test(a.path) && a.path !== p.data?.path)
     can(u, "admin");
   const ids = mediaIds(a);
@@ -87,6 +95,7 @@ async function save(c: Client, u: Actor, id: string, p: any, a: Article) {
   for (const [kind, name] of [
     ["author", a.author],
     ["category", a.category],
+    ...(a.additionalCategories || []).map(t=>["category",t]),
     ...a.tags.map((t) => ["tag", t]),
   ])
     if (name) {
@@ -190,13 +199,14 @@ export function postRoutes(app: FastifyInstance) {
     await guard(req);
     const posts = await rows(select + " order by p.updated desc");
     const links = await rows(
-      "select path,post,kind from paths where kind in ('article','redirect','static','legacy')",
+      "select a.path,a.post,a.kind,r.destination from paths a left join redirects r on r.path=a.path where a.kind in ('article','redirect','static','legacy')",
     );
     const settings = await one(
       "select h.data from sections s join section_history h on h.name=s.name and h.version=s.live where s.name='settings'",
     );
     return {
       posts,
+      wordpress: await rows("select wp_id,path,state,issues from wordpress_imports where state='review' order by wp_id"),
       links,
       timezone: settings?.data.timezone || "Asia/Kolkata",
       terms: await rows("select * from terms order by name"),

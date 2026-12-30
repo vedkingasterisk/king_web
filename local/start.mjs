@@ -1,3 +1,4 @@
+import "./database-disabled.mjs";
 import EmbeddedPostgres from "embedded-postgres";
 import { SMTPServer } from "smtp-server";
 import S3rver from "./store/node_modules/s3rver/lib/s3rver.js";

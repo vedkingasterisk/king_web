@@ -16,9 +16,10 @@ import {
   pool,
   prod,
 } from "./core";
+import { browse,related } from "./blog";
 import { guard } from "./security";
 import { assetsFor, put } from "./media";
-import { render, mediaIds, esc, json } from "./render";
+import { render, mediaIds, esc, json, cleanHead } from "./render";
 import { routes } from "./import";
 import { SITE_META } from "../src/data/siteData";
 import { jobs } from "../src/data/companyDetails";
@@ -36,11 +37,6 @@ function shell(path: string) {
   if (!cache.has(path)) cache.set(path, readFileSync(root + path, "utf8"));
   return cache.get(path)!;
 }
-const cleanHead = (html: string) =>
-  html.replace(
-    /<title>[^<]*<\/title>|<meta\s+(?:name="description"|property="og:[^"]*")[^>]*>|<link rel="canonical"[^>]*>|<script type="application\/ld\+json">.*?<\/script>/gs,
-    "",
-  );
 async function archiveCovers() {
   const covers =
     await rows(`select l.position, m.id, m.version, array_agg(v.width order by v.width) widths
@@ -150,7 +146,15 @@ async function submit(req: FastifyRequest, application: boolean) {
   });
   return { status: "received" };
 }
+const blogQuery=z.object({
+  page:z.coerce.number().int().positive().max(100000).default(1),
+  q:z.string().max(200).default(""),category:z.string().max(360).default("")
+});
 export function publicRoutes(app: FastifyInstance) {
+  app.get("/api/v1/blog", async(req)=>{
+    const {page,q,category}=blogQuery.parse(req.query);
+    return browse(pool,env.ASSET_URL!,page,q,category);
+  });
   for (const kind of ["inquiries", "applications"])
     app.post(
       "/api/v1/" + kind,
@@ -285,13 +289,15 @@ export function publicRoutes(app: FastifyInstance) {
         .header("Cache-Control", "private,no-store")
         .header("X-Robots-Tag", "noindex");
     }
+    const migrated = !!await one("select 1 from wordpress_imports where state='imported' limit 1");
+    const siteIndex = ["/sitemap.xml","/feed.xml","/rss.xml"].includes(path);
     const list = await rows(
-      `select id,path,published,modified,data-'blocks'-'doc'-'theme' data,(select key from variants where media=nullif(data->>'cover','')::uuid and mime='image/webp' order by abs(width-768) limit 1) as cover from published order by published desc,id`,
+      `select id,path,published,modified,data-'blocks'-'doc'-'theme'-'importedHtml' data,(select key from variants where media=nullif(data->>'cover','')::uuid and mime='image/webp' order by abs(width-768) limit 1) as cover from published where $1 or data->>'featured'='true' order by published desc,id`, [!migrated||siteIndex],
     );
-    const verified = await rows(
+    const verified = migrated ? [] : await rows(
       "select position,l.path from legacy l join legacy_snapshots s using(path) where l.state='verified' order by position",
     );
-    const count = Math.ceil((blogArchive.length + list.length) / 6);
+    const count = migrated ? Math.ceil((await one("select count(*)::int n from published")).n/6) : Math.ceil((blogArchive.length + list.length) / 6);
     const indexable = list.filter(
       (p) =>
         !p.data.noindex && (!p.data.canonical || p.path === p.data.canonical),
@@ -325,7 +331,7 @@ export function publicRoutes(app: FastifyInstance) {
           "/blog/</link><description>Latest articles</description>" +
           indexable
             .concat(
-              await rows(
+              migrated ? [] : await rows(
                 "select l.path,l.listing as data,l.source_date as published from legacy l join legacy_snapshots s using(path) where l.state='verified' order by position limit 30",
               ),
             )
@@ -346,6 +352,10 @@ export function publicRoutes(app: FastifyInstance) {
             .join("") +
           "</channel></rss>",
       );
+    if(migrated) {
+      const alias=await one("select destination from wordpress_redirects where path=$1 and not exists(select 1 from paths where path=$1)",[path.endsWith("/")?path:path+"/"]);
+      if(alias)return res.redirect(alias.destination,301);
+    }
     if (!path.endsWith("/")) {
       if (
         !routes.includes(path + "/") &&
@@ -369,7 +379,7 @@ export function publicRoutes(app: FastifyInstance) {
         if (snapshot) post = { legacy: snapshot };
       }
       if (
-        !post &&
+        !post && !migrated &&
         route?.kind === "legacy" &&
         !["kingasterisk.com", "www.kingasterisk.com"].includes(
           new URL(origin).hostname,
@@ -425,6 +435,9 @@ export function publicRoutes(app: FastifyInstance) {
         ...verified.map((v) => v.path),
         ...list.map((v) => v.path),
       ]);
+      const recommendations = post.id && !preview && post.data?.theme?.related !== false ? await related(pool,post.id) : [];
+      const more = recommendations.length ? '<aside class="reading"><h2>Related articles</h2><ul>'+
+        recommendations.map(r=>'<li><a href="'+esc(r.path)+'">'+esc(r.title)+'</a></li>').join("")+'</ul></aside>' : "";
       const linked = body
         .replace(
           /href="https:\/\/kingasterisk\.com(\/[a-z0-9-\/]+)"/g,
@@ -441,7 +454,7 @@ export function publicRoutes(app: FastifyInstance) {
           /<div id="root">.*?<\/div><\/div>/s,
           () =>
             '<div id="root"><main id="article-body">' +
-            linked +
+            linked + more +
             "</main></div>",
         );
     } else {
@@ -462,19 +475,22 @@ export function publicRoutes(app: FastifyInstance) {
           /<meta\s+name="description"[^>]*>/,
           () => '<meta name="description" content="' + esc(desc) + '">',
         );
+      if (dynamicPage)
+        html = html.replace(/<link rel="canonical"[^>]*>/g, "");
       if (!html.includes('rel="canonical"'))
         html = html.replace(
           "</head>",
           '<link rel="canonical" href="' + origin + path + '"></head>',
         );
-      if (seo.noindex || (req.query as any).q)
+      if (seo.noindex || (req.query as any).q || (req.query as any).category)
         html = html.replace(
           "</head>",
           '<meta name="robots" content="noindex,follow"></head>',
         );
     }
+    const blog = migrated && !post && path.startsWith("/blog/") ? await browse(pool,env.ASSET_URL!,page||1) : undefined;
     const covers =
-      path.startsWith("/blog/") && !post ? await archiveCovers() : undefined;
+      !migrated && path.startsWith("/blog/") && !post ? await archiveCovers() : undefined;
     const presentation =
       path === "/"
         ? await one(
@@ -498,6 +514,8 @@ export function publicRoutes(app: FastifyInstance) {
         '<script type="application/json" id="snapshot">' +
         json({
           sections,
+          blog,
+          databaseBlog:migrated,
           posts,
           count,
           verified: verified.map((r) => r.position),
@@ -509,6 +527,7 @@ export function publicRoutes(app: FastifyInstance) {
           consent: prod,
           private: !!preview || !!pagePreview,
           article: !!post,
+          articleOutline: post?.data?.theme?.sidebar,
         }) +
         "</script></head>",
     );

@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useRef, useState, useEffect } from "react";
 import { admin, api, Field, Loading, run, useData } from "./shared";
 export const thumb = (m: any) => "/api/v1/media/" + m.id + "/file/" + m.thumb;
@@ -43,6 +44,8 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
           await new Promise<void>((resolve, reject) => {
             const request = (xhr.current = new XMLHttpRequest());
             request.open("PUT", url);
+            if (new URL(url, location.href).origin === location.origin)
+              request.setRequestHeader("X-King", "1");
             request.upload.onprogress = (e) =>
               set(
                 "Uploading " +
@@ -104,6 +107,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
         onDragOver={(e) => e.preventDefault()}
       >
         <Field label="Alternative text" value={alt} on={describe} />
+        <Help name="Upload" />
         <label>
           Drop or select an image or MP4
           <input
@@ -174,7 +178,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
       {active && (
         <div className="panel stack">
           <strong>
-            {active.name} · v{active.version}
+            {active.name} · v{active.version} <Help name="Upload" />
           </strong>
           {active.state === "ready" && !active.source && (
             <label>
@@ -219,7 +223,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
       <div className="cards">
         {items.slice(0, count).map((m: any) => (
           <article className="panel stack" key={m.id}>
-            {(m.thumb ||
+            {((m.state === "ready" && m.thumb) ||
               (m.source?.startsWith("/") && m.mime?.startsWith("image"))) && (
               <img
                 loading="lazy"

@@ -1,3 +1,4 @@
+import { HeroCopy, ProductBlueprint, VoiceWave } from "./SolutionHero";
 import { useState } from "react";
 import { Headphones, Monitor, Network, Server } from "lucide-react";
 import { solutionContent } from "../data/solutionContent";
@@ -20,14 +21,13 @@ export function BrowserDialer() {
   const c = solutionContent[slug];
   const media = solutionMedia[slug];
   return <>
-    <div className="device-title" data-solution-entry>
-      <h1>Browser Based Mobile Dialer</h1>
-      <p className="lead">{c.headline}</p>
+    <div className="solution-hero dialer-hero" data-solution-entry>
+      <HeroCopy label="Browser calling" title="Browser Based Mobile Dialer" lead={c.headline} action="Try the dialer"/>
+      <section id="try" aria-label="One call across devices">
+        <BrowserCall/>
+        <p className="device-note">Switch devices at any step. This sample uses no microphone and makes no calls.</p>
+      </section>
     </div>
-    <section id="try" aria-label="One call across devices" data-solution-entry>
-      <BrowserCall/>
-      <p className="device-note">Switch devices at any step. This sample uses no microphone and makes no calls.</p>
-    </section>
     <Gallery items={media.gallery}/>
     <Overview slug={slug}><img src={media.hero} loading="lazy" alt="Browser dialer on a mobile device"/></Overview>
     <Chapter id="mobile-access" title="Instant calling from a smartphone">
@@ -106,7 +106,11 @@ export function VoiceDevelopment() {
   const c = solutionContent[slug];
   const media = solutionMedia[slug];
   return <>
-    <div data-solution-entry><h1>VoIP Development</h1><p className="lead">{c.headline}</p></div>
+    <div className="solution-hero voice-hero" data-solution-entry>
+      <VoiceWave/>
+      <HeroCopy label="Voice infrastructure" title="VoIP Development" lead={c.headline} action="Explore the call path"/>
+      <VoiceWave/>
+    </div>
     <section id="try" className="signal-path" data-solution-entry>
       <h2 id="try-title" className="eyebrow">Follow a sample voice connection</h2>
       <div role="group" aria-label="Connection stages">
@@ -144,8 +148,10 @@ export function CustomerRecords() {
   const c=solutionContent[slug];
   const media=solutionMedia[slug];
   return <>
-    <div className="record-title" data-solution-entry><h1>CRM Integration</h1><p className="lead">{c.headline}</p></div>
-    <CrmWorkflow/>
+    <div className="solution-hero crm-hero" data-solution-entry>
+      <HeroCopy label="Customer data" title="CRM Integration" lead={c.headline} action="Try a CRM handoff"/>
+      <CrmWorkflow/>
+    </div>
     <Chapter id="integration" title="Integrate your dialer with your CRM">
       <p>Example field mapping for the same customer</p>
       <dl className="field-map">
@@ -174,7 +180,10 @@ export function CustomProduct() {
   const c=solutionContent[slug];
   const media=solutionMedia[slug];
   return <>
-    <h1 className="brief-title" data-solution-entry>Custom Product Development</h1>
+    <div className="solution-hero product-hero" data-solution-entry>
+      <HeroCopy label="Custom software" title="Custom Product Development" lead={c.headline} action="Build a project brief"/>
+      <ProductBlueprint/>
+    </div>
     <ProductOptions/>
     <Overview slug={slug}><figure><img src={media.hero} alt="" loading="lazy"/><figcaption>{c.headline}</figcaption></figure></Overview>
     <Chapter id="process" title="From requirements to handover">

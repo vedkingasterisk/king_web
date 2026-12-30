@@ -100,7 +100,7 @@ export function StatsSection() {
               <p className="mt-4 font-display text-[clamp(2.5rem,4vw,3.65rem)] font-extrabold leading-none tracking-[-0.03em] text-white">
                 <AnimatedCounter stat={stat} active={inView} />
               </p>
-              <p className="mt-3.5 text-[15px] font-medium text-white/70">{stat.label}</p>
+              <p data-guide-highlight="" className="mt-3.5 text-[15px] font-medium text-white/70">{stat.label}</p>
             </motion.div>
           ))}
         </div>

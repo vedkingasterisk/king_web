@@ -18,7 +18,7 @@ function paginationItems(current: number, count: number) {
 
 function readSearch() {
   const params = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
-  return { query: params.get("q") ?? "", resultPage: Number.parseInt(params.get("result") ?? "", 10) || 1 };
+  return { category: snapshot.databaseBlog ? params.get("category") || "" : "", query: (params.get("q") ?? "").slice(0,200), resultPage: Number.parseInt(params.get("result") ?? "", 10) || 1 };
 }
 
 function Story({ post, index }: { post: BlogPost; index: number }) {
@@ -29,23 +29,53 @@ function Story({ post, index }: { post: BlogPost; index: number }) {
     <a href={url} aria-label={title}>
       <div className="story-cover">
         {image && !failed
-          ? <img src={image} srcSet={fallback?undefined:post.variants} sizes={index===0?"(min-width: 900px) 730px, 95vw":"(min-width: 900px) 380px, 90vw"} alt="" decoding="async" loading={index < 2 ? "eager" : "lazy"}
+          ? <img src={image} srcSet={fallback?undefined:post.variants} sizes={index===0?"(min-width: 900px) 730px, 95vw":"(min-width: 900px) 380px, 90vw"} alt={post.alt || ""} decoding="async" loading={index < 2 ? "eager" : "lazy"}
               fetchPriority={index === 0 ? "high" : "auto"} onError={() => post.variants&&!fallback?setFallback(true):setFailed(true)} />
           : <span aria-hidden="true">{monthFormat.format(new Date(date))}</span>}
       </div>
       <div className="story-copy">
         <time className="public-kicker" dateTime={date}>{dateFormat.format(new Date(date))}</time>
-        <h3>{title}<ArrowUpRight size={20} aria-hidden="true" /></h3>
+        <h3>{title}</h3>
         <p>{excerpt}</p>
+        <span className="story-action">Read article <ArrowUpRight size={17} aria-hidden="true"/></span>
       </div>
     </a>
   </article>;
 }
 
 export default function BlogPage({ page = 1 }: { page?: number }) {
-  const [{ query, resultPage }, setSearch] = useState(readSearch);
+  const [{ category, query, resultPage }, setSearch] = useState(readSearch);
   const input = useRef<HTMLInputElement>(null);
-  const { searching, total, pages, current, start, posts } = archiveSlice(page, query, resultPage);
+  const [remote, setRemote] = useState(snapshot.blog);
+  const [message, setMessage] = useState(snapshot.databaseBlog && !snapshot.blog ? "Loading articles…" : "");
+  const { total, pages, current, start, posts } = remote ?? (snapshot.databaseBlog ?
+    {total:0,pages:0,current:page,start:0,posts:[] as BlogPost[]} : archiveSlice(page,query,resultPage));
+  const searching = !!(query.trim() || category);
+  useEffect(() => {
+    if (!snapshot.databaseBlog) return;
+    if (!searching && snapshot.blog?.current === page) {
+      setRemote(snapshot.blog);
+      setMessage("");
+      return;
+    }
+    const controller = new AbortController();
+    const params = new URLSearchParams({q:query,category,page:String(Math.max(1,Math.min(searching ? resultPage : page,100000)))});
+    setMessage(searching ? "Searching…" : "Loading articles…");
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/v1/blog?" + params,{signal:controller.signal});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setRemote(data);
+          setMessage("");
+        }
+      } catch {
+        if (!controller.signal.aborted) setMessage("Search unavailable. Please try again.");
+      }
+    },180);
+    return () => {clearTimeout(timer);controller.abort()};
+  },[category,query,resultPage,searching,page]);
   const front = !searching && page === 1;
 
   useEffect(() => {
@@ -66,15 +96,17 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
 
   // Keep the browse path intact. Only the start of a search and explicit
   // pagination create entries. Typing refines the current entry in place.
-  function update(value: string, next = 1, navigate = false) {
+  function update(value: string, next = 1, navigate = false, filter = category) {
     const url = new URL(location.href);
     if (value.trim()) url.searchParams.set("q", value);
     else url.searchParams.delete("q");
+    if (filter) url.searchParams.set("category",filter);
+    else url.searchParams.delete("category");
     if (next > 1) url.searchParams.set("result", String(next));
     else url.searchParams.delete("result");
-    if (navigate || searching !== Boolean(value.trim())) history.pushState(history.state, "", url);
+    if (navigate || filter !== category || searching !== Boolean(value.trim() || filter)) history.pushState(history.state, "", url);
     else history.replaceState(history.state, "", url);
-    setSearch({ query: value, resultPage: next });
+    setSearch({ category:filter, query: value, resultPage: next });
     if (navigate || !value) {
       input.current?.focus({ preventScroll: true });
       input.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -100,10 +132,16 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
         <label htmlFor="blog-search">Search articles</label>
         <div className="archive-input">
           <Search size={19} aria-hidden="true" />
-          <input data-guide-id="search" ref={input} id="blog-search" type="search" value={query} placeholder={`Search all ${blogArchive.length} articles`}
+          <input data-guide-id="search" ref={input} id="blog-search" type="search" maxLength={200} value={query} placeholder={`Search all ${remote?.available ?? blogArchive.length} articles`}
             onChange={event => update(event.target.value)} />
           {query && <button aria-label="Clear search" onClick={() => update("")}><X size={18} /></button>}
         </div>
+        {remote && remote.categories.length > 0 &&
+          <select aria-label="Filter by category" value={category}
+            onChange={event=>update(query,1,false,event.target.value)}>
+            <option value="">All categories</option>
+            {remote.categories.map(name=><option key={name} value={name}>{name}</option>)}
+          </select>}
       </div>
     </div>
     <section id="articles" aria-labelledby="articles-title">
@@ -113,7 +151,7 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
           {pages > 0 && <span>Page {current} of {pages}</span>}
         </p>
       </div>
-      {total ? <div className={front ? "front-stories" : "archive-stories"} key={current}>
+      {message ? <p role="status">{message}</p> : total ? <div className={front ? "front-stories" : "archive-stories"} key={current}>
         {posts.map((post, index) => <Fragment key={post.url}>
           {!front && post.date.slice(0, 7) !== posts[index - 1]?.date.slice(0, 7) &&
             <h2 className="month-line">{monthFormat.format(new Date(post.date))}</h2>}
@@ -122,9 +160,9 @@ export default function BlogPage({ page = 1 }: { page?: number }) {
       </div> : <div className="archive-empty">
         <h2>No articles found</h2>
         <p>Try a different title or topic, or return to the archive.</p>
-        <button className="public-link" onClick={() => update("")}>Clear search <X size={17} /></button>
+        <button className="public-link" onClick={() => update("",1,false,"")}>Clear search <X size={17} /></button>
       </div>}
-      {pages > 1 && <nav aria-label="Blog pages" className="archive-pages">
+      {!message && pages > 1 && <nav aria-label="Blog pages" className="archive-pages">
         {current > 1 && pageLink(current - 1, "prev")}
         {paginationItems(current, pages).map(item => typeof item === "string"
           ? <span key={item} aria-hidden="true">…</span> : pageLink(item))}

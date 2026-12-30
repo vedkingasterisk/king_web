@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { HERO_SLIDES, SITE_META } from "../data/siteData";
@@ -35,6 +36,7 @@ export function HeroSection() {
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [loadVideo, setLoadVideo] = useState(false);
+  const [showPlay, setShowPlay] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -44,28 +46,15 @@ export function HeroSection() {
   const isSlideshowPaused = !inView || intro || isPaused || isHovered || prefersReducedMotion;
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    let timer = 0;
-    function updateVideo() {
-      window.clearTimeout(timer);
-      if (desktop.matches && !connection?.saveData) {
-        timer = window.setTimeout(() => setLoadVideo(true), 1200);
-      } else {
-        setLoadVideo(false);
-        setVideoPlaying(false);
-      }
+    if (prefersReducedMotion || connection?.saveData) {
+      setLoadVideo(false);
+      setVideoPlaying(false);
+      setShowPlay(true);
+      return;
     }
-
-    if (document.readyState === "complete") updateVideo();
-    else window.addEventListener("load", updateVideo, { once: true });
-    desktop.addEventListener("change", updateVideo);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("load", updateVideo);
-      desktop.removeEventListener("change", updateVideo);
-    };
-  }, []);
+    setLoadVideo(true);
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     if (isSlideshowPaused) return;
@@ -90,36 +79,44 @@ export function HeroSection() {
     const video = videoRef.current;
     if (!video) return;
 
-    let visible = false;
-    function updatePlayback() {
-      if (!visible || isPaused || prefersReducedMotion || document.hidden) video?.pause();
-      else void video?.play().catch(() => { /* Keep the original poster. */ });
-    }
+    let active = true;
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      updatePlayback();
+      if (!active) return;
+      if (!entry.isIntersecting || !inView || intro || isPaused) {
+        video.pause();
+      } else {
+        video.muted = true;
+        void video.play().catch(error => {
+          if (active && error.name !== "AbortError") setShowPlay(true);
+        });
+      }
     });
     observer.observe(video);
-    document.addEventListener("visibilitychange", updatePlayback);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", updatePlayback);
-    };
-  }, [isPaused, loadVideo, prefersReducedMotion]);
+    return () => { active = false; observer.disconnect(); };
+  }, [inView, intro, isPaused, loadVideo]);
+
+  function playBackground() {
+    flushSync(() => { setLoadVideo(true); setIsPaused(false); });
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load();
+    video.muted = true;
+    void video.play().catch(() => setShowPlay(true));
+  }
 
   return (
     <section
       id="top"
       data-motion-scene="home"
       aria-label="Hero showcase"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setIsHovered(true); }}
+      onPointerLeave={() => setIsHovered(false)}
       className="bg-[#041426] text-white"
     >
-      <div className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden pt-24 lg:pt-28">
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <picture>
-            <source media="(max-width: 767px)" srcSet={slide.image.replace(".webp", "-640.webp")} />
+      <div className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden pt-[110px] lg:pt-28">
+        <div className="hero-media pointer-events-none relative w-full lg:absolute lg:inset-0" aria-hidden="true">
+          <picture className="absolute inset-0">
+            <source media="(max-width: 1023px)" srcSet="/videos/call-center-hero-poster.jpg" />
             <img
               src={slide.image}
               alt=""
@@ -131,20 +128,22 @@ export function HeroSection() {
           {loadVideo && (
             <video data-guide-background=""
               ref={videoRef}
-              src="/videos/call-center-hero.mp4"
               preload="none"
               loop
               muted
               playsInline
-              onPlaying={() => setVideoPlaying(true)}
-              onError={() => setVideoPlaying(false)}
+              onPlaying={() => { setVideoPlaying(true); setShowPlay(false); }}
+              onError={() => { setVideoPlaying(false); setShowPlay(true); }}
               className={`absolute inset-0 h-full w-full object-cover ${videoPlaying ? "opacity-100" : "opacity-0"}`}
-            />
+            >
+              <source media="(max-width: 1023px)" src="/videos/call-center-hero-mobile.mp4" type="video/mp4" />
+              <source src="/videos/call-center-hero.mp4" type="video/mp4" onError={() => setShowPlay(true)} />
+            </video>
           )}
 
           {/* Keep the headline readable while leaving the video clear on the right. */}
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 hidden lg:block"
             style={{
               background: videoPlaying
                 ? "linear-gradient(95deg, rgba(4,20,38,0.74) 0%, rgba(4,20,38,0.55) 38%, rgba(4,20,38,0.12) 70%, rgba(4,20,38,0.06) 100%)"
@@ -152,7 +151,7 @@ export function HeroSection() {
             }}
           />
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 hidden lg:block"
             style={{
               background: videoPlaying
                 ? "linear-gradient(180deg, rgba(4,20,38,0.27) 0%, transparent 23%, transparent 79%, rgba(4,20,38,0.60) 100%)"
@@ -162,7 +161,14 @@ export function HeroSection() {
           <div className={`bg-hairline-grid-dark absolute inset-0 ${videoPlaying ? "opacity-10" : "opacity-45"}`} />
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 items-center px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        {(showPlay || videoPlaying) && (
+          <button type="button" className={`hero-video-toggle ${!showPlay && !prefersReducedMotion ? "lg:hidden" : ""}`}
+            aria-label={showPlay || isPaused ? "Play background video" : "Pause background video"}
+            onClick={showPlay || isPaused ? playBackground : () => setIsPaused(true)}>
+            {showPlay || isPaused ? <Play size={17} /> : <Pause size={17} />}
+          </button>
+        )}
+        <div className="hero-copy relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 items-center px-4 pb-7 sm:px-6 lg:px-8 lg:py-16">
           <AnimatePresence mode="wait">
             <motion.div
               key={slide.id}
@@ -174,7 +180,7 @@ export function HeroSection() {
               transition={{ duration: prefersReducedMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
             >
               {/* Exact capability tags from live hero */}
-              <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 font-mono text-[11.5px] font-medium tracking-wider text-[#65B7EA] backdrop-blur-md">
+              <div className="hero-tags inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 font-mono text-[11.5px] font-medium tracking-wider text-[#65B7EA] backdrop-blur-md">
                 {slide.tags.map((tag, i) => (
                   <span key={tag} className="inline-flex items-center gap-2.5">
                     <span>{tag}</span>
@@ -193,7 +199,7 @@ export function HeroSection() {
                 {slide.description}
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+              <div className="hero-actions mt-9 flex flex-wrap items-center gap-4">
                 <MagneticButton strength={0.2}>
                   <a
                     href={slide.ctaHref}
@@ -221,7 +227,7 @@ export function HeroSection() {
         {/* Bottom Slide Switcher & Progress Bar */}
         <div className="relative z-10 border-t border-white/[0.08] bg-[#041426]/65 backdrop-blur-md">
           <div className="mx-auto flex max-w-[1360px] flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <div className="grid flex-1 grid-cols-3 gap-3 sm:max-w-2xl sm:gap-6" role="tablist" aria-label="Hero slides">
+            <div className="grid min-w-0 flex-1 grid-cols-3 gap-3 sm:max-w-2xl sm:gap-6" role="tablist" aria-label="Hero slides">
               {HERO_SLIDES.map((item, idx) => {
                 const active = idx === activeIndex;
                 return (
@@ -231,7 +237,7 @@ export function HeroSection() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveIndex(idx)}
-                    className="group relative flex flex-col items-start text-left focus-visible:outline-[#65B7EA]"
+                    className="group relative flex min-h-11 min-w-0 flex-col items-start text-left focus-visible:outline-[#65B7EA]"
                   >
                     <div className="relative h-[2px] w-full overflow-hidden rounded-full bg-white/15">
                       {active && (
@@ -248,7 +254,7 @@ export function HeroSection() {
                         />
                       )}
                     </div>
-                    <div className="mt-2.5 flex w-full items-baseline gap-1.5 sm:gap-2">
+                    <div className="mt-2.5 flex w-full flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
                       <span
                         className={`font-mono text-[11px] font-semibold ${
                           active ? "text-[#FF850B]" : "text-white/40 group-hover:text-white/70"
@@ -269,13 +275,13 @@ export function HeroSection() {
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-4 sm:justify-end">
+            <div className="hidden items-center justify-between gap-4 sm:flex sm:justify-end">
               {!prefersReducedMotion && (
                 <button
                   type="button"
                   onClick={() => setIsPaused((p) => !p)}
                   aria-label={isPaused ? "Resume hero slideshow" : "Pause hero slideshow"}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  className="hidden size-11 lg:inline-flex items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                 </button>

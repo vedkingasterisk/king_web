@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { lazy, useState } from "react";
 import {
   api,
@@ -113,7 +114,9 @@ function Directory({ data, reload }: { data: any; reload: () => void }) {
             data.posts.filter((p: any) =>
               kind === "tag"
                 ? p.data.tags.includes(t.name)
-                : p.data[kind] === t.name,
+                : p.data[kind] === t.name ||
+                  (kind === "category" &&
+                    p.data.additionalCategories?.includes(t.name)),
             ).length + " posts"
           ),
         ])}
@@ -139,14 +142,18 @@ export default function Studio({ user }: { user: any }) {
   if (page === "media")
     return (
       <>
-        <h1>Media library</h1>
+        <h1>
+          Media library <Help name="Media library" />
+        </h1>
         <Media />
       </>
     );
   if (menus[page])
     return (
       <>
-        <h1>{page}</h1>
+        <h1>
+          {page} <Help name={page} />
+        </h1>
         <Directory data={data} reload={reload} />
       </>
     );
@@ -164,7 +171,9 @@ export default function Studio({ user }: { user: any }) {
             .includes(filters.q.toLowerCase())) &&
         (!filters.status || p.status === filters.status) &&
         (!filters.author || filters.author === p.data.author) &&
-        (!filters.category || filters.category === p.data.category) &&
+        (!filters.category ||
+          filters.category === p.data.category ||
+          p.data.additionalCategories?.includes(filters.category)) &&
         (!filters.date || p.updated.startsWith(filters.date)),
     )
     .sort((a, b) =>
@@ -218,22 +227,48 @@ export default function Studio({ user }: { user: any }) {
         reload();
       }
     });
+  const heading =
+    (
+      {
+        overview: "Editorial overview",
+        checks: "SEO checks",
+        urls: "URL history",
+      } as Record<string, string>
+    )[page] || page;
   return (
     <>
       <div className="row">
         <h1 className="grow">
-          {(
-            {
-              overview: "Editorial overview",
-              checks: "SEO checks",
-              urls: "URL history",
-            } as any
-          )[page] || page}
+          {heading} <Help name={heading} />
         </h1>
         <a className="primary" href="/seo/write/">
           + New post
         </a>
       </div>
+      {page === "overview" && data.wordpress?.length > 0 && (
+        <details className="panel">
+          <summary>
+            WordPress migration · {data.wordpress.length} articles need review{" "}
+            <Help name="WordPress migration" />
+          </summary>
+          <p>
+            These source records are held outside the published archive. Resolve
+            the reported issues before resuming the import.
+          </p>
+          {data.wordpress.map((row: any) => (
+            <details key={row.wp_id}>
+              <summary>
+                #{row.wp_id} · {row.path}
+              </summary>
+              {row.issues.map((issue: string, i: number) => (
+                <p key={i} style={{ overflowWrap: "anywhere" }}>
+                  {issue}
+                </p>
+              ))}
+            </details>
+          ))}
+        </details>
+      )}
       {page === "overview" && (
         <div className="cards">
           {["draft", "review", "scheduled", "published"].map((status) => (
@@ -272,7 +307,16 @@ export default function Studio({ user }: { user: any }) {
                 options={[
                   "",
                   ...new Set<string>(
-                    posts.map((p) => p.data[k]).filter(Boolean),
+                    posts
+                      .flatMap((p) =>
+                        k === "category"
+                          ? [
+                              p.data.category,
+                              ...(p.data.additionalCategories ?? []),
+                            ]
+                          : [p.data.author],
+                      )
+                      .filter(Boolean),
                   ),
                 ]}
                 on={change(k)}
@@ -303,7 +347,11 @@ export default function Studio({ user }: { user: any }) {
             )
             .map((l: any) => {
               const p = posts.find((p) => p.id === l.post);
-              return [l.path, p.live ? p.public_path : "Withdrawn", edit(p)];
+              return [
+                l.path,
+                l.destination || (p?.live ? p.public_path : "Withdrawn"),
+                p ? edit(p) : "Site redirect",
+              ];
             })}
         />
       ) : page === "calendar" ? (

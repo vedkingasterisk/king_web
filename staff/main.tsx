@@ -53,6 +53,44 @@ const studio = [
   ["checks", "SEO checks", ListChecks],
   ["urls", "URL history", Waypoints],
 ] as const;
+const sample = document.querySelector<HTMLMetaElement>(
+  'meta[name="panel-demo"]',
+)?.content;
+function DemoNotice({
+  access = false,
+  discard,
+}: {
+  access?: boolean;
+  discard?: () => void;
+}) {
+  if (!sample) return null;
+  return (
+    <div className="demo-notice">
+      <b>Demo Data</b>
+      <span>All records are temporary. Publishing and delivery are off.</span>
+      {!access && <a href={"/seo/write/?id=" + sample}>Open AI draft →</a>}
+      {discard && (
+        <button
+          type="button"
+          onClick={() =>
+            run(async () => {
+              if (
+                !confirm(
+                  "Discard this entire temporary demo, including your practice edits, and stop the demo server?",
+                )
+              )
+                return;
+              await api("discard-demo", { id: sample });
+              discard();
+            })
+          }
+        >
+          Discard demo
+        </button>
+      )}
+    </div>
+  );
+}
 function Access({ setup = false }: { setup?: boolean }) {
   const [mode, setMode] = useState(
     setup
@@ -113,6 +151,7 @@ function Access({ setup = false }: { setup?: boolean }) {
         <div className="brand">
           <span>K</span> KingAsterisk
         </div>
+        <DemoNotice access />
         <h1>{mode}</h1>
         {mfa && (
           <>
@@ -171,13 +210,16 @@ function Access({ setup = false }: { setup?: boolean }) {
 }
 function App() {
   const { data: user, error } = useData("me"),
-    [open, toggle] = useState(false);
+    [open, toggle] = useState(false),
+    [closed, close] = useState(false);
   const base = admin ? "/admin/" : "/seo/";
   const links = admin ? management : studio;
   const title = links.find((l) => l[0] === page)?.[1] || "Write";
   useEffect(() => {
     document.title = title + " · KingAsterisk";
   }, [title]);
+  if (closed)
+    return <p className="demo-notice">Demo closed. You can close this tab.</p>;
   if (error === "Please sign in" || location.hash.startsWith("#reset/"))
     return <Access />;
   if (!user) return <Loading error={error} />;
@@ -250,6 +292,9 @@ function App() {
           </button>
         </header>
         <div className="workspace">
+          <DemoNotice
+            discard={user.role === "owner" ? () => close(true) : undefined}
+          />
           <Notice />
           <Suspense fallback={<Loading error="" />}>
             {admin ? <Admin user={user} /> : <Studio user={user} />}

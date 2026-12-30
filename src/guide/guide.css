@@ -18,6 +18,13 @@
 .sora[data-paused] {
   visibility: hidden;
 }
+/* Full-card links leave no free side margin on narrow blog layouts.
+   Keep a landing strip for the compact 44px launcher between rows. */
+@media (max-width: 1240px) {
+  body:has([data-sora]) :is(.front-stories, .archive-stories) {
+    row-gap: max(46px, 1.65rem);
+  }
+}
 .sora-travel,
 .sora-sign,
 .sora-arrow,
@@ -97,8 +104,8 @@
   visibility: hidden;
 }
 [data-sora-point]:not(:focus-visible) {
-  outline: 2px solid #ff850bc9;
-  outline-offset: 4px;
+  outline: 3px solid #ff8a17;
+  outline-offset: 5px;
 }
 .sora-restore {
   min-height: 44px;
@@ -113,10 +120,22 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .sora-sign {
-    animation: sora-reveal 0.22s ease-out both;
+    animation: sora-reveal 0.12s ease-out both;
   }
-  .sora-sign[data-delayed="true"] {
-    animation-delay: 0.48s;
+  .sora[data-cue] .sora-trigger:not([data-moving]) svg > g {
+    transform-origin: 50% 80%;
+    animation: sora-land .46s .34s ease-out;
+  }
+  .sora-sign .sora-arrow path {
+    animation: sora-arrow-beat .85s ease-in-out infinite alternate;
+  }
+  @keyframes sora-land {
+    18% { transform: scale(1.1,.88); }
+    48% { transform: translateY(-20%) scale(.96,1.08); }
+    80% { transform: scale(1.04,.95); }
+  }
+  @keyframes sora-arrow-beat {
+    to { transform: translateX(-4px); stroke-width: 4; }
   }
   @keyframes sora-reveal {
     from {
@@ -403,9 +422,24 @@
   .sora[data-journey="closing"] .sora-travel {
     transition-duration: 0.41s;
   }
+  .sora-trigger svg {
+    overflow: visible;
+    transform-origin: 50% 80%;
+  }
+  .sora-trigger:not([data-moving]) [data-mood="hopping"] svg > g,
+  .sora-trigger:not([data-moving]):hover [data-mood="breathing"] svg > g {
+    transform-origin: 50% 80%;
+    animation: sora-hop 1s ease-in-out;
+  }
+  .sora-trigger [data-mood="hopping"] [data-part="left-hand"] {
+    transform: translate(-7px,-13px);
+  }
+  .sora-trigger [data-mood="hopping"] [data-part="right-hand"] {
+    transform: rotate(-42deg);
+  }
   .sora-trigger svg > g > [data-part="cloud"] {
     transform-origin: 50% 70%;
-    animation: sora-float 4.7s ease-in-out infinite;
+    animation: sora-float 3.2s ease-in-out infinite;
   }
   .sora-trigger [data-part="face"] {
     transform: translate(var(--look-x, 0), var(--look-y, 0));
@@ -426,7 +460,8 @@
     transition: transform 0.34s ease-out;
   }
   .sora-trigger [data-mood="pointing"] [data-part="right-hand"] {
-    transform: rotate(var(--point, 0deg)) translateX(3px);
+    transform: rotate(var(--point, 0deg)) translateX(6px);
+    animation: sora-point 1s .52s ease-in-out infinite;
   }
   .sora-trigger
     :is([data-mood="waving"], [data-mood="opening"], [data-mood="happy"])
@@ -477,13 +512,23 @@
   .sora-dots i:last-child {
     animation-delay: 0.28s;
   }
+  @keyframes sora-point {
+    50% { transform: rotate(var(--point, 0deg)) translateX(16px); }
+  }
+  @keyframes sora-hop {
+    0%, 100% { transform: none; }
+    13% { transform: scale(1.08,.91); }
+    38% { transform: translateY(-22%) rotate(-10deg) scale(.97,1.04); }
+    60% { transform: scale(1.07,.93); }
+    78% { transform: translateY(-9%) rotate(6deg); }
+  }
   @keyframes sora-float {
     0%,
     100% {
-      transform: translateY(3px) rotate(var(--tilt, 0deg));
+      transform: translateY(7px) rotate(calc(var(--tilt, 0deg) - 3deg));
     }
     52% {
-      transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.015);
+      transform: translateY(-12px) rotate(calc(var(--tilt, 0deg) + 3deg)) scale(1.035);
     }
   }
   @keyframes sora-wave {

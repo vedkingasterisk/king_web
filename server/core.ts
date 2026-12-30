@@ -1,66 +1,10 @@
-import pg from "pg";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { sql } from "drizzle-orm";
+import {check} from "./check";
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-export const env = process.env,
-  prod = env.NODE_ENV === "production";
-export const origin = z.url().parse(env.ORIGIN);
-if (origin !== new URL(origin).origin)
-  throw Error("Use the exact ORIGIN without a trailing slash");
-for (const value of [env.ASSET_URL, env.S3_ENDPOINT]) {
-  const url = new URL(z.url().parse(value));
-  if (
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    (prod && url.protocol !== "https:")
-  )
-    throw Error("Check asset and storage URLs");
-}
-if (
-  prod &&
-  (!origin.startsWith("https://") ||
-    !env.SMTP_URL ||
-    !env.ASSET_URL ||
-    !env.NOTIFY_TO ||
-    !env.SCANNER ||
-    !env.MAIL_FROM ||
-    env.S3_GATE)
-)
-  throw Error("Production configuration incomplete");
-export const pool = new pg.Pool({
-  connectionString: z
-    .string()
-    .min(1)
-    .parse(
-      process.argv[2] === "migrate"
-        ? env.MIGRATION_URL || env.DATABASE_URL
-        : env.DATABASE_URL,
-    ),
-  max: 10,
-  connectionTimeoutMillis: 5000,
-});
-export const db = drizzle(pool);
-export const ping = () => db.execute(sql`select 1`);
-export type Client = Pick<pg.PoolClient, "query">;
-export async function tx<T>(fn: (c: Client) => Promise<T>) {
-  const c = await pool.connect();
-  try {
-    await c.query("begin");
-    const result = await fn(c);
-    await c.query("commit");
-    return result;
-  } catch (e) {
-    await c.query("rollback");
-    throw e;
-  } finally {
-    c.release();
-  }
-}
+import { env, prod, origin, pool, tx, type Client } from "./runtime";
+export { env, prod, origin, pool, tx, db, ping, type Client } from "./runtime";
 export const rows = async (
   text: string,
   values: unknown[] = [],
@@ -68,13 +12,7 @@ export const rows = async (
 ) => (await c.query(text, values)).rows;
 export const one = async (...args: Parameters<typeof rows>) =>
   (await rows(...args))[0];
-export function check(
-  ok: unknown,
-  message = "Invalid request",
-  statusCode = 400,
-): asserts ok {
-  if (!ok) throw Object.assign(Error(message), { statusCode, safe: true });
-}
+export {check} from "./check";
 export const hash = (s: string | Buffer) =>
   createHash("sha256").update(s).digest("hex");
 export const secret = () => randomBytes(32).toString("hex");
@@ -161,15 +99,7 @@ export async function register(
     await c.query("select pg_advisory_xact_lock(123489)");
     if (!actor)
       check(
-        // Local panel accounts can be provisioned before the first Owner.
-        !(await one(
-          prod || origin !== "http://127.0.0.1:4178" ||
-            new URL(env.DATABASE_URL!).host !== "127.0.0.1:55474"
-            ? "select id from staff limit 1"
-            : "select id from staff where role='owner' limit 1",
-          [],
-          c,
-        )),
+        !(await one("select id from staff limit 1", [], c)),
         "Owner already exists",
       );
     else can(actor, role === "owner" ? "owner" : "admin");

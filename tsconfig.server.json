@@ -4,5 +4,5 @@
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
-  "include": ["server", "staff"]
+  "include": ["server", "staff", "scripts/inspect-db.ts", "scripts/inventory.ts", "scripts/wp-*.ts"]
 }

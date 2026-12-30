@@ -348,12 +348,13 @@ export const families = [
 export type Family = (typeof families)[number];
 export type GuideConfig = {
   enabled: boolean;
+  sectionHints?: boolean;
   limit: number;
   interval: number;
   targets: TargetId[];
   copy: Partial<Record<TargetId, Partial<Record<Language, string>>>>;
 };
-export const defaults: GuideConfig = { enabled: true, limit: 2, interval: 60, targets: ids, copy: {} };
+export const defaults: GuideConfig = { enabled: true, sectionHints: true, limit: 2, interval: 60, targets: ids, copy: {} };
 export const events = ["opened", "shown", "requested", "dismissed", "cta"] as const;
 export type GuideEvent = (typeof events)[number];
 
@@ -431,7 +432,7 @@ export const registry = {
   solutions: {
     directory: [entry("task"), ask("solution")],
     try: group("device", "stage", "match", "brief", "policy", "rule", "source"),
-    resources: [ask("try"), ask("gallery"), ask("video")],
+    resources: [entry("try", 3), ask("gallery"), ask("video")],
   },
   portfolios: {
     projects: [entry("project", 4), entry("compare", 3, "visible-only")],

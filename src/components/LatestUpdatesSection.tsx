@@ -111,6 +111,7 @@ export function LatestUpdatesSection() {
 
         <div
           ref={viewportRef}
+          data-guide-rotating={paused || prefersReducedMotion ? undefined : ""}
           data-lenis-prevent-horizontal
           className="relative mt-4 flex gap-4 overflow-x-auto pb-3"
           onMouseEnter={() => setInteracting(true)}

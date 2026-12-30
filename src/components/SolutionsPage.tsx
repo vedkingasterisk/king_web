@@ -40,11 +40,11 @@ function Preview({page}: {page:SolutionPageInfo}) {
 function Directory() {
   const [selected,select] = useState<SolutionSlug>("browser-based-mobile-dialer");
   return <>
-    <div className="catalogue" data-solution-entry>
-      <div><h1>What would you like to improve?</h1>
+    <div className="catalogue solution-hero" data-solution-entry>
+      <div><span className="eyebrow">KingAsterisk Solutions</span><h1>What would you like to improve?</h1>
         <p className="lead">Contact center tools shaped around your workflow</p>
         <p>Connect your team, voice systems, and customer data with browser calling, VoIP development, CRM integration, or a product built for your operation.</p>
-        <a className="text-link" href="#solution-finder">Find your solution <ArrowDown size={16}/></a>
+        <a className="text-link action" href="#solution-finder">Find your solution <ArrowDown size={16}/></a>
       </div>
       <img src={solutionMedia.index.hero} fetchPriority="high" alt="" />
     </div>
@@ -104,7 +104,7 @@ export default function SolutionsPage({page}: {page:SolutionPageInfo | typeof SO
         </nav>
         {layout && <Contents items={layout.sections}/>}
       </div>
-      {page.slug && "preview" in solutionMedia[page.slug] && <p className="eyebrow phone-name">{page.label}</p>}
+      {page.slug === "ai-integration" && <p className="eyebrow phone-name">{page.label}</p>}
       {layout ? <layout.body key={page.slug}/> : <Directory/>}
     </div>
   </div>;

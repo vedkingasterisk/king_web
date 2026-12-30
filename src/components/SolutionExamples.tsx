@@ -1,3 +1,4 @@
+import { BillingComparison, CarrierMap, HeroCopy } from "./SolutionHero";
 import {useRef, useState} from "react";
 import { ArrowRight, Check, FileText, RotateCcw, X } from "lucide-react";
 import { destinations, rankRoutes, rateCall, reviewedNote, suggestions, transcript, type Carrier, type Destination, type Policy, type Rule } from "../data/solutionExamples";
@@ -29,11 +30,11 @@ export function RouteGrid() {
   const [winner,backup] = rankRoutes(area,policy,offline);
   const reset=()=>{setArea("North");setPolicy("Lowest rate");setOffline([]);};
   return <>
-    <div className="routing-title" data-solution-entry>
-      <div><h1>Which route should this call take?</h1>
-        <p className="lead">A low rate is only useful if the route is available. Compare eligible carriers for a destination, see why one wins and decide what happens if it drops out.</p>
-      </div>
-      <Actions primary="Test a route" secondary="Discuss your routing rules"/>
+    <div className="solution-hero routing-hero" data-solution-entry>
+      <HeroCopy label="Route Grid" title="Which route should this call take?"
+        lead="Compare carrier rates and priorities. Switch off the selected carrier to see which route takes over."
+        action="Test a route" secondary="Discuss your routing rules"/>
+      <CarrierMap area={area} offline={offline} winner={winner?.id} backup={backup?.id}/>
     </div>
     <section id="try" className="route-grid" data-solution-entry>
       <h2 className="eyebrow">Routing simulation · sample carriers and rates</h2>
@@ -86,10 +87,11 @@ export function Billing() {
   const bill=rateCall(seconds,rate,answered,rule);
   const reset=()=>{time("61");price("0.10");answer(true);change("60/60");};
   return <>
-    <div className="billing-title" data-solution-entry>
-      <h1>Show the maths behind every call.</h1>
-      <p className="lead">A 61-second call can cost different amounts under two billing rules. Follow one sample call from its recorded duration to the amount on an invoice.</p>
-      <Actions primary="Calculate a sample call" secondary="Discuss your billing workflow"/>
+    <div className="solution-hero billing-hero" data-solution-entry>
+      <HeroCopy label="VoIP Billing Software" title="Show the maths behind every call."
+        lead="See how the same call can cost different amounts under two billing rules. Change the duration or rate to compare them."
+        action="Calculate a sample call" secondary="Discuss your billing workflow"/>
+      <BillingComparison seconds={seconds} rate={rate} answered={answered} rule={rule}/>
     </div>
     <section id="try" className="calculator" aria-label="Sample call rating" data-solution-entry>
       <div className="inputs">

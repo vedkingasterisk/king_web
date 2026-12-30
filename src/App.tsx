@@ -1,5 +1,5 @@
 import {articleBody, snapshot} from "./snapshot";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
 
 import { Navbar } from "./components/Navbar";
@@ -15,6 +15,7 @@ const ServicesPage = lazy(() => import("./components/ServicesPage"));
 const SolutionsPage = lazy(() => import("./components/SolutionsPage"));
 const PublicPage = lazy(() => import("./components/PublicPage"));
 const BlogPage = lazy(() => import("./components/BlogPage"));
+const ArticleReader = lazy(() => import("./components/ArticleReader"));
 const PageMotion = lazy(() => import("./motion/PageMotion"));
 
 const GuideProvider = lazy(() => import("./guide/GuideProvider"));
@@ -24,19 +25,10 @@ export function App() {
   const slug = companyPage?.slug || publicPage?.slug || servicePage?.slug || solutionPage?.slug ||
     (servicePage ? "services" : "solutions");
 
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(() => setReady(true), { timeout: 1200 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(() => setReady(true), 300);
-    return () => clearTimeout(id);
-  }, []);
   const home = path === "/" || path === "/index.html";
   const family = snapshot.article ? "article" : home ? "home" : companyPage ? "company" :
     servicePage ? "services" : solutionPage ? "solutions" : publicPage?.slug ?? "public";
-  const showGuide = ready && window.self === window.top && !snapshot.private &&
+  const showGuide = window.self === window.top && !snapshot.private &&
     !new URLSearchParams(location.search).has("sectionPreview") &&
     (home || internal || snapshot.article) && snapshot.sections.websiteGuide?.enabled !== false &&
     !/^\/(?:admin|seo|login|staff|preview|embed|error|404)(?:\/|$)/i.test(path);
@@ -61,7 +53,7 @@ export function App() {
               <span className="sr-only">Loading {companyPage?.label ?? servicePage?.label ?? solutionPage?.label ?? publicPage?.label ?? "homepage"}</span>
             </div>
           }>
-            {articleBody ? <div dangerouslySetInnerHTML={{__html:articleBody}} /> : companyPage ? <CompanyPage page={companyPage} />
+            {articleBody ? <ArticleReader /> : companyPage ? <CompanyPage page={companyPage} />
               : servicePage ? <ServicesPage page={servicePage} />
               : solutionPage ? <SolutionsPage page={solutionPage} />
               : publicPage?.slug === "blog" ? <BlogPage page={publicPage.page} />

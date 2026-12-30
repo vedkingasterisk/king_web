@@ -67,14 +67,21 @@ export function Navbar({ path }: { path: string }) {
   }, []);
 
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const resetMenu = () => {
+      setMobileOpen(false);
+      setMobileAccordion(null);
+      setActiveMenu(null);
     };
+    desktop.addEventListener("change", resetMenu);
+    return () => desktop.removeEventListener("change", resetMenu);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
   }, [mobileOpen]);
 
   const openMenu = (key: MenuKey) => {
@@ -147,7 +154,7 @@ export function Navbar({ path }: { path: string }) {
           <nav
             aria-label="Primary Navigation"
             className={`mx-auto flex items-center justify-between transition-all duration-300 ${
-              scrolled ? "h-[64px] px-4 sm:px-6" : "h-[74px] max-w-[1360px] px-4 sm:px-6 lg:px-8"
+              scrolled ? "h-[64px] px-2 min-[375px]:px-4 sm:px-6" : "h-[74px] max-w-[1360px] px-4 sm:px-6 lg:px-8"
             }`}
           >
             <a
@@ -232,15 +239,15 @@ export function Navbar({ path }: { path: string }) {
             </div>
 
             {/* Right CTA + Mobile Trigger */}
-            <div className="flex items-center gap-3">
-              <MagneticButton strength={0.18} className="hidden sm:inline-flex">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <MagneticButton strength={0.18} className="shrink-0">
                 <a
                   href={SITE_META.demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-orange inline-flex items-center gap-2 rounded-xl px-4.5 py-2.5 text-[13.5px] font-semibold tracking-wide"
+                  className="btn-orange inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 max-[360px]:px-2 py-3 text-[13px] font-semibold tracking-wide sm:gap-2 sm:px-4.5 sm:py-2.5 sm:text-[13.5px]"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <Play className="h-3.5 w-3.5 fill-current max-[360px]:hidden" />
                   <span>Live Demo</span>
                 </a>
               </MagneticButton>
@@ -250,7 +257,7 @@ export function Navbar({ path }: { path: string }) {
                 aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={mobileOpen}
                 onClick={() => setMobileOpen((prev) => !prev)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-white transition-colors hover:bg-white/10 lg:hidden"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-white transition-colors hover:bg-white/10 lg:hidden"
               >
                 {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -459,7 +466,7 @@ export function Navbar({ path }: { path: string }) {
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               data-lenis-prevent
-              className="ml-auto flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-sky-200/35 bg-[#0C2540] px-6 pt-24 pb-8 text-white shadow-2xl"
+              className={`ml-auto flex h-full w-full max-w-sm flex-col overflow-y-auto overscroll-contain border-l border-sky-200/35 bg-[#0C2540] px-6 pb-8 text-white shadow-2xl ${scrolled ? "pt-24" : "pt-28"}`}
             >
               <div className="flex flex-col divide-y divide-white/10">
                 {(

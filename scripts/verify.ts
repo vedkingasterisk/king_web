@@ -1,3 +1,4 @@
+import "../local/database-disabled.mjs";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { spawn, spawnSync } from "node:child_process";
@@ -5,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { once } from "node:events";
+import { mismatchedSnapshots } from "../server/legacy-target";
 const env = process.env,
   origin = "http://127.0.0.1:4180";
 assert.equal(new URL(env.DATABASE_URL!).host, "127.0.0.1:55474");
@@ -141,7 +143,33 @@ try {
   await anon("guide-events",{kind:"shown",family:"home",target:"demo"},204);
   await anon("guide-events",{kind:"shown",family:"home",target:"demo",path:"/private"},400);
   assert(await one("select 1 from events where kind='guide-shown' and path='home/demo' and visitor is null and session is null"));
+  const visit = {
+    id: crypto.randomUUID(), visitor: crypto.randomUUID(), session: crypto.randomUUID(),
+    path: "/", kind: "view", channel: "Direct", device: "Phone",
+  };
+  await anon("events", visit, 204);
+  await anon("events", visit, 204);
+  assert.equal((await one("select count(*)::int n from events where id=$1", [visit.id])).n, 1);
   console.log("Guide access, draft isolation, publishing, restore and anonymous counts OK");
+  const isolated = await pool.connect();
+  try {
+    await isolated.query("begin");
+    const { rows: [sample] } = await isolated.query("select path from legacy order by position limit 1");
+    await isolated.query("update legacy set state='verified' where path=$1", [sample.path]);
+    await isolated.query(
+      "insert into legacy_snapshots(path,source_hash,head,body) values($1,'fixture',$2,'')",
+      [sample.path, `<link rel="canonical" href="https://example.test${sample.path}">`],
+    );
+    assert.equal(await mismatchedSnapshots(isolated, "https://example.test"), 0);
+    assert.equal(await mismatchedSnapshots(isolated, "https://other.test"), 1);
+    await isolated.query("update legacy_snapshots set body=$1 where path=$2",
+      ['<img src="http://127.0.0.1:4578/sample.webp">', sample.path]);
+    assert.equal(await mismatchedSnapshots(isolated, "https://example.test"), 1);
+    console.log("Canonical URL and local snapshot detection OK");
+  } finally {
+    await isolated.query("rollback");
+    isolated.release();
+  }
   async function upload(file: string, invalid = false) {
     const bytes = invalid ? Buffer.from("broken") : await readFile(file);
     const { id } = await ed("media", {

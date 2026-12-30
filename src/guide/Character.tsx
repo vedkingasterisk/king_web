@@ -17,6 +17,7 @@ type Mood =
   | "thinking"
   | "speaking"
   | "happy"
+  | "hopping"
   | "opening"
   | "active"
   | "closing"
@@ -133,13 +134,15 @@ export function Character({ view, busy, draft, speaking, journey }: State) {
               el.matches('[data-mood="breathing"],[data-mood="idle"]') &&
               !document.activeElement?.matches("input,textarea,select,[contenteditable]")
             ) {
-              const hand = Math.random() < 0.14;
-              settle(hand ? "happy" : "blinking", hand ? 980 : 220);
+              const play = Math.random();
+              if (play < .4) settle("hopping", 1050);
+              else if (play < .7) settle("happy", 1060);
+              else settle("blinking", 220);
               look(innerWidth * 0.5, innerHeight * 0.5);
             }
             animate();
           },
-          2600 + Math.random() * 3500,
+          2600 + Math.random() * 2200,
         );
       }
       animate();

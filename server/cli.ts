@@ -44,7 +44,7 @@ if (action === "migrate") {
   const email = z.email().parse(process.argv[3]);
   await register(email, "owner");
   await recover(email);
-  console.log("Check captured mail for the one-time setup link");
+  console.log("Check your email for the one-time setup link");
 } else if (action === "seed")
   await (await import("./import")).seed(process.argv.includes("--dry-run"));
 else throw Error("Expected migrate, seed or owner");

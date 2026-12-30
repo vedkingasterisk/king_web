@@ -38,7 +38,7 @@ export function useInternalNavigation() {
       document.head.append(canonical);
     }
     const robots = document.querySelector('meta[name="robots"]') ?? document.createElement('meta');
-    if (seo?.noindex || new URLSearchParams(location.search).has('q') || snapshot.private) {
+    if (seo?.noindex || new URLSearchParams(location.search).has('q') || new URLSearchParams(location.search).has('category') || snapshot.private) {
       robots.setAttribute('name','robots');
       robots.setAttribute('content','noindex,follow');
       document.head.append(robots);

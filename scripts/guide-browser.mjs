@@ -239,9 +239,19 @@ async function moveChecks() {
     await drag(488, 375);
     const pinned = await el.boundingBox();
     assert.notEqual(pinned.x, start.x);
+    await show(p, "search");
+    await cue(p, "search");
+    await p.waitForTimeout(800);
+    assert.notDeepEqual(await el.boundingBox(), pinned);
+    await checkDock(p);
+    await p.locator("[data-sora-point]").waitFor({state:"detached"});
+    await p.waitForTimeout(760);
+    assert.deepEqual(await el.boundingBox(), pinned);
     await p.mouse.wheel(0, 620);
     await p.waitForFunction(() => scrollY > 0);
-    await p.waitForTimeout(800);
+    await p.locator("[data-sora-point]").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("[data-sora-point]").waitFor({state:"detached"});
     assert.deepEqual(await el.boundingBox(), pinned);
     await p.locator('header a[href="/contact/"]').first().click();
     await p.waitForURL(base + "/contact/");
@@ -249,6 +259,9 @@ async function moveChecks() {
     assert.deepEqual(await el.boundingBox(), pinned);
     await p.reload();
     await el.waitFor();
+    await p.locator("[data-sora-point]").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("[data-sora-point]").waitFor({state:"detached"});
     assert.deepEqual(await el.boundingBox(), pinned);
     await el.press("ArrowRight");
     assert.equal((await el.boundingBox()).x, pinned.x + 10);
@@ -322,6 +335,67 @@ async function moveChecks() {
   }
 }
 
+async function sectionChecks() {
+  for (const width of [1440, 390]) {
+    const p = await page(width);
+    try {
+      await go(p, "/");
+      await cue(p, "demo");
+      const session = () => p.evaluate(() => sessionStorage.getItem("ka.sora.session.v1"));
+      const saved = await session();
+      assert(JSON.parse(saved).families.includes("home"));
+      await p.reload({waitUntil:"domcontentloaded"});
+      await cue(p, "demo");
+      assert.equal(await session(), saved, "refresh should preserve guide history");
+      assert.equal(await p.locator(".sora-panel").count(), 0);
+      const sections = await p.locator("main section[id]").all();
+      assert(sections.length >= 16);
+      for (const section of sections.slice(1)) {
+        const id = await section.getAttribute("id");
+        await section.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          scrollBy({top:r.top+r.height/2-innerHeight*.55,behavior:"instant"});
+        });
+        await section.locator("[data-sora-point]").first().waitFor({timeout:3200});
+        await p.waitForTimeout(820);
+        assert.equal(await p.locator("[data-sora-point]").count(),1,id);
+        assert(await section.locator("[data-sora-point]").isVisible(),id);
+        assert(await p.evaluate(() => {
+          const pet = document.querySelector(".sora-trigger").getBoundingClientRect();
+          const item = document.querySelector("[data-sora-point]").getBoundingClientRect();
+          return pet.right <= item.left || pet.left >= item.right || pet.top >= item.bottom || pet.bottom <= item.top;
+        }),id + " overlaps Sora");
+        console.log(width, id, await p.locator("[data-sora]").getAttribute("data-cue"));
+        if (id === "live-demo") {
+          // The section is already painted. Time a small repeat scroll
+          // from the actual scroll event until the next automatic hint.
+          const delay = await section.evaluate(section => new Promise(resolve => {
+            window.addEventListener("scroll", () => {
+              const start = performance.now();
+              const observer = new MutationObserver(() => {
+                if (!section.querySelector("[data-sora-point]")) return;
+                observer.disconnect();
+                resolve(performance.now() - start);
+              });
+              observer.observe(section, {subtree:true, attributes:true, attributeFilter:["data-sora-point"]});
+              setTimeout(() => {observer.disconnect(); resolve(Infinity)}, 1000);
+            }, {once:true});
+            window.scrollBy({top:12,behavior:"instant"});
+          }));
+          console.log(width, "repeat scroll to hint (ms)", Math.round(delay));
+          assert(delay < 500);
+          assert.equal(await p.locator(".sora-panel").count(), 0);
+        }
+      }
+      await p.emulateMedia({reducedMotion:"reduce"});
+      await p.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+      await p.waitForTimeout(1200);
+      await checkResting(p);
+    } finally {
+      await p.close();
+    }
+  }
+}
 async function motionChecks() {
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     const p = await page(width);
@@ -329,12 +403,10 @@ async function motionChecks() {
       await go(p, "/blog/");
       const field = p.locator("#blog-search");
       await cue(p, "search");
-      // The blog entrance can move the nearest open space before the cue starts.
-      const before = await p.locator(trigger).boundingBox();
       await p.waitForTimeout(780);
       assert.equal(await p.locator(trigger + " span").getAttribute("data-mood"), "pointing");
       const during = await p.locator(trigger).boundingBox();
-      if (width < 768) assert.deepEqual(during, before);
+      assert(during.x >= 0 && during.x + during.width <= width);
       const b = await field.boundingBox();
       assert(
         b.x + b.width <= during.x ||
@@ -651,7 +723,8 @@ async function matrix() {
   });
 }
 try {
-  if (process.argv.includes("--move")) await moveChecks();
+  if (process.argv.includes("--sections")) await sectionChecks();
+  else if (process.argv.includes("--move")) await moveChecks();
   else if (process.argv.includes("--motion")) await motionChecks();
   else if (process.argv.includes("--routes")) await auditRoutes();
   else if (process.argv.includes("--matrix")) await matrix();

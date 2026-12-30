@@ -48,11 +48,15 @@ export const article = z
   .object({
     title: text,
     path: address,
-    excerpt: text,
+    excerpt: z.string().trim().max(3000).default(""),
     author: text,
     category: text,
+    additionalCategories: z.array(text).max(50).optional(),
+    displayDate: z.iso.date().optional(),
+    importedHtml: z.string().max(500000).optional(),
     tags: z.array(text).max(25).default([]),
     topic: text,
+    secondaryKeywords: z.array(text).max(25).optional(),
     seoTitle: text,
     description: text,
     socialTitle: text,
@@ -116,7 +120,7 @@ export function preflight(a: Article) {
   function textOf(n: any): string {
     return n.type === "text" ? n.text : (n.content || []).map(textOf).join(" ");
   }
-  const words = textOf(a.doc).replace(/\s+/g, " ").trim();
+  const words = (textOf(a.doc) + (a.importedHtml ?? "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
   if (words.length < 30)
     errors.push("Write at least 30 characters of body text");
   if (!a.excerpt) tips.push("Add an archive excerpt");

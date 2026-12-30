@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useState } from "react";
 import {
   api,
@@ -175,11 +176,17 @@ function Traffic() {
             · Updated {date(d.now)} · {d.active} active sessions in the last
             five minutes
           </small>
-          {!d.current.views && <h3>No data yet</h3>}
+          {!d.current.views && (
+            <h3>
+              No data yet <Help name="No data yet" />
+            </h3>
+          )}
           <div className="cards">
             {Object.entries(fields).map(([k, v]) => (
               <div className="panel metric" key={k}>
-                <small>{v}</small>
+                <small>
+                  {v} <Help name={v} />
+                </small>
                 <strong>{d.current[k]}</strong>
                 <small>{d.prior[k]} previous period</small>
               </div>
@@ -192,7 +199,11 @@ function Traffic() {
                     1,
                   ) + "%"
                 : "—"}{" "}
-              inquiry conversion
+              inquiry conversion{" "}
+              <Help
+                name="Inquiry conversion"
+                detail="Inquiries divided by observed sessions estimates response rate. Compare the same period and page because visitors can opt out of measurement."
+              />
             </h2>
             <span>
               {d.current.inquiries} received inquiries / {d.current.sessions}{" "}
@@ -206,7 +217,9 @@ function Traffic() {
             </small>
             {d.daily.length > 0 && (
               <>
-                <h3>Daily pageviews</h3>
+                <h3>
+                  Daily pageviews <Help name="Daily pageviews" />
+                </h3>
                 <div className="chart">
                   {d.daily.map((r: any) => (
                     <div
@@ -256,7 +269,9 @@ function Traffic() {
               devices: "Device groups",
             }).map(([k, title]) => (
               <section key={k}>
-                <h3>{title}</h3>
+                <h3>
+                  {title} <Help name={title} />
+                </h3>
                 <Table
                   headers={["Name", k === "landing" ? "Sessions" : "Views"]}
                   rows={filtered(d[k]).map((r: any) => [
@@ -329,13 +344,18 @@ function Inbox({ owner }: { owner: boolean }) {
           <div className="row">
             <Field
               label="Status"
+              detail="Choose the next stage for this request and save it for your team. Archiving can make a submission eligible for retention cleanup."
               options={statuses}
               value={record.status}
               on={(status) => select({ ...record, status })}
             />
-            <label>
-              Assign to
+            <div className="field">
+              <div className="field-title">
+                <label htmlFor="assignee">Assign to</label>
+                <Help name="Assign to" />
+              </div>
               <select
+                id="assignee"
                 value={record.assigned || ""}
                 onChange={(e) =>
                   select({ ...record, assigned: e.target.value || null })
@@ -348,7 +368,7 @@ function Inbox({ owner }: { owner: boolean }) {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           </div>
           <Field
             label="Internal notes"
@@ -439,6 +459,7 @@ function Staff({ owner }: { owner: boolean }) {
   return (
     <>
       <div className="panel row">
+        <Help name="Controls" />
         <Field label="Invite email" value={email} on={set} type="email" />
         <Field label="Role" value={role} on={choose} options={options} />
         <button
@@ -532,14 +553,18 @@ function Operations() {
       </div>
       <div className="split">
         <section>
-          <h3>Outbox</h3>
+          <h3>
+            Outbox <Help name="Outbox" />
+          </h3>
           <Table
             headers={["Type", "State", "Jobs"]}
             rows={d.backlog.map((r: any) => [r.kind, r.state, r.count])}
           />
         </section>
         <section>
-          <h3>Storage inventory</h3>
+          <h3>
+            Storage inventory <Help name="Storage inventory" />
+          </h3>
           <Table
             headers={["State", "Files", "Known MB"]}
             rows={d.assets.map((r: any) => [
@@ -550,12 +575,16 @@ function Operations() {
           />
         </section>
       </div>
-      <h3>Upcoming publications</h3>
+      <h3>
+        Upcoming publications <Help name="Upcoming publications" />
+      </h3>
       <Table
         headers={["Time", "Article", "Revision"]}
         rows={d.schedules.map((r: any) => [date(r.due), r.title, r.scheduled])}
       />
-      <h3>Job history</h3>
+      <h3>
+        Job history <Help name="Job history" />
+      </h3>
       <Ledger
         name="jobs"
         headers={[
@@ -579,12 +608,16 @@ function Operations() {
           ),
         ])}
       />
-      <h3>Legacy article review</h3>
+      <h3>
+        Legacy article review <Help name="Legacy article review" />
+      </h3>
       <Table
         headers={["Status", "Articles"]}
         rows={d.legacy.map((r: any) => [r.state, r.count])}
       />
-      <h3>Redirects</h3>
+      <h3>
+        Redirects <Help name="Redirects" />
+      </h3>
       <div className="row">
         <Field label="Old path" value={path} on={source} />
         <Field label="Existing page path" value={destination} on={target} />
@@ -596,7 +629,9 @@ function Operations() {
         headers={["From", "To"]}
         rows={d.redirects.map((r: any) => [r.path, r.destination])}
       />
-      <h3>Missing page reports</h3>
+      <h3>
+        Missing page reports <Help name="Missing page reports" />
+      </h3>
       <Table
         headers={["Path", "Count"]}
         rows={d.errors.map((r: any) => [r.path, r.total])}
@@ -625,7 +660,9 @@ export default function Admin({ user }: { user: any }) {
   const owner = user.role === "owner";
   return (
     <>
-      <h1>{label[page] || "Unknown module"}</h1>
+      <h1>
+        {label[page] || "Unknown module"} <Help name={label[page]} />
+      </h1>
       {["overview", "analytics"].includes(page) ? (
         <Traffic />
       ) : ["inquiries", "applications"].includes(page) ? (

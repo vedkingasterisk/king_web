@@ -2,10 +2,12 @@ import { entries, type Family, type Language, type GuideConfig, type Tip, type T
 import { flight, dock, restingDock, pinnedDock, place, rendered, visible, type Box } from "./geometry";
 import { canIntroduce, readSession, saveSession } from "./policy";
 import { enableMove } from "./move";
+import { scrollHintsEnabled, sectionVisits } from "./sections";
 import { trackGuide } from "../snapshot";
 
 type Option = { tip: Tip; el: HTMLElement; text: string };
-type Cue = Option & { manual: boolean; serial: number; layout: ReturnType<typeof place>; origin: Box };
+type Highlight = { el: HTMLElement; text: string; tip?: Tip };
+type Cue = Highlight & { serial: number; layout: ReturnType<typeof place>; origin: Box };
 export type View = {
   home?: Box;
   pinned?: boolean;
@@ -32,11 +34,15 @@ const controls = [
   ".archive-input",
   ".edition",
   "[data-chat]",
-  "a,button,summary,select,input,textarea,label,iframe,video,.work-image,[role=status]",
+  "a,button,summary,select,input,textarea,label,iframe,video,.work-image,[role=status],[role=button],[role=tab],[role=switch]",
 ].join(",");
 const obstacles = [controls, "h1,h2,h3,h4,p,blockquote,dt,dd,table,img,[role=group]"].join(",");
 const triggerFields = "input:not([type=range]),textarea,select,[contenteditable=true]";
 const translate = (p: Box) => `translate3d(${p.left}px,${p.top}px,0)`;
+// A real reload gets one fresh hint. Do not clear the saved position or
+// reset the session budget when the app changes routes or languages.
+let reloadPending = typeof window !== "undefined" &&
+  (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload";
 
 // One connection per route. Observe new subtrees rather than rewalking the
 // document on each carousel tick, scroll or user interaction.
@@ -53,6 +59,13 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
   const { signal } = abort;
   const nodes = new Map<HTMLElement, Option>();
   const onscreen = new Set<HTMLElement>();
+  const visits = sectionVisits(family, nodes, onscreen);
+  let visitTimer = 0;
+  let followFrame = 0;
+  let settledY = window.scrollY;
+  let sectionMode = false;
+  const replay = () => reloadPending && config.enabled && config.limit > 0 &&
+    !motion.matches && Number.isFinite(session.last);
   const view: View = { pinned: !!session.position };
   let idle = 0,
     finish = 0,
@@ -158,7 +171,7 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
         automatic &&
         (tip.eligibility !== "automatic" ||
           !onscreen.has(el) ||
-          !canIntroduce(config, session, family, tip.id, motion.matches))
+          (!replay() && !canIntroduce(config, session, family, tip.id, motion.matches)))
       )
         continue;
       if (!rendered(el)) continue;
@@ -175,20 +188,26 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
   }
   function travel(from: Box, to: Box, glide: boolean) {
     animation?.cancel();
-    if (motion.matches || (from.left === to.left && from.top === to.top)) return;
-    const arc = flight(from, to);
-    animation = mover.animate(
-      glide
-        ? arc.map((p) => ({ transform: translate(p) }))
-        : [
-            { opacity: 0, transform: translate(to) },
-            { opacity: 1, transform: translate(to) },
-          ],
-      { duration: glide ? 640 : 210, easing: "cubic-bezier(.22,.68,.28,1)" },
-    );
+    if (motion.matches) return;
+    const distance = Math.hypot(to.left - from.left, to.top - from.top);
+    const direction = Math.sign(to.left - from.left);
+    const ceiling = top();
+    const arc = flight(from, to, ceiling);
+    // Keep the takeoff and landing at the real hit boxes. Lift and enlarge
+    // the character in the middle of a jump, away from the target.
+    animation = mover.animate(arc.map((p, i) => {
+      const lift = Math.sin(Math.PI * i / (arc.length - 1));
+      const scale = 1 + (glide ? .32 : .18) * lift;
+      const hop = distance ? 0 : Math.min(56, Math.max(0, from.top - ceiling)) * lift;
+      return {
+        transform: translate(p) + ` translateY(${-hop}px) rotate(${direction * 14 * lift}deg) scale(${scale})`,
+        opacity: distance && !glide ? 1 - .2 * lift : 1,
+      };
+    }), { duration: Math.min(380, 260 + distance * .16), easing: "cubic-bezier(.28,0,.2,1)" });
   }
   function clear(returning = false) {
     clearTimeout(finish);
+    cancelAnimationFrame(followFrame);
     animation?.cancel();
     const cue = view.cue;
     if (!cue) return;
@@ -199,6 +218,7 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
   }
   function cancel() {
     clearTimeout(idle);
+    clearTimeout(visitTimer);
     pending = undefined;
     const changed = view.menu || view.cue;
     clear();
@@ -207,44 +227,63 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
   }
   function close(restore: boolean) {
     quiet = false;
-    track("dismissed", view.cue?.tip.id);
+    track("dismissed", view.cue?.tip?.id);
     cancel();
     if (restore) trigger.focus({ preventScroll: true });
     schedule();
   }
-  function point(option: Option, manual: boolean) {
+  function layoutAt(el: HTMLElement, origin: Box, home: Box, space: ReturnType<typeof scene>) {
+    const hit = el.closest(".archive-input")?.getBoundingClientRect() ?? origin;
+    return place(space, home, hit, measure.getBoundingClientRect(), motion.matches);
+  }
+  function shifted(origin: Box, now: Box) {
+    return Math.abs(now.left - origin.left) + Math.abs(now.top - origin.top) > 4 ||
+      Math.abs(now.width - origin.width) > 2 || Math.abs(now.height - origin.height) > 2;
+  }
+  function point(option: Highlight, manual: boolean, visit = false) {
     const { tip, el, text } = option;
     if (suppressed() || cuesPaused() || !visible(el, top())) return;
     const space = scene(),
       home = session.position
         ? pinnedHome(session.position)
-        : (dock(space) ?? (manual ? restingDock(space, space.interactive) : null));
+        : (dock(space) ?? view.home ?? restingDock(space, space.interactive));
     if (!home) return;
     measure.textContent = text;
     const origin = el.getBoundingClientRect();
-    const hit = el.closest(".archive-input")?.getBoundingClientRect() ?? origin;
-    const layout = place(space, home, hit, measure.getBoundingClientRect(), view.pinned);
+    const layout = layoutAt(el, origin, home, space);
     view.home = home;
-    view.cue = { ...option, manual, origin, serial: ++serial, layout };
+    view.cue = { ...option, origin, serial: ++serial, layout };
     el.setAttribute("data-sora-point", "");
-    if (!manual) {
+    if (!manual && !visit && !reloadPending) {
       session.families.push(family);
       session.last = Date.now();
       saveSession(session);
     }
+    if (!manual) sectionMode = true;
+    reloadPending = false;
     travel(home, layout.at, layout.glide);
-    track("shown", tip.id);
+    if (tip) track("shown", tip.id);
     emit();
+    // Follow the measured target while the page's entrance animation plays.
+    // Remeasure the surrounding layout only if the target actually moved.
+    const until = performance.now() + 1400;
+    function follow() {
+      if (!view.cue || signal.aborted) return;
+      if (shifted(view.cue.origin, el.getBoundingClientRect())) schedule();
+      if (performance.now() < until) followFrame = requestAnimationFrame(follow);
+    }
+    if (!motion.matches) followFrame = requestAnimationFrame(follow);
     finish = window.setTimeout(
       () => {
         clear(true);
         emit();
+        if (visit) visitTimer = window.setTimeout(visitSection, 420);
       },
-      manual ? 5500 : 3650,
+      manual ? 5500 : visit ? 3400 : 4300,
     );
   }
-  function introduce() {
-    if (
+  function busy() {
+    return (
       quiet ||
       pending ||
       moving.active() ||
@@ -255,11 +294,37 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
       suppressed() ||
       cuesPaused() ||
       !document.getSelection()?.isCollapsed ||
-      document.activeElement?.matches(":focus-visible")
-    )
+      (document.activeElement !== trigger && document.activeElement?.matches(":focus-visible"))
+    );
+  }
+  function visitSection(fresh = false, attempts = 0) {
+    if (signal.aborted || busy() || !scrollHintsEnabled(config, motion.matches)) return;
+    const next = visits.next(top(), fresh, fresh && attempts < 5);
+    if (next) point(next, false, true);
+    else if (fresh && attempts < 8)
+      visitTimer = window.setTimeout(() => visitSection(true, attempts + 1), 90);
+  }
+  function introduce(attempts = 0) {
+    if (signal.aborted || busy() || sectionMode) return;
+    const restored = replay() && scrollHintsEnabled(config, motion.matches);
+    // Reload can restore the reader halfway down a page. Prefer the current
+    // section there, and allow a hero control to fade in at the top.
+    if (restored && window.scrollY > 0) {
+      visitSection(true);
       return;
+    }
     const first = candidates(true)[0];
-    if (first) point(first, false);
+    if (first) return point(first, false);
+    if (restored && (attempts >= 16 || !Array.from(onscreen).some(
+      el => nodes.get(el)?.tip.eligibility === "automatic",
+    ))) {
+      const fallback = visits.next(top());
+      if (fallback) return point(fallback, false);
+    }
+    if (attempts < 16 && (replay() || tips.some(t => t.eligibility === "automatic" &&
+      canIntroduce(config, session, family, t.id, motion.matches)))) {
+      idle = window.setTimeout(() => introduce(attempts + 1), 80);
+    }
   }
   function refresh() {
     frame = 0;
@@ -285,13 +350,10 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
     if (view.cue) {
       const { el, origin } = view.cue;
       const now = el.getBoundingClientRect();
-      if (
-        !visible(el, top()) ||
-        Math.abs(now.left - origin.left) + Math.abs(now.top - origin.top) > 4 ||
-        Math.abs(now.width - origin.width) > 2 ||
-        Math.abs(now.height - origin.height) > 2
-      )
-        clear();
+      if (!visible(el, top())) clear();
+      else if (view.home && shifted(origin, now)) {
+        view.cue = { ...view.cue, origin: now, layout: layoutAt(el, now, view.home, scene()) };
+      }
     }
     if (!view.cue && !view.menu) {
       if (session.position) view.home = pinnedHome(session.position);
@@ -314,9 +376,10 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
       !view.cue &&
       !view.menu &&
       view.home &&
-      !session.families.includes(family)
+      !sectionMode &&
+      (replay() || !session.families.includes(family))
     ) {
-      idle = window.setTimeout(introduce, 1200);
+      idle = window.setTimeout(introduce, 0);
     }
   }
   function schedule() {
@@ -324,8 +387,15 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
   }
   function settleScroll() {
     scrolling = false;
+    const moved = Math.abs(window.scrollY - settledY) >= 1;
+    if (moved) settledY = window.scrollY;
+    if (moved && !pending && !view.menu && !moving.active() && scrollHintsEnabled(config, motion.matches)) {
+      sectionMode = true;
+      quiet = false;
+    }
     refresh();
     if (!pending) {
+      if (moved && sectionMode) visitSection(true);
       if (!motion.matches && !view.paused && !view.menu && !view.cue && !cuesPaused()) {
         const target = candidates().find(({ el }) => onscreen.has(el) && visible(el, top()));
         if (target)
@@ -364,16 +434,21 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
     if (!option.el.matches(triggerFields) || !keyboard) point(option, true);
   }
   function scroll(e: Event) {
-    if (e.target instanceof Element && host.contains(e.target)) return;
+    // Horizontal galleries can move continuously while the document is still.
+    if (e.target instanceof Element) {
+      if (!host.contains(e.target) && view.cue && e.target.contains(view.cue.el)) cancel();
+      return;
+    }
     if (!scrolling) {
       clearTimeout(idle);
+      clearTimeout(visitTimer);
       clear();
       // Keep the fixed launcher in place until scrolling settles.
       scrolling = true;
       emit();
     }
     clearTimeout(settle);
-    settle = window.setTimeout(settleScroll, 180);
+    settle = window.setTimeout(settleScroll, 55);
   }
   function open() {
     quiet = true;
@@ -550,9 +625,11 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
     node.addEventListener(name, fn, { signal, capture, passive: true });
   function startMove() {
     quiet = true;
+    clearTimeout(guiding);
     cancel();
   }
   function setPosition(at?: Pick<Box, "left" | "top">) {
+    quiet = false;
     const home = at && pinnedHome(at);
     session.position = home && { left: home.left, top: home.top };
     view.pinned = !!home;
@@ -581,7 +658,7 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
     },
     finish(at) {
       if (at) setPosition(at);
-      else schedule();
+      schedule();
     },
   });
   trigger.addEventListener(
@@ -647,6 +724,7 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
     (e) => {
       resumeHover();
       if (host.contains(e.target as Node)) return;
+      if (e.target instanceof Element) visits.mark(e.target);
       dragging = true;
       interrupt();
     },
@@ -671,6 +749,7 @@ export function connect({ family, slug, lang, host, config, set }: Params) {
     guide,
     dispose() {
       clearTimeout(guiding);
+      clearTimeout(visitTimer);
       abort.abort();
       resumeHover();
       clear();

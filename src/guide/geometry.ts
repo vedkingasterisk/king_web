@@ -73,34 +73,38 @@ export function dock(s: Scene) {
   return null;
 }
 // Keep the launcher available even when dense content leaves no blank space.
-// Hints still require a completely clear dock and path.
+// Never land on top of controls when a clear space is available.
 export function restingDock(s: Scene, controls: Box[]) {
-  const home = dock(s);
-  if (home) return home;
   // The still artwork has transparent margins above and below. On tightly
   // stacked cards, fit the hit area into a gap without scaling the artwork.
-  const height = 44;
   const floor = s.height - s.bottom - s.size;
-  const rows = s.obstacles.map((b) => b.top + b.height).sort((a, b) => b - a);
-  for (const top of rows) {
-    if (top < s.top || top > floor) continue;
-    for (const left of [s.left, s.width - (s.right ?? s.left) - s.size]) {
-      const hit = box(left, top, s.size, height);
-      if (!s.obstacles.some((b) => overlaps(hit, b, 0))) return hit;
+  // Clipped text can extend into a gap in the measured layout. In that
+  // case still try the compact fit between the real interactive boxes.
+  for (const obstacles of [s.obstacles, controls]) {
+    const home = dock({ ...s, obstacles });
+    if (home) return home;
+    const rows = obstacles.map((b) => b.top + b.height).sort((a, b) => b - a);
+    for (const top of rows) {
+      if (top < s.top || top > floor) continue;
+      for (const left of [s.left, s.width - (s.right ?? s.left) - s.size]) {
+        const hit = box(left, top, s.size, 44);
+        if (!obstacles.some((b) => overlaps(hit, b, 0))) return hit;
+      }
     }
   }
-  return dock({ ...s, obstacles: controls }) ?? box(s.left, Math.max(floor, 0), s.size);
+  return box(s.left, Math.max(floor, 0), s.size);
 }
-export function flight(from: Box, to: Box) {
+export function flight(from: Box, to: Box, ceiling = 0) {
   const dx = to.left - from.left,
     dy = to.top - from.top;
   const steps = Math.max(16, Math.ceil(Math.hypot(dx, dy) / 16));
+  const lift = Math.max(0, Math.min(160, 54 + Math.hypot(dx, dy) * 0.18, Math.min(from.top, to.top) - ceiling));
   return Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps;
-    return box(from.left + dx * t, from.top + dy * t - 72 * t * (1 - t), from.width);
+    return box(from.left + dx * t, from.top + dy * t - lift * 4 * t * (1 - t), from.width);
   });
 }
-export function place(s: Scene, home: Box, target: Box, bubble: Box, pinned = false) {
+export function place(s: Scene, home: Box, target: Box, bubble: Box, stayHome = false) {
   const size = s.size,
     half = size / 2;
   const cx = target.left + target.width / 2,
@@ -118,7 +122,7 @@ export function place(s: Scene, home: Box, target: Box, bubble: Box, pinned = fa
     | undefined;
   function consider(at: Box, marker?: Box, angle = 0) {
     const left = at.left + half > cx;
-    const glide = at !== home && flight(home, at).every((p) => free(room, p));
+    const glide = at !== home && flight(home, at, s.top).every((p) => free(room, p));
     const w = bubble.width,
       h = bubble.height;
     const x = Math.max(s.left, Math.min(s.width - w - (s.right ?? s.left), at.left + half - w / 2));
@@ -129,7 +133,7 @@ export function place(s: Scene, home: Box, target: Box, bubble: Box, pinned = fa
       box(left ? at.left + size + 6 : at.left - w - 6, at.top + half - h / 2, w, h),
     ];
     const label = positions.find((p) => free(room, p) && (!marker || !overlaps(marker, p)));
-    const score = Number(!!label) * 4 + Number(at !== home) * 6 + Number(glide) + Number(!!marker) * 2;
+    const score = Number(!!label) * 4 + Number(at !== home) * 7 + Number(glide) + Number(!!marker) * 2;
     if (!best || best.score < score) best = { at, label, marker, angle, glide, left, score };
   }
   for (const len of phone ? [20] : [32, 20])
@@ -140,9 +144,22 @@ export function place(s: Scene, home: Box, target: Box, bubble: Box, pinned = fa
       if (!free(room, marker)) continue;
       const angle = (Math.atan2(-dy, -dx) * 180) / Math.PI;
       const at = box(mx + dx * (len / 2 + half + 2) - half, my + dy * (len / 2 + half + 2) - half, size);
-      if (!phone && !pinned && free(room, at)) consider(at, marker, angle);
+      if (!stayHome && free(room, at)) consider(at, marker, angle);
       if (!overlaps(home, marker)) consider(home, marker, angle);
     }
+  // A row of closely spaced controls may leave no space for an arrow.
+  // Look for a clear landing beside the row and point with the hand instead.
+  if (!stayHome && (!best || best.at === home)) {
+    for (const [dx, dy] of directions) {
+      for (const offset of [0, -half, half, -size, size]) {
+        const at = clampPosition(s,
+          cx - half + dx * (target.width / 2 + half + 12) + offset * dy,
+          cy - half + dy * (target.height / 2 + half + 12) + offset * dx,
+        );
+        if (free(room, at)) consider(at);
+      }
+    }
+  }
   if (!best) consider(home);
   return best!;
 }
@@ -175,7 +192,12 @@ export function visible(el: HTMLElement, header: number) {
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
     if ((node !== el || !handle) && Number(getComputedStyle(node).opacity) < 0.65) return false;
   }
-  return [0.25, 0.5, 0.75].every((x) =>
-    el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)),
-  );
+  return [0.25, 0.5, 0.75].every((fraction) => {
+    const x = r.left + r.width * fraction, y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    // A jump may briefly cross its own target. Still check for real overlays.
+    if (el.hasAttribute("data-sora-point") && hit?.closest("[data-sora]"))
+      return el.contains(document.elementsFromPoint(x, y).find(node => !node.closest("[data-sora]")) ?? null);
+    return el.contains(hit);
+  });
 }

@@ -14,6 +14,7 @@ const label = z
   );
 export const guideSettings = z.strictObject({
   enabled: z.boolean(),
+  sectionHints: z.boolean().optional(),
   limit: z.int().min(0).max(2),
   interval: z.int().min(60).max(3600),
   targets: z

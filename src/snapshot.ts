@@ -6,11 +6,23 @@ type Snapshot = {
   presentation?: string;
   covers?: Record<string, [string, number[]]>;
   count?: number;
+  databaseBlog?: boolean;
+  blog?: {
+    posts: BlogPost[];
+    categories: string[];
+    available: number;
+    total: number;
+    pages: number;
+    current: number;
+    start: number;
+    searching: boolean;
+  };
   verified?: number[];
   sections: Record<string, any>;
   posts: (BlogPost & { featured: boolean; id: string; category: string })[];
   private?: boolean;
   article?: boolean;
+  articleOutline?: boolean;
 };
 const data =
   typeof document === "undefined" ? null : document.getElementById("snapshot");

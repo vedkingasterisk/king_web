@@ -152,7 +152,7 @@ for (const width of [1440,390]) {
 
   test("Inquiry validation, encoded links and opt-in map at " + width, async t => {
     const p = await open(t,width,"/contact/");
-    const submit = p.locator("#inquiry button");
+    const submit = p.locator('#inquiry button[type="submit"]');
     const frame = p.locator(".visit-map iframe");
     assert.equal(await frame.count(),0);
     assert.equal(await p.locator(".reach-us a").count(),4);
@@ -178,6 +178,16 @@ for (const width of [1440,390]) {
     assert.ok(wa.origin+wa.pathname==="https://wa.me/17864142610");
     assert.ok(mail.searchParams.get("body").endsWith(msg));
     assert.ok(wa.searchParams.get("text").endsWith(mail.searchParams.get("body")));
+    const send = p.getByRole("button", {name:"Send inquiry directly"});
+    await p.route("**/api/v1/inquiries", route => route.fulfill({contentType:"text/html", body:"<html></html>"}), {times:1});
+    await send.click();
+    await p.getByText(/Delivery could not be confirmed/).waitFor();
+    await p.route("**/api/v1/inquiries", route => {
+      assert.equal(route.request().postDataJSON().source, "/contact/");
+      return route.fulfill({json:{status:"received"}});
+    });
+    await send.click();
+    await p.getByText("Inquiry received. Thank you.").waitFor();
     await name.fill("Edited");
     assert.equal(await p.locator(".draft-ready a").count(),0);
     assert.equal(await frame.count(),0);

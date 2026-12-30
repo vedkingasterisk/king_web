@@ -22,10 +22,10 @@ export function SendInquiry() {
               headers: { "Content-Type": "application/json", "X-King": "1" },
               body: JSON.stringify({
                 ...Object.fromEntries(new FormData(form)),
-                source: location.pathname,
+                source: location.pathname.replace(/index\.html$/, "").replace(/^\/contact$/, "/contact/"),
               }),
             });
-            if (!response.ok) throw Error();
+            if (!response.ok || (await response.json()).status !== "received") throw Error();
             setResult("Inquiry received. Thank you.");
           } catch {
             setResult(

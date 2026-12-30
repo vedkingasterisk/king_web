@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { Readable } from "node:stream";
 import { z } from "zod";
-import { library } from "./library";
+import type { createLibrary } from "./library";
 import { answer, fallback } from "./search";
 import { approvedPath } from "./types";
 const path = z.string().max(1024).refine(approvedPath).optional();
@@ -17,7 +17,7 @@ const schema = z
     previous: path,
   })
   .strict();
-export function soraRoutes(app: FastifyInstance) {
+export function soraRoutes(app: FastifyInstance, library: ReturnType<typeof createLibrary>) {
   app.post(
     "/api/v1/sora",
     { bodyLimit: 5000, config: { compress: false, rateLimit: { max: 24, timeWindow: 60000 } } },

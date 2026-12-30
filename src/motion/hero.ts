@@ -47,7 +47,7 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
     sequence ? hero : copy,
   );
   // Use the browser's actual line breaks and restore the original text nodes.
-  // Keep rich article markup and the small project label intact.
+  // Keep rich article markup and the project title animation intact.
   const split =
     slug === "article" || slug === "custom-product-development"
       ? undefined
@@ -70,7 +70,7 @@ export function heroMotion(root: HTMLElement, slug: string, mobile: boolean, eve
   if (sequence) {
     if (root.hasAttribute("data-solution")) {
       from("[data-solution-entry]:not(.catalogue) .lead", { y: 11 }, 0.27);
-      from(".routing-title .actions, .billing-title .actions, .notes-title .actions", { y: 10 }, 0.44);
+      from(".solution-hero .actions, .notes-title .actions", { y: 10 }, 0.44);
     }
     for (const [selector, effect, at, spread] of sequence) {
       from(selector, { ...effects[effect], stagger: { amount: spread ?? 0 } }, at);

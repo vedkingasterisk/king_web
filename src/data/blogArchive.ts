@@ -1,4 +1,4 @@
-export interface BlogPost { title: string; date: string; url: string; excerpt: string; image?: string; variants?: string }
+export interface BlogPost { title: string; date: string; url: string; excerpt: string; image?: string; variants?: string; alt?: string }
 
 // Snapshot of the published KingAsterisk article archive.
 export const blogArchive: BlogPost[] = [

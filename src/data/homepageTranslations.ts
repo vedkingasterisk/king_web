@@ -24,6 +24,8 @@ const phrases: Record<string, readonly [spanish: string, french: string, hindi: 
   "Close navigation menu": ["Cerrar menú de navegación", "Fermer le menu de navigation", "नेविगेशन मेनू बंद करें"],
   "Client-server contact center software · Asterisk & VICIdial specialists": ["Software cliente-servidor para centros de contacto · Especialistas en Asterisk y VICIdial", "Logiciel client-serveur de centre de contact · Spécialistes Asterisk et VICIdial", "क्लाइंट-सर्वर संपर्क केंद्र सॉफ़्टवेयर · Asterisk और VICIdial विशेषज्ञ"],
   "WhatsApp Chat": ["Chat de WhatsApp", "Discuter sur WhatsApp", "WhatsApp चैट"],
+  "Play background video": ["Reproducir vídeo de fondo", "Lire la vidéo d’arrière-plan", "बैकग्राउंड वीडियो चलाएँ"],
+  "Pause background video": ["Pausar vídeo de fondo", "Mettre la vidéo d’arrière-plan en pause", "बैकग्राउंड वीडियो रोकें"],
   "Live Demo": ["Demo en vivo", "Démo en direct", "लाइव डेमो"],
   "View Live Demo": ["Ver demo en vivo", "Voir la démo en direct", "लाइव डेमो देखें"],
   "Launch Live Demo": ["Iniciar demo en vivo", "Lancer la démo en direct", "लाइव डेमो शुरू करें"],

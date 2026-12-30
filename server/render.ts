@@ -1,6 +1,12 @@
-import { check, env, origin } from "./core";
+import { check } from "./check";
+import { rewriteAssets } from "./wordpress/html";
 import type { Article, Block } from "./contract";
 import { z } from "zod";
+export const cleanHead = (html: string) =>
+  html.replace(
+    /<title>[^<]*<\/title>|<meta\s+(?:name="description"|property="og:[^"]*")[^>]*>|<link rel="canonical"[^>]*>|<script type="application\/ld\+json">.*?<\/script>/gs,
+    "",
+  );
 export const esc = (value: unknown) =>
   String(value ?? "").replace(
     /[&<>"']/g,
@@ -62,6 +68,10 @@ export function mediaIds(a: Article) {
     }
   }
   walk(a.doc);
+  if (a.importedHtml) rewriteAssets(a.importedHtml, id => {
+    ids.push(z.uuid().parse(id));
+    return "/wp-media/" + id;
+  });
   return [...new Set(ids.filter(Boolean))];
 }
 export type Assets = Record<string, any>;
@@ -72,14 +82,16 @@ export function render(
   published?: Date,
   modified?: Date,
   legacyDay?: string,
+  target = { origin: process.env.ORIGIN!, cdn: process.env.ASSET_URL! },
 ) {
+  const {origin, cdn} = target;
   const t = a.theme,
     outline: string[] = [],
     headings = new Set<string>();
   const url = (v: any) =>
     preview
       ? "/api/v1/media/" + v.media + "/file/" + v.key.split("/").pop()
-      : env.ASSET_URL + "/" + v.key;
+      : cdn + "/" + v.key;
   const picture = (
     id: string,
     alt?: string,
@@ -294,7 +306,14 @@ export function render(
     if (tag === "th") extra += ' scope="col"';
     return "<" + tag + extra + ">" + inside + "</" + tag + ">";
   }
-  const text = node(a.doc),
+  const imported = a.importedHtml ? rewriteAssets(a.importedHtml, (id, kind) => {
+    const asset = assets[id];
+    if(!asset && !Object.keys(assets).length)return "/wp-media/"+id;
+    const file = asset?.files.find((f:any)=>f.mime === (kind==="img"?"image/webp":"video/mp4"));
+    check(file,"Imported media is unavailable");
+    return url(file);
+  }) : "";
+  const text = imported + node(a.doc),
     cover = t.coverStyle === "Hidden" ? "" : picture(a.cover, undefined, true);
   const cta = a.blocks
     .filter((b) => b.kind === "CTA")
@@ -308,7 +327,7 @@ export function render(
       .join("");
   const meta = [
     t.byline && esc(a.author),
-    t.date && esc(legacyDay || published?.toISOString().slice(0, 10) || ""),
+    t.date && esc(legacyDay || a.displayDate || published?.toISOString().slice(0, 10) || ""),
   ]
     .filter(Boolean)
     .join(" · ");

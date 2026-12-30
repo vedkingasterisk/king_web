@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { TextStyle, Color } from "@tiptap/extension-text-style";
@@ -126,6 +127,7 @@ export default function Editor({
   return (
     <>
       <div className="tools" role="group" aria-label="Format document">
+        <Help name="Formatting"/>
         {Object.entries(tools).map(([label, fn]) => (
           <button
             key={label}

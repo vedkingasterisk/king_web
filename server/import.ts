@@ -2,7 +2,7 @@ import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import sanitize from "sanitize-html";
-import { tx, one, check, hash } from "./core";
+import { createHash } from "node:crypto";
 import * as site from "../src/data/siteData";
 import * as company from "../src/data/companyContent";
 import * as details from "../src/data/companyDetails";
@@ -14,8 +14,9 @@ import * as examples from "../src/data/solutionMedia";
 import * as portfolio from "../src/data/portfolioContent";
 import { blogArchive } from "../src/data/blogArchive";
 import { COMPANY_PAGES } from "../src/data/companyRoutes";
-import { SERVICE_PAGES, serviceHref } from "../src/data/serviceRoutes";
-import { SOLUTION_PAGES, solutionHref } from "../src/data/solutionRoutes";
+import { SERVICE_PAGES, SERVICES_INDEX, serviceHref } from "../src/data/serviceRoutes";
+import { SOLUTION_PAGES, SOLUTIONS_INDEX, solutionHref } from "../src/data/solutionRoutes";
+import { projectTours } from "../src/data/projectTours";
 import { PROJECT_PAGES, PUBLIC_PAGES } from "../src/data/publicRoutes";
 import { defaults as websiteGuide } from "../src/guide/registry";
 import sharp from "sharp";
@@ -43,7 +44,10 @@ export const sources: Record<string, unknown> = {
   ...portfolio,
   COMPANY_PAGES,
   SERVICE_PAGES,
+  SERVICES_INDEX,
   SOLUTION_PAGES,
+  SOLUTIONS_INDEX,
+  projectTours,
   PUBLIC_PAGES,
   socialProfiles: {
     LinkedIn: "",
@@ -113,15 +117,19 @@ export const cleanWP = (s: string) =>
     allowedIframeHostnames: ["www.youtube.com", "www.youtube-nocookie.com"],
     transformTags: { h1: "h2" },
   });
-export async function seed(dry: boolean) {
+export async function inventory(archiveDir = ".local/wp") {
   const remote = new Map<string, any>();
-  if (existsSync(".local/wp"))
-    for (const f of await readdir(".local/wp"))
-      for (const p of JSON.parse(await readFile(".local/wp/" + f, "utf8")))
-        if (new URL(p.link).origin === "https://kingasterisk.com")
-          remote.set(pathOf(p.link), p);
+  if (existsSync(archiveDir))
+    for (const f of (await readdir(archiveDir)).filter(name => name.endsWith(".json")).sort())
+      for (const p of JSON.parse(await readFile(join(archiveDir, f), "utf8"))) {
+        if (new URL(p.link).origin !== "https://kingasterisk.com") continue;
+        const path = pathOf(p.link);
+        if (remote.has(path) && JSON.stringify(remote.get(path)) !== JSON.stringify(p))
+          throw Error("Conflicting archive entries for " + path);
+        remote.set(path, p);
+      }
   const paths = blogArchive.map((p) => pathOf(p.url));
-  check(new Set(paths).size === paths.length, "Duplicate archive URL");
+  if (new Set(paths).size !== paths.length) throw Error("Duplicate archive URL");
   const sourcesList = Object.entries(sources);
   const assets = new Map<string, any>();
   const files = (
@@ -130,7 +138,7 @@ export async function seed(dry: boolean) {
   for (const f of files) {
     const file = join(f.parentPath, f.name),
       data = await readFile(file),
-      mime = (await fileTypeFromBuffer(data))?.mime;
+      mime = f.name.endsWith(".svg") ? "image/svg+xml" : (await fileTypeFromBuffer(data))?.mime;
     const meta = mime?.startsWith("image/")
       ? await sharp(data).metadata()
       : undefined;
@@ -140,7 +148,7 @@ export async function seed(dry: boolean) {
       mime,
       width: meta?.width,
       height: meta?.height,
-      checksum: hash(data),
+      checksum: createHash("sha256").update(data).digest("hex"),
     });
   }
   const refs: Record<string, string[]> = {};
@@ -228,8 +236,15 @@ export async function seed(dry: boolean) {
     missing,
     review: paths.length - missing.length,
   };
+  return { summary, refs, sourcesList, assets, imported, additional };
+}
+export async function seed(dry: boolean) {
+  const { summary, refs, sourcesList, assets, imported, additional } = await inventory();
   console.log(summary);
   if (dry) return;
+  const { tx, one, prod } = await import("./core");
+  if (prod && (summary.missing.length || summary.missingLocalRefs.length))
+    throw Error("Incomplete website inventory. Review npm run inventory before seeding.");
   await mkdir(".local", { recursive: true });
   await writeFile(
     ".local/reconciliation.json",
@@ -247,6 +262,11 @@ export async function seed(dry: boolean) {
     ),
   );
   await tx(async (c) => {
+    if (prod) {
+      const target = process.argv.find(s => s.startsWith("--database="))?.slice(11);
+      if (!target || target !== (await one("select current_database() as name", [], c)).name)
+        throw Error("Confirm the production seed target with --database=NAME");
+    }
     for (const path of [
       ...routes,
       ...site.FOOTER_LEGAL_LINKS.filter((p) => p.href.startsWith("https")).map(
@@ -275,7 +295,7 @@ export async function seed(dry: boolean) {
         [path],
       );
       await c.query(
-        `insert into legacy(path,listing,position,wp_id,body,source_date,author_id,state,report) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(path) do update set wp_id=excluded.wp_id,body=excluded.body,source_date=excluded.source_date,author_id=excluded.author_id,state=excluded.state,report=excluded.report where excluded.body is not null and (legacy.state='missing' or (legacy.state='review' and legacy.wp_id=excluded.wp_id and legacy.body=$10 and legacy.body<>excluded.body))`,
+        `insert into legacy(path,listing,position,wp_id,body,source_date,author_id,state,report) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(path) do update set wp_id=excluded.wp_id,body=excluded.body,source_date=excluded.source_date,author_id=excluded.author_id,state=excluded.state,report=excluded.report where not $11::boolean and excluded.body is not null and (legacy.state='missing' or (legacy.state='review' and legacy.wp_id=excluded.wp_id and legacy.body=$10 and legacy.body<>excluded.body))`,
         [
           path,
           listing,
@@ -289,6 +309,7 @@ export async function seed(dry: boolean) {
           wp && body && normalizeWP(wp.content.rendered) !== wp.content.rendered
             ? cleanWP(wp.content.rendered)
             : null,
+          prod,
         ],
       );
     }

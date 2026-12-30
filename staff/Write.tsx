@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useState, useRef, useEffect } from "react";
 import { api, Field, note, params, run, date } from "./shared";
 import {
@@ -111,7 +112,13 @@ export default function Write({
         e.preventDefault();
         run(save);
       }
-      if (e.key === "Escape") {
+      if (
+        e.key === "Escape" &&
+        !(
+          "showPopover" in HTMLElement.prototype &&
+          document.querySelector(".help-pop:popover-open")
+        )
+      ) {
         pick(null);
         show("");
         draw(false);
@@ -276,27 +283,59 @@ export default function Write({
       </div>
       <div className={"writer " + (focus ? "focus" : "")}>
         <section className="paper panel">
-          <input
-            className="title"
-            placeholder="Article title"
-            aria-label="Article title"
-            value={a.title}
-            onChange={(e) => {
-              const title = e.target.value;
-              change({
-                title,
-                ...(!custom.current && slug(title)
-                  ? { path: "/blog/" + slug(title) + "/" }
-                  : {}),
-              });
-            }}
-          />
+          <div className="field-title">
+            <label htmlFor="article-title">Article title</label>
+            <Help name="Article title" />
+          </div>
+          <div className="headline-field" data-title={a.title}>
+            <textarea
+              rows={1}
+              id="article-title"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                  e.preventDefault();
+              }}
+              className="title"
+              placeholder="Article title"
+              aria-label="Article title"
+              value={a.title}
+              onChange={(e) => {
+                const title = e.target.value.replace(/[\r\n]+/g, " ");
+                change({
+                  title,
+                  ...(!custom.current && slug(title)
+                    ? { path: "/blog/" + slug(title) + "/" }
+                    : {}),
+                });
+              }}
+            />
+          </div>
+          {a.importedHtml !== undefined && (
+            <Help name="Imported article HTML" />
+          )}
+          {a.importedHtml !== undefined && (
+            <label className="stack">
+              Imported article HTML
+              <small>
+                Keep the /wp-media/ image references. Use the preview to check
+                your edits. Add new images and blocks below.
+              </small>
+              <textarea
+                rows={20}
+                spellCheck={false}
+                value={a.importedHtml}
+                onChange={(e) => change({ importedHtml: e.target.value })}
+              />
+            </label>
+          )}
           <Editor
             doc={a.doc}
             change={(doc) => change({ doc })}
             choose={choose}
           />
-          <h3>Story blocks</h3>
+          <h3>
+            Story blocks <Help name="Story blocks" />
+          </h3>
           {a.blocks.map((b, i) => (
             <section
               key={i}
@@ -307,7 +346,9 @@ export default function Write({
               onDrop={() => move(drag.current, i)}
             >
               <div className="row">
-                <b>{b.kind}</b>
+                <b>
+                  {b.kind} <Help name={b.kind} />
+                </b>
                 <button disabled={!i} onClick={() => move(i, i - 1)}>
                   ↑
                 </button>
@@ -427,6 +468,10 @@ export default function Write({
                 </button>
               ))}
             </div>
+            <div className="field-title">
+              <strong>{tab}</strong>
+              <Help name={tab} />
+            </div>
             {tab === "Document" && (
               <>
                 <Field
@@ -457,11 +502,34 @@ export default function Write({
                 {property("excerpt", "Archive excerpt", "textarea")}
                 {property("author", "Author")}
                 {property("category", "Category")}
+                {a.additionalCategories && (
+                  <Field
+                    label="Additional categories"
+                    value={a.additionalCategories.join(",")}
+                    on={(v) => change({ additionalCategories: v.split(",") })}
+                  />
+                )}
+                <Field
+                  label="Display date"
+                  type="date"
+                  value={a.displayDate}
+                  on={(v) => change({ displayDate: v || undefined })}
+                />
                 <Field
                   label="Tags, comma separated"
                   value={a.tags.join(",")}
                   on={(s) => change({ tags: s.split(",") })}
                 />
+                <div className="field-title">
+                  Featured image <Help name="Featured image" />
+                </div>
+                {a.cover && (
+                  <img
+                    className="inspector-image"
+                    alt="Selected article cover"
+                    src={"/api/v1/media/" + a.cover}
+                  />
+                )}
                 <button onClick={() => choose((m) => change({ cover: m.id }))}>
                   {a.cover ? "Replace cover" : "Choose cover"}
                 </button>
@@ -553,6 +621,13 @@ export default function Write({
             {tab === "SEO" && (
               <>
                 {property("topic", "Primary topic")}
+                <Field
+                  label="Secondary keywords"
+                  value={a.secondaryKeywords?.join(",") || ""}
+                  on={(v) =>
+                    change({ secondaryKeywords: v ? v.split(",") : [] })
+                  }
+                />
                 {property("seoTitle", "Search title")}
                 {property("description", "Search description", "textarea")}
                 {property("canonical", "Canonical path")}
@@ -585,6 +660,9 @@ export default function Write({
                   "Social description",
                   "textarea",
                 )}
+                <div className="field-title">
+                  Sharing <Help name="Social image" />
+                </div>
                 <button
                   onClick={() => choose((m) => change({ socialImage: m.id }))}
                 >
@@ -592,9 +670,18 @@ export default function Write({
                     ? "Replace social image"
                     : "Choose social image"}
                 </button>
+                {(a.socialImage || a.cover) && (
+                  <img
+                    className="inspector-image"
+                    alt="Social sharing preview"
+                    src={"/api/v1/media/" + (a.socialImage || a.cover)}
+                  />
+                )}
                 <b>{a.socialTitle || a.title}</b>
                 <p>{a.socialDescription || a.description || a.excerpt}</p>
-                <h3>Link suggestions</h3>
+                <h3>
+                  Link suggestions <Help name="Link suggestions" />
+                </h3>
                 {data.links
                   .filter(
                     (l: any) =>
@@ -645,7 +732,9 @@ export default function Write({
               </>
             )}
             <hr />
-            <strong>Preflight</strong>
+            <strong>
+              Preflight <Help name="Preflight" />
+            </strong>
             {[...checks.errors, ...broken.map((s) => "Check link " + s)].map(
               (s, i) => (
                 <span className="danger" key={i}>
@@ -653,6 +742,10 @@ export default function Write({
                 </span>
               ),
             )}
+            {!duplicate &&
+              !broken.length &&
+              !checks.errors.length &&
+              !checks.tips.length && <small>All current checks passed.</small>}
             {duplicate && <span>Duplicate search title</span>}
             {checks.tips.map((s) => (
               <small key={s}>{s}</small>
@@ -679,6 +772,7 @@ export default function Write({
                 {["Phone", "Tablet", "Desktop"][i]}
               </button>
             ))}
+            <Help name="Preview" />
             <button onClick={() => show("")}>Close preview</button>
           </div>
           <iframe title="Article preview" style={{ width }} src={preview} />

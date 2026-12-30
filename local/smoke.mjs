@@ -133,6 +133,9 @@ try {
       viewport: { width: 1280, height: 900 },
       reducedMotion: "reduce",
     });
+    // The route crawl exceeds the normal analytics quota. Exercise the site's
+    // existing opt-out here and leave event delivery to the API tests.
+    await audit.addInitScript(() => localStorage.setItem("king-analytics", "off"));
     const failures = [];
     audit.on("pageerror", (e) =>
       failures.push([new URL(audit.url()).pathname, e.message]),

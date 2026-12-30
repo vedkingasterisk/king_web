@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Film, Play } from "lucide-react";
 import { snapshot } from "../snapshot";
@@ -11,15 +12,17 @@ export function VideoSection() {
   const [videoError, setVideoError] = useState(false);
 
   const handlePlay = () => {
-    setIsPlaying(true);
-    setTimeout(() => {
-      const v = videoRef.current;
-      if (v) {
-        v.play().catch(() => {
-          // If autoplay with sound is blocked or video fails, native controls stay visible
-        });
-      }
-    }, 60);
+    // Mount and play within the tap so mobile browsers keep user activation.
+    flushSync(() => { setVideoError(false); setIsPlaying(true); });
+    const video = videoRef.current;
+    if (!video) return;
+    void video.play().catch(error => {
+      if (error.name === "NotSupportedError") setVideoError(true);
+    });
+    const bounds = video.getBoundingClientRect();
+    if (bounds.top < 90 || bounds.bottom > window.innerHeight) {
+      video.scrollIntoView({ block: "center" });
+    }
   };
 
   return (
@@ -38,7 +41,7 @@ export function VideoSection() {
             className="lg:col-span-7"
           >
             <div className="relative overflow-hidden rounded-3xl border border-[#14263B]/12 bg-[#041426] shadow-[0_32px_75px_-30px_rgba(4,20,38,0.38)]">
-              <div className="aspect-video w-full">
+              <div className={videoError ? "w-full" : "aspect-video w-full"}>
                 {!isPlaying ? (
                   <div className="group relative h-full w-full">
                     <img
@@ -65,26 +68,26 @@ export function VideoSection() {
                           type="button"
                           onClick={handlePlay}
                           aria-label="Play KingAsterisk product video presentation"
-                          className="group/btn relative flex h-20 w-20 items-center justify-center rounded-full bg-[#FF850B] text-white shadow-[0_20px_50px_-10px_rgba(255,133,11,0.85)] transition-transform duration-300 hover:scale-108 sm:h-24 sm:w-24"
+                          className="group/btn relative flex h-14 w-14 items-center justify-center rounded-full bg-[#FF850B] text-white shadow-[0_20px_50px_-10px_rgba(255,133,11,0.85)] transition-transform duration-300 hover:scale-108 sm:h-24 sm:w-24"
                         >
                           <span
                             className="absolute -inset-3 rounded-full border border-white/30 bg-white/10 backdrop-blur-xs transition-transform duration-300 group-hover/btn:scale-110"
                             aria-hidden="true"
                           />
-                          <Play className="relative z-10 ml-1 h-8 w-8 fill-current sm:h-9 sm:w-9" />
+                          <Play className="relative z-10 ml-1 h-6 w-6 fill-current sm:h-9 sm:w-9" />
                         </button>
                       </MagneticButton>
                     </div>
 
                     {/* Clean bottom caption */}
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-5 py-4 text-white sm:px-7 sm:py-5">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-2.5 text-white sm:px-7 sm:py-5">
                       <div className="flex items-center gap-2.5">
                         <Film className="h-4 w-4 text-[#65B7EA]" />
-                        <span className="text-[13.5px] font-semibold">
+                        <span className="text-xs font-semibold sm:text-[13.5px]">
                           Product Highlights Presentation
                         </span>
                       </div>
-                      <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-[10.5px] backdrop-blur-md">
+                      <span className="hidden sm:inline rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-[10.5px] backdrop-blur-md">
                         Play Video
                       </span>
                     </div>
@@ -127,10 +130,10 @@ export function VideoSection() {
                     preload="metadata"
                     poster="/images/kingasterisk/video-poster-640.webp"
                     onError={() => setVideoError(true)}
-                    className="h-full w-full bg-[#041426] object-cover"
+                    className="h-full w-full bg-[#041426] object-contain"
                   >
                     {snapshot.presentation && <source src={snapshot.presentation} type="video/mp4" />}
-                    <source src={SITE_META.videoUrl} type="video/mp4" />
+                    <source onError={() => setVideoError(true)} src={SITE_META.videoUrl} type="video/mp4" />
                     Your browser does not support the video tag.
                   </video>
                 )}

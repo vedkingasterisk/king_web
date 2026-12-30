@@ -6,9 +6,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 const load = (path) => tsImport("../" + path + ".ts", import.meta.url);
 const { defaults, ids, hints, registry, languages, entries } = await load("src/guide/registry");
-const { box, overlaps, dock, restingDock, pinnedDock, clampPosition, place, enoughVisible } =
+const { box, overlaps, dock, restingDock, pinnedDock, clampPosition, place, enoughVisible, flight } =
   await load("src/guide/geometry");
 const { canIntroduce, readSession, hiddenPreference, rememberHidden } = await load("src/guide/policy");
+const { scrollHintsEnabled } = await load("src/guide/sections");
 const { guideEvent, guideSettings } = await load("server/guide");
 
 test("Guide actions have approved IDs, four languages and a dock fallback", () => {
@@ -44,6 +45,18 @@ test("Published settings and anonymous counts accept only the guide contract", (
     { kind: "freeform" },
   ])
     assert(!guideEvent.safeParse({ ...event, ...patch }).success);
+});
+test("Section visits are independent of introductions and respect guide preferences", () => {
+  const {sectionHints, ...existing} = defaults;
+  assert.equal(sectionHints, true);
+  assert(scrollHintsEnabled(existing, false));
+  assert(!scrollHintsEnabled(defaults, true));
+  for (const patch of [{limit:0}, {enabled:false}, {targets:[]}, {sectionHints:false}]) {
+    const settings = {...defaults, ...patch};
+    assert(guideSettings.safeParse(settings).success);
+    assert(!scrollHintsEnabled(settings, false));
+  }
+  assert(!guideSettings.safeParse({...defaults, sectionHints:"yes"}).success);
 });
 test("One introduction per family, two overall, spaced by a minute, never on reduced motion or completed targets", () => {
   const s = { families: ["home"], completed: ["archive"], last: 1000 };
@@ -104,7 +117,7 @@ test("Visibility excludes clipped controls and sticky header occlusion", () => {
   for (const r of [box(10, 75, 120, 44), box(-65, 130, 110, 44), box(10, 770, 120, 44), box(0, 300, 0, 0)])
     assert(!enoughVisible(r, 360, 780, 110));
 });
-test("Clear path, anchored fade, mobile dock and blocked scene", () => {
+test("Visits clear the target, respect reduced motion and stay below the header", () => {
   const t = box(430, 320, 160, 48),
     bubble = box(0, 0, 150, 38);
   const scene = { width: 1200, height: 800, top: 112, left: 16, bottom: 20, size: 72, obstacles: [t] };
@@ -116,13 +129,21 @@ test("Clear path, anchored fade, mobile dock and blocked scene", () => {
   assert(!place({ ...scene, obstacles: [t, wall] }, home, t, bubble).glide);
   const phone = { ...scene, width: 360, size: 60 };
   const side = dock(phone);
-  assert.equal(place(phone, side, box(100, 330, 140, 40), bubble).at, side);
+  const phoneTarget = box(100, 330, 140, 40);
+  const visit = place(phone, side, phoneTarget, bubble);
+  assert.notDeepEqual(visit.at, side);
+  assert(!overlaps(visit.at, phoneTarget));
+  assert.equal(place(phone, side, phoneTarget, bubble, true).at, side);
+  const arc = flight(box(18, 140, 60), box(280, 140, 60), 112);
+  assert(arc.some(b => b.top < 140));
+  assert(arc.every(b => b.top >= 112));
   const cards = [box(0, 0, 360, 600), box(0, 646, 360, 200)];
   const compact = restingDock({ ...phone, obstacles: cards }, cards);
   assert.equal(compact.width, 60);
   assert.equal(compact.height, 44);
   assert(cards.every((card) => !overlaps(compact, card, 0)));
   const dense = { ...phone, obstacles: [box(0, 0, 360, 800)] };
+  assert.deepEqual(restingDock(dense, cards), compact);
   assert.equal(dock(dense), null);
   const action = box(10, 705, 100, 80);
   assert(!overlaps(restingDock(dense, [action]), action));

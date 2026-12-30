@@ -1,3 +1,4 @@
+import "./database-disabled.mjs";
 // Local recovery exercise. Run with writers stopped for a consistent object snapshot.
 import pg from "pg";
 import { spawnSync } from "node:child_process";

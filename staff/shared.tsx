@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Help } from "./Help";
+import { useId, useEffect, useState, type ReactNode } from "react";
 export const admin = location.pathname.startsWith("/admin");
 export const page = location.pathname.split("/")[2] || "overview";
 export const params = new URLSearchParams(location.search);
@@ -56,6 +57,7 @@ export function Field({
   type = "text",
   children,
   disabled = false,
+  detail,
 }: {
   label: string;
   value: any;
@@ -64,16 +66,22 @@ export function Field({
   type?: string;
   children?: ReactNode;
   disabled?: boolean;
+  detail?: string;
 }) {
+  const id = useId();
   const props = {
+    id,
     "aria-label": label,
     disabled,
     value: value ?? "",
     onChange: (e: any) => on(e.target.value),
   };
   return (
-    <label className={type === "checkbox" ? "check" : ""}>
-      {label}
+    <div className={type === "checkbox" ? "field check" : "field"}>
+      <div className="field-title">
+        <label htmlFor={id}>{label}</label>
+        <Help name={label} detail={detail} />
+      </div>
       {options ? (
         <select {...props}>
           {options.map((o) => (
@@ -86,6 +94,7 @@ export function Field({
         <textarea rows={3} {...props} />
       ) : type === "checkbox" ? (
         <input
+          id={id}
           type="checkbox"
           checked={!!value}
           disabled={disabled}
@@ -95,7 +104,7 @@ export function Field({
         <input {...props} type={type} />
       )}
       {children}
-    </label>
+    </div>
   );
 }
 export function Loading({ error }: { error: string }) {

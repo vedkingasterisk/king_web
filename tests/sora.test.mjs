@@ -13,20 +13,34 @@ const article = {
   updated,
   body: "<h2>Provisioning</h2><p>Our provisioning example uses an isolated SIP extension.</p><script>Never index this hidden text</script>",
 };
-const entries = await new Promise((resolve, reject) =>
+const collect = (extra = {}) => new Promise((resolve, reject) =>
   new Worker("./dist/sora-index.mjs", {
     workerData: {
       articles: [article, { ...article, path: "/admin/private/" }],
       sections: {},
       posts: [],
       updated,
+      ...extra,
     },
     execArgv: [],
   })
     .once("message", resolve)
     .once("error", reject),
 );
+const entries = await collect();
 const index = buildIndex(entries);
+test("A migrated blog indexes only the live archive, including when the last post is withdrawn", async () => {
+  assert(entries.some((e) => e.url === "/blog/page/66/"));
+  const post = { title: article.title, date: "2026-12-01", url: article.path, excerpt: article.excerpt };
+  for (const posts of [[post], []]) {
+    const result = await collect({ databaseBlog: true, posts, articles: posts.length ? [article] : [] });
+    const archive = result.filter((e) => e.url.startsWith("/blog/") && e.kind !== "article");
+    assert(archive.length > 0);
+    assert(archive.every((e) => e.url === "/blog/"));
+    assert.equal(archive.some((e) => e.content.includes(post.excerpt)), !!posts.length);
+    assert.equal(result.some((e) => e.url === post.url), !!posts.length);
+  }
+});
 test("Sora indexes page sections, live article HTML and brochure text, excluding non-public paths", () => {
   assert(
     index.entries.every((e) => e.title && e.heading && e.content && Number.isFinite(Date.parse(e.updated))),

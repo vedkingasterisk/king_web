@@ -17,6 +17,7 @@ export type Article = {
   date: string;
 };
 export type Input = {
+  databaseBlog: boolean;
   sections: Record<string, any>;
   updated: string;
   articles: Article[];

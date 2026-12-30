@@ -1,3 +1,4 @@
+import { applySections } from "../snapshot";
 // Each tour follows the original project’s screen order.
 export const projectTours: Record<string, [title: string, description: string][]> = {
   "custom-dialer-theme-1": [
@@ -235,3 +236,4 @@ export const projectTours: Record<string, [title: string, description: string][]
     ["Change Login Details","A key feature of this custom theme is the user-friendly interface for securely changing login credentials. This ensures administrators maintain control over their access while prioritizing security."],
   ],
 };
+applySections({ projectTours });

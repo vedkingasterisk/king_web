@@ -8,8 +8,9 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { snapshot } from "../../src/snapshot";
 import { approvedPath, type Entry, type Input } from "./types";
 
-const { sections, updated, posts, articles } = workerData as Input;
-Object.assign(snapshot, { sections, posts });
+const { sections, updated, posts, articles, databaseBlog } = workerData as Input;
+// This worker renders the archive from a single snapshot without making API requests.
+Object.assign(snapshot, { sections, posts: databaseBlog ? [] : posts });
 const entries: Entry[] = [];
 const normalize = (s: string) => s.replace(/\s+/g, " ").trim();
 function add(
@@ -57,6 +58,7 @@ const { SOLUTION_PAGES, SOLUTIONS_INDEX, solutionHref } = await import("../../sr
 const { COMPANY_PAGES } = await import("../../src/data/companyRoutes");
 const { PUBLIC_PAGES, blogHref } = await import("../../src/data/publicRoutes");
 const { blogArchive } = await import("../../src/data/blogArchive");
+if (databaseBlog) blogArchive.splice(0, blogArchive.length, ...posts);
 const { products, jobs } = await import("../../src/data/companyDetails");
 const { faqGroups, teamGroups } = await import("../../src/data/companyContent");
 const { SITE_META: site } = await import("../../src/data/siteData");
@@ -153,7 +155,7 @@ for (const p of [SOLUTIONS_INDEX, ...SOLUTION_PAGES])
   ]);
 for (const p of PUBLIC_PAGES) {
   if (p.slug === "blog") {
-    for (let i = 1; i <= Math.ceil(blogArchive.length / 6); i++)
+    for (let i = 1; i <= Math.max(1, Math.ceil(blogArchive.length / 6)); i++)
       page(blogHref(i), { ...p, label: i === 1 ? p.label : p.label + " · " + i }, h(Blog, { page: i }));
   } else
     page(

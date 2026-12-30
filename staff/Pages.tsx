@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useState, useEffect } from "react";
 import {
   api,
@@ -15,6 +16,15 @@ import { GuideSettings } from "./GuideSettings";
 const protectedKey =
   /^(companyPhoto|shortBrand|homeUrl|id|slug|index|previewType|icon|iconName|video|image|logoUrl|src|screen|screenshotUrl|original|videoUrl|hero|illustration|directoryImage|heroScreen|variant|type|key|color|gradient|className|brandColor|rating)$/i;
 const destinations: Record<string, string> = {
+  SERVICES_INDEX: "/services/",
+  SERVICE_PAGES: "/services/",
+  SOLUTIONS_INDEX: "/solutions/",
+  SOLUTION_PAGES: "/solutions/",
+  COMPANY_PAGES: "/about-us/",
+  PUBLIC_PAGES: "/contact/",
+  projectTours: "/portfolios/custom-dialer-theme-1/",
+  anniversary: "/about-us/",
+  partner: "/about-us/",
   jobs: "/career/",
   careerIntro: "/career/",
   teamGroups: "/our-team/",
@@ -38,16 +48,87 @@ function title(s: string) {
         .replaceAll("_", " ")
         .toLowerCase();
 }
+function explain(collection: string, field?: string) {
+  const label = title(collection);
+  if (collection.startsWith("seo:")) {
+    const target = collection.slice(4);
+    if (field === "noindex")
+      return (
+        "Enable this to ask search engines to omit " +
+        target +
+        " from results and remove it from the sitemap."
+      );
+    if (field === "description")
+      return (
+        "Summarize the content at " +
+        target +
+        " in a sentence for the page metadata and possible search snippet."
+      );
+    if (field === "title")
+      return (
+        "Name the page and its primary subject for the browser tab and search result at " +
+        target +
+        "."
+      );
+    return (
+      "Set the search appearance of " +
+      target +
+      ". Save and inspect the preview title and metadata before publishing."
+    );
+  }
+  if (collection === "socialProfiles")
+    return "Use the official HTTPS profile for each network. Leave a URL blank to omit it from the footer.";
+  if (collection === "languages")
+    return "Select the languages offered in the header. English remains available. Check each translation in the language switcher.";
+  if (collection === "websiteGuide" || (collection === "settings" && field))
+    return undefined;
+  const place = /NAV$/.test(collection)
+    ? "the site navigation"
+    : collection.startsWith("FOOTER")
+      ? "the site footer"
+      : collection === "settings"
+        ? "reporting, retention and metadata defaults"
+        : collection === "SITE_META"
+          ? "shared site identity and contact details"
+          : destinations[collection]
+            ? "pages such as " + destinations[collection]
+            : "the homepage";
+  if (!field)
+    return (
+      "This collection controls " +
+      label +
+      " on " +
+      place +
+      ". Expand an item, save the draft and check its preview before publishing."
+    );
+  const action = /href|url|link/i.test(field)
+    ? "Use an approved destination and test the link"
+    : /title|label|headline/i.test(field)
+      ? "Keep the visible wording short and check line breaks"
+      : /description|body|text/i.test(field)
+        ? "Write clear supporting copy and check its length"
+        : "Review this value with its surrounding item";
+  return (
+    action +
+    " in " +
+    label +
+    ". Save a draft to preview its effect on " +
+    place +
+    "."
+  );
+}
 function Fields({
   value,
   on,
   name,
   level = 0,
+  collection = name,
 }: {
   value: any;
   on: (v: any) => void;
   name: string;
   level?: number;
+  collection?: string;
 }) {
   if (value === null) return null;
   if (typeof value !== "object") {
@@ -65,6 +146,7 @@ function Fields({
     return (
       <Field
         label={title(name)}
+        detail={explain(collection, name)}
         type={
           typeof value === "boolean"
             ? "checkbox"
@@ -101,6 +183,7 @@ function Fields({
         const child = (
           <Fields
             level={level + 1}
+            collection={collection}
             value={v}
             name={key}
             on={(next) =>
@@ -127,9 +210,17 @@ function Fields({
                     v.headline ||
                     v.project ||
                     v.shortLabel ||
-                    v[0] ||
+                    (typeof v[0] === "string" && v[0]) ||
                     "Item")
                 : title(key)}
+              <Help
+                name={
+                  list
+                    ? title(collection) + " item " + (Number(key) + 1)
+                    : title(key)
+                }
+                detail={explain(collection, key)}
+              />
             </summary>
             {order && (
               <div className="row">
@@ -208,7 +299,9 @@ function Form({ name, refresh }: { name: string; refresh: () => void }) {
     });
   return (
     <div className="panel stack">
-      <h2>{title(name)}</h2>
+      <h2>
+        {title(name)} <Help name={title(name)} detail={explain(name)} />
+      </h2>
       <small>
         Live v{s.live} · Draft v{s.version} ·{" "}
         {draft === undefined ? "Saved" : "Unsaved changes"}
@@ -228,7 +321,9 @@ function Form({ name, refresh }: { name: string; refresh: () => void }) {
           Publish
         </button>
         <details>
-          <summary>History</summary>
+          <summary>
+            History <Help name="History" />
+          </summary>
           {history.map((h: any) => (
             <button
               key={h.version}
@@ -240,18 +335,22 @@ function Form({ name, refresh }: { name: string; refresh: () => void }) {
           ))}
         </details>
       </div>
-      {name === "websiteGuide" ? <GuideSettings value={draft ?? s.data} edit={edit} /> : <div className="row">
-        <Field label="Preview page path" value={path} on={preview} />
-        {/^\/(?:[a-z0-9-]+\/)*$/.test(path) && draft === undefined && (
-          <a
-            href={path + "?sectionPreview=" + encodeURIComponent(name)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Preview saved draft ↗
-          </a>
-        )}
-      </div>}
+      {name === "websiteGuide" ? (
+        <GuideSettings value={draft ?? s.data} edit={edit} />
+      ) : (
+        <div className="row">
+          <Field label="Preview page path" value={path} on={preview} />
+          {/^\/(?:[a-z0-9-]+\/)*$/.test(path) && draft === undefined && (
+            <a
+              href={path + "?sectionPreview=" + encodeURIComponent(name)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Preview saved draft ↗
+            </a>
+          )}
+        </div>
+      )}
       {name === "socialProfiles" && (
         <p>
           Enter official HTTPS profile URLs. Leave an entry blank to hide it
@@ -264,7 +363,9 @@ function Form({ name, refresh }: { name: string; refresh: () => void }) {
           header.
         </p>
       )}
-      {name !== "websiteGuide" && <Fields value={draft ?? s.data} name={name} on={edit} />}
+      {name !== "websiteGuide" && (
+        <Fields value={draft ?? s.data} name={name} on={edit} />
+      )}
     </div>
   );
 }
@@ -314,7 +415,9 @@ export default function Pages() {
         />
         <nav>
           {items
-            .filter((s: any) => title(s.name).toLowerCase().includes(q.toLowerCase()))
+            .filter((s: any) =>
+              title(s.name).toLowerCase().includes(q.toLowerCase()),
+            )
             .map((s: any) => (
               <a
                 key={s.name}

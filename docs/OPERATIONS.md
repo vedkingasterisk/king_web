@@ -23,9 +23,9 @@ The verifier matches the source URL, author ID, title, source day, UTC timestamp
 
 Of the 52 held paths, 44 include externally hosted images, four contain insecure third-party links, three have repeated titles and one contains active content with a text difference. The verifier ignored 81 hidden WordPress copy controls only after matching their text to visible code blocks. The import upgraded three owned image URLs and two registered service links to HTTPS and corrected one malformed URL whose exact destination is present in the archive. Review these against an approved export and obtain rights-cleared replacements or verified source references. Keep protected or unresolved material off public snapshots. Off-domain requests to unresolved paths return a temporary redirect to the original site. Production startup on the main domain is blocked until every archive path has a verified snapshot. The snapshot generator deliberately targets local storage. Do not promote loopback URLs to production.
 
-## Repeat an import
+## Previous rehearsal procedure (disabled)
 
-Start the local stack from the repository root. Back up populated environments first. The following commands assume authorized, read-only access to public KingAsterisk content. Existing cached WordPress pages are reused. Preserve the entire cache as one dated source set when refreshing.
+These commands document the earlier isolated run only. Do not use them on production. Follow the read-only inspection and deployment sections below.
 
 ```sh
 node scripts/wordpress.mjs
@@ -72,9 +72,19 @@ Keep private originals, staging, draft variants and résumés in a private bucke
 
 ## Backup and recovery
 
-For a consistent local backup, pause edits and uploads, drain the worker, stop the launcher and start `npm run infra` alone. In a second terminal run `npm run backup`. Record its generated ID privately and use `npm run restore -- BACKUP_ID` with that value. Both tools enforce loopback database access. Backup runs a repeatable-read table export, copies the local object tree and writes a SHA-256 manifest. Recovery creates a new database and object directory, applies migrations, imports in dependency order, rebinds published and scheduled revisions, resets sequences and checks table counts and the object digest. It never swaps the running database.
+Use the host’s managed PostgreSQL backup and recovery tools and object versioning. Verify restores to a separate remote target. Local database commands are disabled.
 
 The rehearsal omits active sessions, verification tokens and preview grants. Keep backups protected as sensitive data. Do not expose `.local`, including captured mail and test files. Production requires separate encrypted backups, independent object version protection, point-in-time database recovery, managed secret recovery and a tested restoration into a non-delivering environment. Disable outbound email and review pending jobs before starting any restored worker.
+
+## Inspect an existing database
+
+Run `npm run inventory` from the private operator workspace with the approved WordPress JSON export in `.local/wp/`. This command reads local files only. It checks source coverage, independently of article approval and storage delivery.
+
+Use `npm run inventory -- --archive=PATH` to check every owned remote original against a trusted local recovery snapshot. The media importer also accepts `--remote --archive=PATH` to read those originals locally without fetching from the old site. Run from a private workstation. Keep the backup off the web server.
+
+Use a remote PostgreSQL hostname, explicit username and database name, and a trusted TLS certificate. The API, worker and inspection tool reject loopback and socket connections. For inspection, supply a read-only `DATABASE_URL` through the process environment or a private `.local/hostinger.env`. Keep this file outside the release. Run `npm run db:inspect -- --database=NAME` with the expected database name. The command verifies the target, reads migration checksums and returns aggregate counts inside a read-only transaction. A nonzero exit requires review. Check backup availability, bucket contents, worker supervision and SMTP separately.
+
+After explicit write authorization and backup verification, production seeding requires `npm run seed -- --database=NAME` with the production configuration supplied separately. It preserves existing sections and legacy rows. The seed only inventories media. Transfer and verify originals separately. Never point the local emulator, rehearsal, or restore commands at a live database.
 
 ## Deployment and rollback checklist
 

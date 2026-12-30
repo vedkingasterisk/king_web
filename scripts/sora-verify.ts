@@ -2,17 +2,18 @@
 import assert from "node:assert/strict";
 import Fastify from "fastify";
 import rateLimit from "@fastify/rate-limit";
-import { pool, origin } from "../server/core";
+import { pool, origin, tx } from "../server/core";
 import { security } from "../server/security";
 import { soraRoutes } from "../server/sora/api";
-import { library } from "../server/sora/library";
+import { createLibrary } from "../server/sora/library";
 import { answer, fallback } from "../server/sora/search";
 
 assert(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
 const app = Fastify();
 security(app);
 await app.register(rateLimit, { global: false });
-soraRoutes(app);
+const library = createLibrary({ query: pool.query.bind(pool), transaction: tx });
+soraRoutes(app, library);
 try {
   const index = await library();
   const sitemap = await fetch(origin + "/sitemap.xml", { redirect: "error" });
@@ -27,7 +28,7 @@ try {
     [],
   );
   console.log(paths.length, "sitemap pages,", index.entries.length, "passages,", covered.size, "sources");
-  const post = (payload: Record<string, string>, ip = "127.0.0.1", site = origin) =>
+  const post = (payload: Record<string, unknown>, ip = "127.0.0.1", site = origin) =>
     app.inject({
       method: "POST",
       url: "/api/v1/sora",
@@ -43,7 +44,7 @@ try {
     { message: "hi", prompt: "do something else" },
     { message: "hi", previous: "//other.example/" },
   ]) {
-    assert.equal((await post(body as Record<string, string>)).statusCode, 400);
+    assert.equal((await post(body)).statusCode, 400);
   }
   for (const message of [
     "Show me Predictive Dialer",

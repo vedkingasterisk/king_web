@@ -130,18 +130,23 @@ for(const width of [1440,390]) for(const [index,url] of urls.entries()){
     if(index===5){
       const toggle=letter=>root.getByRole("switch",{name:"Carrier "+letter+" availability"}).click();
       const decision=fragment=>text(".route-grid [role=status]",fragment);
+      await text(".carrier-options [data-picked=true]","Carrier B");
       await decision("Carrier B");await toggle("B");await decision("North → Carrier C");
+      await text(".carrier-options [data-picked=true]","Carrier C");
       await hit("Preferred carrier");await decision("North → Carrier A");
       await toggle("C");await toggle("A");await decision("No eligible route");
+      assert.equal(await root.locator(".carrier-map [data-picked=true]").count(),0);
       assert.equal(await root.locator("[data-winner=true]").count(),0);
       await hit("Reset");await hit("South");await decision("South → Carrier C");await hit("Preferred carrier");await decision("South → Carrier B");
       assert.deepEqual(await root.locator("tbody th").allInnerTexts(),["Carrier A","Carrier B","Carrier C"]);
     }
     if(index===6){
       await text(".amount","$0.20");await hit("60/6");await text(".amount","$0.11");
+      await text(".bill-comparison [data-selected=true]","$0.11");
       const seconds=root.getByLabel("Answered seconds");
       for(const invalid of ["","-1","a","1.5","86401"]){await seconds.fill(invalid);await text(".amount","whole seconds");}
       await hit("Reset");await root.getByLabel("Connection status").selectOption("Unanswered");await text(".amount","$0.00");
+      assert.deepEqual(await root.locator(".bill-comparison strong").allTextContents(),["$0.00","$0.00"]);
       await root.getByLabel("Rate in USD per minute").fill("oops");await text(".amount","Enter a rate");
     }
     if(index===7){
