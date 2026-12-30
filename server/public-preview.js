@@ -11,7 +11,7 @@ import { buildIndex } from "./sora/search.ts";
 export async function publicPreview(origin) {
   if (process.env.NODE_ENV !== "production" || !/^https:\/\/[a-z0-9-]+\.hostingersite\.com$/.test(origin))
     throw Error("Public preview requires a temporary Hostinger HTTPS origin and NODE_ENV=production");
-  if (process.env.SORA_MODEL_URL || process.env.MYSQL_HOST || process.env.DATABASE_URL)
+  if (process.env.SORA_MODEL_URL || process.env.MYSQL_HOST || (process.env.DATABASE_URL && !/^mysql:\/\/u\d+_kastageapp:[^@]+@(?:localhost|127\.0\.0\.1)(?::3306)?\/u\d+_kastage$/.test(process.env.DATABASE_URL)))
     throw Error("Remove backend connections before starting a public preview");
 
   const app = Fastify({ bodyLimit: 5000, requestTimeout: 30000 });
