@@ -5,7 +5,7 @@ import { twoFactor } from "better-auth/plugins";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { env, prod, origin, pool, driver, tx, type Client } from "./runtime";
-export { env, prod, origin, pool, tx, db, ping, type Client } from "./runtime";
+export { hosted, env, prod, origin, pool, tx, db, ping, type Client } from "./runtime";
 export const rows = async (text: string, values: unknown[] = [], c: Client = pool) =>
   (await c.query(text, values)).rows;
 export const one = async (...args: Parameters<typeof rows>) => (await rows(...args))[0];

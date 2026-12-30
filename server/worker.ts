@@ -3,12 +3,12 @@ import { processFile, remove, put, read } from "./media";
 import { scheduled } from "./posts";
 import nodemailer from "nodemailer";
 import { setTimeout as delay } from "node:timers/promises";
-const mail = prod ? nodemailer.createTransport(env.SMTP_URL!) : undefined;
+const mail = prod && env.SMTP_URL ? nodemailer.createTransport(env.SMTP_URL!) : undefined;
 async function work() {
   const j = await tx(async (c) => {
     const next = await one(
       "select id from jobs where ((state='waiting' and at<=now()) or (state='running' and updated<now()-interval 10 minute)) and ($1 or kind not in ('email','notify')) order by at,id limit 1 for update skip locked",
-      [prod],
+      [!!mail],
       c,
     );
     if (!next) return;
@@ -124,10 +124,10 @@ while (!stop) {
       await enqueue(pool, "summary", {}, "summary-" + hour);
       last = hour;
     }
-    if (!(await work())) await delay(500);
+    if (!(await work())) await delay(env.KING_HOSTINGER_DB === "1" ? 10000 : 500);
   } catch (e: any) {
     console.error("Worker error", e.code || e.name);
     await delay(2500);
   }
 }
-await pool.end();
+if(env.KING_HOSTINGER_DB !== "1") await pool.end();

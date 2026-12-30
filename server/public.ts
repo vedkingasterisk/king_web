@@ -241,6 +241,7 @@ export function publicRoutes(app: FastifyInstance) {
         await guard(req, "admin");
       return res.type("text/html").send(shell("/staff.html"));
     }
+    if (path === "/robots.txt" && new URL(origin).hostname.endsWith(".hostingersite.com")) return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
     if (path === "/robots.txt")
       return res
         .type("text/plain")

@@ -52,7 +52,7 @@ await app.register(multipart, {
 await app.register(files, { root: resolve("dist"), serve: false });
 app.get("/api/v1/health", async () => {
   await ping();
-  return { ok: true };
+  return env.KING_HOSTINGER_DB === "1" ? {ok:true,mode:"staging",database:true} : { ok: true };
 });
 adminRoutes(app);
 postRoutes(app);
@@ -64,6 +64,9 @@ await app.listen({
   host: env.HOST || "127.0.0.1",
 });
 console.log("KingAsterisk", origin);
+if (env.KING_HOSTINGER_DB === "1") {
+  void import("./worker").catch(() => console.error("Staging worker failed to start"));
+}
 process.on("SIGTERM", async () => {
   await app.close();
   await pool.end();

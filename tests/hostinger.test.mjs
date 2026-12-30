@@ -60,3 +60,18 @@ test("Hostinger preview is restricted to public pages and public Sora data", asy
   assert.equal(chat.statusCode, 200);
   assert.ok(JSON.parse(chat.body.trim().split("\n").at(-1)).sources.length);
 });
+
+test("Hosted DB mode only accepts an isolated loopback staging database", async () => {
+  const { hostingerOptions } = await import("../server/hostinger.ts");
+  const env = { KING_HOSTINGER_DB: "1", NODE_ENV: "production", ORIGIN: "https://staging.hostingersite.com",
+    DATABASE_URL: "mysql://u123_kastageapp:sample%40value@localhost:3306/u123_kastage" };
+  const parsed = hostingerOptions(env);
+  assert.equal(parsed.host,"127.0.0.1");
+  assert.equal(parsed.database,"u123_kastage");
+  assert.equal(parsed.password,"sample@value");
+  for(const overrides of [{ KING_HOSTINGER_DB:"0" },{ ORIGIN:"https://kingasterisk.com" },
+      { MYSQL_REHEARSAL:"1" },{ MYSQL_SOCKET:"/tmp/mysql.sock" },
+      { DATABASE_URL:env.DATABASE_URL.replace("localhost","db.example.org") },
+      { DATABASE_URL:env.DATABASE_URL.replace("/u123_kastage","/u123_live") }])
+    assert.throws(()=>hostingerOptions({...env,...overrides}),/Invalid Hostinger/);
+});

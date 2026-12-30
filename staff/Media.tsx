@@ -44,6 +44,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
           await new Promise<void>((resolve, reject) => {
             const request = (xhr.current = new XMLHttpRequest());
             request.open("PUT", url);
+            if (url.startsWith("/api/v1/uploads/")) request.setRequestHeader("Content-Type","application/octet-stream");
             if (new URL(url, location.href).origin === location.origin)
               request.setRequestHeader("X-King", "1");
             request.upload.onprogress = (e) =>

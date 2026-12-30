@@ -127,7 +127,13 @@ export function client(connection: mysql.Pool | mysql.PoolConnection): Client {
     async query(statement, args = []) {
       // Numbered slots permit reuse. Only fixed SQL is supplied by application code.
       const bound: any[] = [];
-      const sql = statement.replace(/\$(\d+)/g, (_, index) => {
+      const dialect = process.env.KING_HOSTINGER_DB === "1"
+        ? statement.replace(/for update of [a-z]+/gi,"for update")
+          .replace(/for share/gi,"lock in share mode")
+          .replace(" as fresh on duplicate key update theme=fresh.theme"," on duplicate key update theme=values(theme)")
+          .replaceAll("utf8mb4_0900_bin","utf8mb4_nopad_bin")
+        : statement;
+      const sql = dialect.replace(/\$(\d+)/g, (_, index) => {
         if (Number(index) < 1 || Number(index) > args.length) throw Error("Missing SQL parameter");
         const value = args[Number(index) - 1];
         bound.push(

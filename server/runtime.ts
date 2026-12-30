@@ -1,3 +1,4 @@
+import { hostingerOptions } from "./hostinger";
 import { client, createDatabase, remoteMysql, lab, type Client } from "./mysql";
 export type { Client } from "./mysql";
 import { drizzle } from "drizzle-orm/mysql2";
@@ -8,6 +9,11 @@ export const env = process.env,
 
 export const origin = z.url().parse(env.ORIGIN);
 if (origin !== new URL(origin).origin) throw Error("Use the exact ORIGIN without a trailing slash");
+export const hosted = prod && env.KING_HOSTINGER_DB === "1";
+if (hosted) {
+  env.ASSET_URL = origin + "/site-media";
+  env.S3_ENDPOINT = origin;
+}
 for (const value of [env.ASSET_URL, env.S3_ENDPOINT]) {
   const url = new URL(z.url().parse(value));
   if (url.username || url.password || url.search || url.hash || (prod && url.protocol !== "https:"))
@@ -16,16 +22,15 @@ for (const value of [env.ASSET_URL, env.S3_ENDPOINT]) {
 if (
   prod &&
   (!origin.startsWith("https://") ||
-    !env.SMTP_URL ||
+    (!hosted && !env.SMTP_URL) ||
     !env.ASSET_URL ||
-    !env.NOTIFY_TO ||
-    !env.SCANNER ||
-    !env.MAIL_FROM ||
+    ((!hosted || env.SMTP_URL) && (!env.NOTIFY_TO || !env.MAIL_FROM)) ||
+    (!hosted && !env.SCANNER) ||
     env.S3_GATE)
 )
   throw Error("Production configuration incomplete");
 export const driver = createDatabase(
-  prod ? await remoteMysql(env) : lab(env),
+  hosted ? hostingerOptions(env) : prod ? await remoteMysql(env) : lab(env),
   Number(env.MYSQL_POOL_SIZE || 10),
 );
 export const pool = {

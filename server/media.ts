@@ -34,6 +34,8 @@ import sharp from "sharp";
 import { fileTypeFromBuffer } from "file-type";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
+import { hosted } from "./runtime";
+import {saveObject,loadObject,publishObject,deleteObject,dbStorageRoutes,uploadedParts} from "./db-storage";
 import { guard } from "./security";
 const Bucket = env.PRIVATE_BUCKET!,
   cdn = env.PUBLIC_BUCKET!,
@@ -56,10 +58,11 @@ if (env.S3_GATE && !prod)
     { step: "build" },
   );
 export const put = (Key: string, Body: Buffer, ContentType: string) =>
-  s3.send(new PutObjectCommand({ Bucket, Key, Body, ContentType }));
+  hosted ? saveObject(Key,Body,ContentType) : s3.send(new PutObjectCommand({ Bucket, Key, Body, ContentType }));
 export const remove = (Key: string) =>
-  s3.send(new DeleteObjectCommand({ Bucket, Key }));
+  hosted ? deleteObject(Key) : s3.send(new DeleteObjectCommand({ Bucket, Key }));
 export async function read(Key: string, limit = max) {
+  if (hosted) return loadObject(Key,limit);
   const head = await s3.send(new HeadObjectCommand({ Bucket, Key }));
   check(
     head.ContentLength && head.ContentLength <= limit,
@@ -72,7 +75,7 @@ export async function read(Key: string, limit = max) {
 }
 export const assetsFor = async (ids: string[], c: Client = pool) => {
   const list = await rows(
-    "select m.id,m.alt,m.caption,m.focus,m.mime,json_arrayagg(json_object('media',v.media,'key',v.key,'width',v.width,'height',v.height,'bytes',v.bytes,'mime',v.mime,'version',v.version)) files from media m join variants v on v.media=m.id and v.version=m.version where m.id in (select item from json_table($1,'$[*]' columns(item char(36) path '$')) j) and m.state='ready' group by m.id",
+    "select m.id,m.alt,m.caption,m.focus,m.mime,json_arrayagg(json_object('media',v.media,'key',v.key,'width',v.width,'height',v.height,'bytes',v.bytes,'mime',v.mime,'version',v.version)) files from media m join variants v on v.media=m.id and v.version=m.version where m.id in (select item from json_table($1,'$[*]' columns(item char(36) path '$')) j) and m.state='ready' group by m.id,m.alt,m.caption,m.focus,m.mime",
     [ids],
     c,
   );
@@ -81,7 +84,8 @@ export const assetsFor = async (ids: string[], c: Client = pool) => {
 export async function release(assets: Record<string, any>) {
   for (const m of Object.values(assets))
     for (const v of m.files)
-      await s3.send(
+      if(hosted) await publishObject(v.key);
+      else await s3.send(
         new CopyObjectCommand({
           Bucket: cdn,
           Key: v.key,
@@ -225,6 +229,7 @@ const meta = z.object({
   focus: z.int().min(0).max(100).default(50),
 });
 export function mediaRoutes(app: FastifyInstance) {
+  if(hosted) dbStorageRoutes(app);
   app.get("/api/v1/media", async (req) => {
     await guard(req);
     return rows(
@@ -329,7 +334,11 @@ export function mediaRoutes(app: FastifyInstance) {
           { length: Math.ceil(bytes / part) },
           (_, i) => Key + "-" + (i + 1),
         );
-        if (localParts) {
+        if (hosted) {
+          check(!upload && m.owner===u.id,"Upload owner required",403);
+          const result=await uploadedParts(c,id,bytes,action);
+          if(result)return result;
+        } else if (localParts) {
           check(!upload);
           if (action === "sign") {
             for (const [i, partKey] of partKeys.entries()) {

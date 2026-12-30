@@ -31,6 +31,7 @@ export function security(app: FastifyInstance) {
     ? new URL(env.VITE_APPLICATION_ENDPOINT, origin).origin
     : "";
   app.addHook("onRequest", async (req, res) => {
+    if (new URL(origin).hostname.endsWith(".hostingersite.com")) res.header("X-Robots-Tag","noindex, nofollow, noarchive");
     const path = req.url.split("?")[0];
     // Only the public homepage embeds the interactive VICIdial portal.
     const demoFrame =

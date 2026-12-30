@@ -26,13 +26,12 @@ export async function browse(db: Query, cdn: string, page: number, q = "", categ
     await db.query(
       `select p.path url,json_unquote(json_extract(p.data,'$.title')) title,json_unquote(json_extract(p.data,'$.excerpt')) excerpt,
     coalesce(json_unquote(json_extract(p.data,'$.displayDate')),date_format(p.published,'%Y-%m-%d')) date,
-    concat($3,'/',image.key) image,image.alt
+    concat($3,'/',(select v.key from variants v where v.media=m.id and m.version=v.version and v.mime='image/webp' order by abs(v.width-768) limit 1)) image,m.alt
     from (select p.id,p.published ` +
         where +
         ` order by p.published desc,p.id limit 6 offset $4) subset
     join published p on p.id=subset.id
-    left join lateral (select v.key,m.alt from media m join variants v on v.media=m.id and m.version=v.version
-      where m.id=nullif(json_unquote(json_extract(p.data,'$.cover')),'') and v.mime='image/webp' order by abs(v.width-768) limit 1) image on true
+    left join media m on m.id=nullif(json_unquote(json_extract(p.data,'$.cover')),'')
     order by p.published desc,p.id`,
       [category, words, cdn, (selected - 1) * 6],
     )
