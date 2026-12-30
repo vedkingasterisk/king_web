@@ -104,7 +104,7 @@ export function VideoSection() {
                     </p>
                     <div className="mt-6 flex flex-wrap justify-center gap-3">
                       <a
-                        href={SITE_META.videoUrl}
+                        href={snapshot.presentation || SITE_META.videoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-orange inline-flex items-center gap-1.5 rounded-xl px-4.5 py-2.5 text-[13.5px] font-semibold"
@@ -132,8 +132,7 @@ export function VideoSection() {
                     onError={() => setVideoError(true)}
                     className="h-full w-full bg-[#041426] object-contain"
                   >
-                    {snapshot.presentation && <source src={snapshot.presentation} type="video/mp4" />}
-                    <source onError={() => setVideoError(true)} src={SITE_META.videoUrl} type="video/mp4" />
+                    <source onError={() => setVideoError(true)} src={snapshot.presentation || SITE_META.videoUrl} type="video/mp4" />
                     Your browser does not support the video tag.
                   </video>
                 )}

@@ -1,3 +1,4 @@
+import { snapshot } from "../snapshot";
 import { ImagePreview } from "./ImagePreview";
 ﻿import { originals, anniversary } from "../data/companyDetails";
 import { motion } from "framer-motion";
@@ -213,7 +214,7 @@ export function CultureGallery() {
                   <ChevronLeft className="size-5" aria-hidden="true" />
                 </button>
                 <ImagePreview className="text-sm underline" alt={album.name}
-                  src={(originals as Record<string,string>)[album.photos[photo]] || album.photos[photo]}>
+                  src={snapshot.gallery?.[album.photos[photo]] || (originals as Record<string,string>)[album.photos[photo]] || album.photos[photo]}>
                   Original
                 </ImagePreview>
                 <span role="status" className="text-sm tabular-nums text-ice">

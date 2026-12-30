@@ -22,7 +22,7 @@ import { assetsFor, put } from "./media";
 import { render, mediaIds, esc, json, cleanHead } from "./render";
 import { routes } from "./import";
 import { SITE_META } from "../src/data/siteData";
-import { jobs } from "../src/data/companyDetails";
+import { jobs, originals } from "../src/data/companyDetails";
 import { blogArchive } from "../src/data/blogArchive";
 import { guideEvent } from "./guide";
 import { event } from "./contract";
@@ -498,6 +498,18 @@ export function publicRoutes(app: FastifyInstance) {
     const blog = migrated && !post && path.startsWith("/blog/") ? await browse(pool,env.ASSET_URL!,page||1) : undefined;
     const covers =
       !migrated && path.startsWith("/blog/") && !post ? await archiveCovers() : undefined;
+    let gallery: Record<string,string> | undefined;
+    if (path === "/our-culture/" && env.KING_HOSTINGER_DB === "1") {
+      const images = await rows(
+        "select m.source,v.key from media m join variants v on v.media=m.id and v.version=m.version join deliveries d on d.media=m.id join site_objects o on o.object_key=v.key where d.id like 'gallery-%' and o.is_public=1 and v.mime='image/webp' and m.state='ready'",
+      );
+      const urls = new Map(images.map(image => [image.source, image.key]));
+      gallery = {};
+      for (const [path, source] of Object.entries(originals)) {
+        const key = urls.get(source);
+        if (key) gallery[path] = env.ASSET_URL + "/" + key;
+      }
+    }
     const presentation =
       path === "/"
         ? await one(
@@ -528,6 +540,7 @@ export function publicRoutes(app: FastifyInstance) {
           verified: verified.map((r) => r.position),
           covers,
           cdn: env.ASSET_URL,
+          gallery,
           presentation: presentation
             ? env.ASSET_URL + "/" + presentation.key
             : undefined,

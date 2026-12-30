@@ -4,6 +4,7 @@ type Snapshot = {
   consent?: boolean;
   cdn?: string;
   presentation?: string;
+  gallery?: Record<string,string>;
   covers?: Record<string, [string, number[]]>;
   count?: number;
   databaseBlog?: boolean;
