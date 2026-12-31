@@ -2,28 +2,7 @@
 
 This describes the source deployment. For the migrated copy, use the [MySQL runbook](MYSQL.md). Do not run the PostgreSQL commands below against MySQL.
 
-## Reconciliation on 24 December 2026
-
-The local checkout was the design and listing baseline. Public WordPress reads provided 395 source records. All 394 listing URLs matched bodies. The additional `/vicidial-customization-company-usa/` was outside the approved archive. It was excluded to preserve the original order and pagination. Position is authoritative, including anomalous dates. New publications precede the archive in stable publication order.
-
-| Inventory | Reconciled |
-|---|---:|
-| Local images, including the document cover | 555 |
-| Local MP4 and brochure PDF | 2 |
-| Unique listing covers | 394, including 388 remote |
-| Owned inline images and video sources | 658 images and 2 MP4s |
-| Additional originals, including culture, brochure and presentation | 61 |
-| Total inventoried paths and unique SHA-256 values | 1,666 and 1,580 |
-| Ready media and preserved PDF paths | 1,664 and 2 |
-| Generated renditions | 4,860 WebP and 4 streamable MP4 |
-| Missing local references or failed media jobs at verification | 0 |
-| Public snapshots and legacy destinations | 342 and 52 |
-
-See [review reasons per URL](legacy-review.json). For current results, `npm run report` writes `.local/import-status.json` and `npm run coverage` generates the field, reference and anchor matrix in `docs/coverage.json`. The two PDF paths preserve access to the local and original destinations. Reference counts in the report cover structured collections. CSS, dynamically constructed paths and code references need separate inspection. There are 103 distinct external inline image URLs outside the authorized import domain. No third-party image or YouTube content was copied.
-
 The verifier matches the source URL, author ID, title, source day, UTC timestamp, sanitized body and normalized text excluding CSS. It compares links, images, alt attributes, headings, embed targets, captions and tables. It checks processed media before copying variants. The author mapping for WordPress ID 1 uses the [public article's](https://kingasterisk.com/vicidial-webrtc-browser-based-calling/) author metadata, kingasterisk. The local display day follows the approved listing. Machine checks do not confer ownership or constitute final editorial review.
-
-Of the 52 held paths, 44 include externally hosted images, four contain insecure third-party links, three have repeated titles and one contains active content with a text difference. The verifier ignored 81 hidden WordPress copy controls only after matching their text to visible code blocks. The import upgraded three owned image URLs and two registered service links to HTTPS and corrected one malformed URL whose exact destination is present in the archive. Review these against an approved export and obtain rights-cleared replacements or verified source references. Keep protected or unresolved material off public snapshots. Off-domain requests to unresolved paths return a temporary redirect to the original site. Production startup on the main domain is blocked until every archive path has a verified snapshot. The snapshot generator deliberately targets local storage. Do not promote loopback URLs to production.
 
 ## Previous rehearsal procedure (disabled)
 
