@@ -42,7 +42,7 @@ export function HeroSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const slide = HERO_SLIDES[activeIndex];
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
   const isSlideshowPaused = !inView || intro || isPaused || isHovered || prefersReducedMotion;
 
   useEffect(() => {
@@ -79,20 +79,17 @@ export function HeroSection() {
     const video = videoRef.current;
     if (!video) return;
 
+    // The video fills #top, whose observer also tracks tab visibility.
+    if (!inView || intro || isPaused) {
+      video.pause();
+      return;
+    }
     let active = true;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!active) return;
-      if (!entry.isIntersecting || !inView || intro || isPaused) {
-        video.pause();
-      } else {
-        video.muted = true;
-        void video.play().catch(error => {
-          if (active && error.name !== "AbortError") setShowPlay(true);
-        });
-      }
+    video.muted = true;
+    void video.play().catch(error => {
+      if (active && error.name !== "AbortError") setShowPlay(true);
     });
-    observer.observe(video);
-    return () => { active = false; observer.disconnect(); };
+    return () => { active = false; };
   }, [inView, intro, isPaused, loadVideo]);
 
   function playBackground() {

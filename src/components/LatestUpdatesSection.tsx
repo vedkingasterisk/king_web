@@ -25,8 +25,9 @@ export function LatestUpdatesSection() {
       if (lastTime) {
         remainder += Math.min(now - lastTime, 40) * SCROLL_SPEED / 1000;
         const pixels = Math.floor(remainder);
-        if (pixels && repeat.offsetLeft) {
-          viewport.scrollLeft = (viewport.scrollLeft + pixels) % repeat.offsetLeft;
+        const width = pixels && repeat.offsetLeft;
+        if (width) {
+          viewport.scrollLeft = (viewport.scrollLeft + pixels) % width;
           remainder -= pixels;
         }
       }
@@ -34,13 +35,20 @@ export function LatestUpdatesSection() {
       frame = requestAnimationFrame(advance);
     };
 
-    const observer = new IntersectionObserver(([entry]) => {
+    let visible = false;
+    const sync = () => {
       cancelAnimationFrame(frame);
       lastTime = 0;
-      if (entry.isIntersecting) frame = requestAnimationFrame(advance);
+      if (visible && !document.hidden) frame = requestAnimationFrame(advance);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
     });
     observer.observe(viewport);
+    document.addEventListener("visibilitychange", sync);
     return () => {
+      document.removeEventListener("visibilitychange", sync);
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
