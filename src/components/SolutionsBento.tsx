@@ -115,7 +115,7 @@ export function SolutionsBento() {
                     href={ccSoftware.href}
                     className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#103E70] transition-colors group-hover:text-[#FF850B]"
                   >
-                    <span>Learn more</span>
+                    <span>Learn more<span className="sr-only"> about {ccSoftware.title}</span></span>
                     <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
                   <span className="font-mono text-[11px] text-[#64748B]">
@@ -183,7 +183,7 @@ export function SolutionsBento() {
                   href={customVici.href}
                   className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#FFB45C] transition-colors group-hover:text-white"
                 >
-                  <span>Learn more</span>
+                  <span>Learn more<span className="sr-only"> about {customVici.title}</span></span>
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>
               </div>
@@ -262,7 +262,7 @@ export function SolutionsBento() {
                         rel={item.href.startsWith("/") ? undefined : "noopener noreferrer"}
                         className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#103E70] transition-colors group-hover:text-[#FF850B]"
                       >
-                        <span>Learn more</span>
+                        <span>Learn more<span className="sr-only"> about {item.title}</span></span>
                         <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </a>
                     </div>
@@ -315,7 +315,7 @@ export function SolutionsBento() {
                       href={multiLang.href}
                       className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#FFB45C] transition-colors group-hover:text-white"
                     >
-                      <span>Learn more</span>
+                      <span>Learn more<span className="sr-only"> about {multiLang.title}</span></span>
                       <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </a>
                   </div>
@@ -361,7 +361,7 @@ export function SolutionsBento() {
                 <p className="mt-3 max-w-lg text-[15.5px] leading-[1.7] text-slate-600">{ai.description}</p>
                 <a data-guide-id="tile" href={ai.href} aria-label="Learn more about AI Integration"
                   className="mt-7 inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#103E70]">
-                  <span>Learn more</span><ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <span>Learn more<span className="sr-only"> about {ai.title}</span></span><ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>
               </div>
               <ol className="flex items-center justify-between gap-1 sm:gap-3">

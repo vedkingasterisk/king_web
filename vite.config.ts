@@ -67,11 +67,15 @@ export default defineConfig({
         const homepage = Object.values(bundle).find((item) =>
           item.type === "chunk" && item.facadeModuleId?.endsWith("/src/components/HomePage.tsx"),
         );
-        if (homepage) {
-          index.source = index.source.replace(
-            "</head>",
-            `  <link rel="modulepreload" crossorigin href="/${homepage.fileName}">\n  </head>`,
-          );
+        if (homepage?.type === "chunk") {
+          // Avoid another network round trip for the home screen's static imports.
+          // Do not follow dynamic imports such as motion effects or chat.
+          const html = index.source;
+          const imports = [homepage.fileName, ...homepage.imports]
+            .filter(file => file.endsWith(".js") && !html.includes(`"/${file}"`))
+            .map(file => `  <link rel="modulepreload" crossorigin href="/${file}">`)
+            .join("\n");
+          index.source = html.replace("</head>", imports + "\n  </head>");
         }
       },
     },

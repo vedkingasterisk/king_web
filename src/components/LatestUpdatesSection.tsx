@@ -137,7 +137,7 @@ export function LatestUpdatesSection() {
                 >
                   <a
                     href={post.href}
-                    aria-label={`Read ${post.title}`}
+                    aria-label={`${post.day} ${post.month} · Read ${post.title}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     tabIndex={duplicate ? -1 : undefined}
@@ -192,7 +192,7 @@ export function LatestUpdatesSection() {
                         tabIndex={duplicate ? -1 : undefined}
                         className="inline-flex items-center gap-1 text-[12.5px] font-bold tracking-wider text-[#041426] uppercase transition-colors group-hover:text-[#FF850B]"
                       >
-                        <span>Read More</span>
+                        <span>Read More<span className="sr-only"> about {post.title}</span></span>
                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                       </a>
                     </div>

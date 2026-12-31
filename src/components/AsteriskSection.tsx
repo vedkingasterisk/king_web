@@ -63,7 +63,7 @@ export function AsteriskSection() {
             </p>
 
             {/* Interactive 2-column selectable capability matrix */}
-            <div className="mt-9 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="list">
+            <div className="mt-9 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="group" aria-label="Asterisk capabilities">
               {ASTERISK_CAPABILITIES.map((cap, idx) => {
                 const Icon = CAP_ICONS[idx];
                 const isActive = cap.id === activeCap.id;
