@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "../local/node_modules/playwright/index.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { routes } from "../server/import.ts";
 import { storyboards } from "../src/motion/storyboards.ts";
 import { COMPANY_PAGES } from "../src/data/companyRoutes.ts";
 import { SERVICE_PAGES } from "../src/data/serviceRoutes.ts";
@@ -194,7 +195,7 @@ try {
   const xml = await (await fetch(base + "/sitemap.xml")).text();
   const article = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map((m) => new URL(m[1]).pathname)
-    .find((u) => !u.startsWith("/blog/") && !urls.some(([, path]) => u === path));
+    .find((u) => !routes.includes(u) && !/^\/blog\/page\/\d+\/$/.test(u));
   if (article) urls.push(["article", article]);
   await Promise.all(
     Array.from({ length: 3 }, async () => {

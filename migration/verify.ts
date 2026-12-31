@@ -1,3 +1,4 @@
+import { Temporal } from "@js-temporal/polyfill";
 import assert from "node:assert/strict";
 
 import { spawn } from "node:child_process";
@@ -109,6 +110,22 @@ try {
     "blog?q=King",
   ])
     await admin(path);
+  const eventPath = "/test-" + name + "/";
+  const zone = (await admin("admin/analytics")).zone;
+  const firstDay = Temporal.Now.plainDateISO(zone).subtract({days: 7});
+  const noon = (days: number) => new Date(firstDay.add({days}).toZonedDateTime({timeZone: zone, plainTime: "12:00"}).epochMilliseconds);
+  await pool.query("insert into events(id,path,kind,created) values(uuid(),$1,'view',$2),(uuid(),$1,'article',$3)", [eventPath, noon(0), noon(1)]);
+  for (const days of [1, 7]) {
+    const report = await admin("admin/analytics?start=" + firstDay.toString() + "&end=" + firstDay.add({days: days - 1}).toString() + "&path=" + eventPath);
+    assert.equal(report.daily.length, days);
+    assert.equal(report.daily[0].views, 1);
+    assert.equal(report.daily.reduce((sum: number, row: any) => sum + row.views, 0), report.current.views);
+  }
+  const audit = await admin("admin/audit?pg=1");
+  assert(audit.items.length <= 20 && audit.total >= audit.items.length);
+  await admin("admin/audit?pg=1&q=login");
+  await ed("admin/inbox?kind=inquiry&pg=1", undefined, 403);
+  await anon("media?view=library", undefined, 401);
   const current = (await admin(section + "?name=websiteGuide")).section;
   const initial = current.data;
   guide.version = current.version;
@@ -248,6 +265,19 @@ try {
     blocks: [{ kind: "Video", ids: [video], label: "An owned clip" }],
   };
   const { id } = await ed("posts", { version: 0, data });
+  const findPost = (response: any) => response.posts.find((p: any) => p.id === id);
+  const detail = await ed("posts?view=detail&id=" + id);
+  assert.deepEqual(findPost(await ed("posts?view=write&id=" + id)), detail);
+  assert.equal(findPost(await ed("posts?view=summary")).data.doc, undefined);
+  assert.deepEqual(detail, findPost(await ed("posts")));
+  assert.equal(detail.data.blocks[0].ids[0], video);
+  const library = await ed("media?view=library&state=ready&q=Isolated");
+  assert(library.total >= 1 && library.items.length <= 24);
+  assert(library.items.every((r: any) => r.state === "ready"));
+  await ed("media?view=library&state=unused");
+  const cursor = encodeURIComponent(library.items[0].cursorKey);
+  const next = await ed("media?view=library&state=ready&q=Isolated&cursor=" + cursor);
+  assert(!next.items.some((r: any) => r.id === library.items[0].id));
   const workflow = "posts/" + id + "/workflow",
     preview = "posts/" + id + "/preview";
   const get = (path: string) => fetch(origin + path, { redirect: "manual" });
@@ -347,7 +377,18 @@ try {
     assert(articleGuides.includes('data-guide-id="' + id + '"'));
   await pub(workflow, { version: 2, action: "restore", from: 1 });
   assert.equal((await get("/blog/renamed-" + name + "/")).status, 200);
+  // Check invalidation with an imported catalog, then return to legacy mode.
+  await pool.query("insert into wordpress_imports(wp_id,path,post,source_hash,source,state) values(1,$1,$2,'fixture','{}','imported')", ["/blog/renamed-" + name + "/", id]);
+  const beforeWithdrawal = await get("/");
+  const tag = beforeWithdrawal.headers.get("etag");
+  assert(tag);
+  assert((await beforeWithdrawal.text()).includes(id));
+  assert.equal((await fetch(origin + "/", {headers: {"if-none-match": tag}})).status, 304);
   await pub(workflow, { version: 3, action: "withdraw" });
+  const changed = await fetch(origin + "/", {headers: {"if-none-match": tag}});
+  assert.equal(changed.status, 200);
+  assert(!(await changed.text()).includes(id));
+  await pool.query("delete from wordpress_imports where wp_id=1 and post=$1", [id]);
   assert.equal((await get("/blog/renamed-" + name + "/")).status, 410);
   assert(!(await (await get("/sitemap.xml")).text()).includes("/blog/renamed-" + name + "/"));
   console.log("Publication, restart, schedule, redirect, restore, withdrawal and pagination OK");
@@ -390,6 +431,11 @@ try {
   const inquiry = (await admin("admin/inbox?kind=inquiry")).items.find(
     (r: any) => r.details.email === body.email,
   );
+  const paged = await admin("admin/inbox?kind=inquiry&pg=1&q=" + encodeURIComponent(body.email));
+  assert(paged.items.some((r: any) => r.id === inquiry.id));
+  const day = inquiry.created.slice(0, 10);
+  const filtered = await admin("admin/inbox?kind=inquiry&pg=1&day=" + day + "&status=" + inquiry.status);
+  assert(filtered.items.some((r: any) => r.id === inquiry.id));
   const details = {
     id: inquiry.id,
     assigned: null,

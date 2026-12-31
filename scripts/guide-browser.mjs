@@ -739,6 +739,11 @@ try {
       const p = await page(id === "search" ? 1920 : 1440, false, "en", path === "/");
       try {
         await go(p, path);
+        // The callback submit button sits below the contact hero. Bring it into
+        // view just as a visitor scrolling to the form would, without opening chat.
+        if (id === "prepare") {
+          await p.locator('[data-guide-id="prepare"]').evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        }
         if (id === "compare") {
           await p.waitForTimeout(900);
           await show(p, id);
