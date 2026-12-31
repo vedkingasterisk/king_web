@@ -14,6 +14,7 @@ dist/
 *.sql
 !server/migrations/*.sql
 !migration/schema.sql
+!migration/indexes/*.sql
 
 # Disposable local build and browser output
 .DS_Store

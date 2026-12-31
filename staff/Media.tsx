@@ -1,24 +1,54 @@
 import { Help } from "./Help";
 import { useRef, useState, useEffect } from "react";
-import { admin, api, Field, Loading, run, useData } from "./shared";
+import { admin, api, Field, Loading, run } from "./shared";
 export const thumb = (m: any) => "/api/v1/media/" + m.id + "/file/" + m.thumb;
 export default function Media({ pick }: { pick?: (m: any) => void }) {
-  const { data, reload, error } = useData("media");
   const [q, search] = useState(""),
     [status, filter] = useState(pick ? "ready" : ""),
     [progress, set] = useState(""),
     [count, more] = useState(24),
+    [revision, refresh] = useState(0),
+    [data, setData] = useState<any>(),
+    [error, fail] = useState(""),
+    [loading, wait] = useState(false),
     [alt, describe] = useState(""),
     [active, edit] = useState<any>(),
     [file, retry] = useState<File>(),
     [busy, setBusy] = useState(false);
   const xhr = useRef<XMLHttpRequest | null>(null);
+  const reload = () => refresh(n => n + 1);
+  const key = JSON.stringify([q, status, revision]);
   useEffect(() => {
-    if (data?.some((m: any) => m.state === "processing")) {
+    let active = true;
+    const controller = new AbortController();
+    async function load() {
+      wait(true);
+      fail("");
+      let items = data?.key === key ? data.items : [];
+      let cursor = items.length ? data.next : undefined;
+      do {
+        const params = new URLSearchParams({ view: "library", q, state: status });
+        if (cursor) params.set("cursor", cursor);
+        const result = await api("media?" + params, undefined, controller.signal);
+        if (!active) return;
+        items = items.concat(result.items);
+        cursor = result.next;
+        if (!cursor || items.length >= count) {
+          setData({ ...result, key, items });
+          break;
+        }
+      } while (active);
+    }
+    load().catch(e => { if (active) fail(e.message); })
+      .finally(() => { if (active) wait(false); });
+    return () => { active = false; controller.abort(); };
+  }, [key, count]);
+  useEffect(() => {
+    if (!loading && data?.processing) {
       const id = setTimeout(reload, 2500);
       return () => clearTimeout(id);
     }
-  }, [data]);
+  }, [data, loading]);
   async function upload(f: File, previous?: any) {
     if (busy) return;
     setBusy(true);
@@ -75,16 +105,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
     }
   }
   if (!data) return <Loading error={error} />;
-  const items = data.filter(
-    (m: any) =>
-      (!status ||
-        m.state === status ||
-        (status === "unused" &&
-          m.state === "ready" &&
-          !Number(m.uses) &&
-          !m.collections)) &&
-      (m.name + " " + m.alt).toLowerCase().includes(q.toLowerCase()),
-  );
+  const items = data.items;
   const action = (m: any, action: string) =>
     run(async () => {
       if (action === "trash" && !confirm("Move this asset to trash?")) return;
@@ -152,7 +173,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
         )}
       </div>
       <div className="row">
-        <Field label="Search library" value={q} on={search} />
+        <Field label="Search library" value={q} on={v => { search(v); more(24); }} />
         <Field
           label="State"
           options={[
@@ -165,12 +186,12 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
             "trash",
           ]}
           value={status}
-          on={filter}
+          on={v => { filter(v); more(24); }}
         />
         <span>
-          {items.length} files ·{" "}
+          {data.total} files ·{" "}
           {(
-            items.reduce((n: number, m: any) => n + Number(m.bytes), 0) /
+            Number(data.bytes) /
             1048576
           ).toFixed(1)}{" "}
           MB known
@@ -222,7 +243,7 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
         </div>
       )}
       <div className="cards">
-        {items.slice(0, count).map((m: any) => (
+        {items.map((m: any) => (
           <article className="panel stack" key={m.id}>
             {((m.state === "ready" && m.thumb) ||
               (m.source?.startsWith("/") && m.mime?.startsWith("image"))) && (
@@ -308,8 +329,9 @@ export default function Media({ pick }: { pick?: (m: any) => void }) {
         ))}
       </div>
       {!items.length && <p>No matching files.</p>}
-      {items.length > count && (
-        <button onClick={() => more(count + 24)}>Show more</button>
+      {error && <p role="alert">{error}</p>}
+      {data.next && (
+        <button disabled={loading} onClick={() => more(count + 24)}>Show more</button>
       )}
     </>
   );

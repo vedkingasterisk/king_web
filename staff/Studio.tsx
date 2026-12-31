@@ -125,7 +125,22 @@ function Directory({ data, reload }: { data: any; reload: () => void }) {
   );
 }
 export default function Studio({ user }: { user: any }) {
-  const { data, error, reload } = useData("posts");
+  if (page === "media")
+    return (
+      <>
+        <h1>
+          Media library <Help name="Media library" />
+        </h1>
+        <Media />
+      </>
+    );
+  return <Articles user={user} />;
+}
+
+function Articles({ user }: { user: any }) {
+  const endpoint = page === "write" ? "posts?view=write&id=" + encodeURIComponent(params.get("id") || "")
+    : page === "checks" ? "posts" : "posts?view=summary";
+  const { data, error, reload } = useData(endpoint);
   const [filters, set] = useState(Object.fromEntries(params)),
     [selected, select] = useState<string[]>([]);
   if (!data) return <Loading error={error} />;
@@ -138,15 +153,6 @@ export default function Studio({ user }: { user: any }) {
         data={data}
         initial={posts.find((p) => p.id === params.get("id"))}
       />
-    );
-  if (page === "media")
-    return (
-      <>
-        <h1>
-          Media library <Help name="Media library" />
-        </h1>
-        <Media />
-      </>
     );
   if (menus[page])
     return (
@@ -188,6 +194,11 @@ export default function Studio({ user }: { user: any }) {
   );
   const action = (p: any, task: string) =>
     run(async () => {
+      if (task === "Duplicate" || task === "Quick edit") {
+        const current = await api("posts?view=detail&id=" + p.id);
+        if (current.version !== p.version) throw Error("Record changed. Reload.");
+        p = current;
+      }
       if (task === "Duplicate")
         await api("posts", {
           version: 0,

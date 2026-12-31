@@ -24,6 +24,51 @@ const team = () =>
   rows(
     'select s.id,s.role,s.active,s.created,u.email,u.`twoFactorEnabled` mfa,(select count(*) from session where `userId`=s.id and `expiresAt`>now()) sessions from staff s join `user` u on s.id=u.id order by s.created',
   );
+const ledgerQuery = z.object({
+  pg: z.coerce.number().int().min(1).max(10000000),
+  q: z.string().max(1000).default(""),
+  zone: z.string().max(100).default("UTC"),
+  status: z.string().max(48).default(""),
+  day: z.union([z.literal(""), z.iso.date()]).default(""),
+});
+
+// Preserve searches across the exact localized columns visible to the user.
+// An unfiltered page only needs a count and a slice. When matching formatted
+// dates, scan small projections in bounded batches and fetch only matching IDs.
+async function ledger(
+  input: z.infer<typeof ledgerQuery>, columns: string, source: string, order: string, args: unknown[],
+  format: (row: any) => unknown[],
+) {
+  const { q, zone, pg } = input;
+  const offset = (total: number) => Math.min(pg - 1, Math.max(0, Math.ceil(total / 20) - 1)) * 20;
+  if (!q) {
+    const { total } = await one("select count(*) total" + source, args);
+    const items = await rows(columns + source + order + " limit 20 offset $" + (args.length + 1), [...args, offset(total)]);
+    return { total, items };
+  }
+  let dates: Intl.DateTimeFormat;
+  try {
+    dates = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: zone });
+  } catch {
+    throw Object.assign(Error("Invalid timezone"), {statusCode: 400});
+  }
+  const needle = q.toLowerCase();
+  let total = 0, last: any[] = [];
+  const selected = [];
+  for (let start = 0; ; start += 200) {
+    const chunk = await rows(columns + source + order + " limit 200 offset $" + (args.length + 1), [...args, start]);
+    for (const r of chunk) {
+      const values = [r.created ? dates.format(r.created) : "—", ...format(r)];
+      if (!values.filter(v => typeof v !== "object").join(" ").toLowerCase().includes(needle)) continue;
+      if (total % 20 === 0) last = [];
+      last.push(r);
+      if (Math.floor(total / 20) === pg - 1) selected.push(r);
+      total++;
+    }
+    if (chunk.length < 200) break;
+  }
+  return { total, items: selected.length ? selected : last };
+}
 export function adminRoutes(app: FastifyInstance) {
   app.get(prefix + "analytics", async (req) => {
     await guard(req, "admin");
@@ -126,6 +171,10 @@ export function adminRoutes(app: FastifyInstance) {
   });
   app.get(prefix + "audit", async (req) => {
     await guard(req, "admin");
+    if ((req.query as any).pg) return ledger(ledgerQuery.parse(req.query),
+      "select a.id,a.created,a.action,a.target,u.email",
+      ' from (select id,created,actor,action,target from audit order by id desc limit 1000) a left join `user` u on u.id=a.actor', ' order by a.id desc',
+      [], r => [r.email, r.action, r.target]);
     return rows(
       'select a.*,u.email from audit a left join `user` u on u.id=a.actor order by a.id desc limit 1000',
     );
@@ -134,13 +183,25 @@ export function adminRoutes(app: FastifyInstance) {
     const actor = await guard(req, "admin"),
       kind = z.enum(["inquiry", "application"]).parse((req.query as any).kind);
     await log(pool, actor.id, "open inbox", kind);
-    return {
-      team: await team(),
-      items: await rows(
-        "select s.*,a.mime,j.state delivery,j.id job from submissions s left join attachments a on a.submission=s.id left join jobs j on j.unique_key=s.id where s.kind=$1 order by s.created desc",
-        [kind],
-      ),
-    };
+    const staff = await team();
+    const select = "select s.*,a.mime,j.state delivery,j.id job from submissions s left join attachments a on a.submission=s.id left join jobs j on j.unique_key=s.id";
+    const order = " order by s.created desc,s.id desc";
+    if (!(req.query as any).pg)
+      return { team: staff, items: await rows(select + " where s.kind=$1" + order, [kind]) };
+    const input = ledgerQuery.parse(req.query);
+    const filter = " where s.kind=$1" + (input.status ? " and s.status=$2" : "") +
+      (input.day ? " and s.created >= $3 and s.created < date_add($3,interval 1 day)" : "");
+    const managers = new Map(staff.filter(u => u.active && ["owner","admin"].includes(u.role)).map(u => [u.id,u.email]));
+    const result = await ledger(input,
+      "select s.id,s.created,s.source,s.status,s.assigned," +
+      "json_unquote(json_extract(s.details,'$.name')) name,json_unquote(json_extract(s.details,'$.email')) email," +
+      "json_unquote(json_extract(s.details,'$.role')) jobRole,j.state delivery",
+      " from submissions s left join jobs j on j.unique_key=s.id" + filter, order,
+      [kind, input.status, input.day],
+      r => [r.name, r.email, r.source, r.jobRole || "—", r.status, managers.get(r.assigned) || "—", r.delivery]);
+    const ids = result.items.map(item => item.id);
+    const items = ids.length ? await rows(select + " where s.kind=$1 and s.id in (select convert(item using ascii) collate ascii_bin from json_table($2,'$[*]' columns(item char(36) path '$')) t)" + order, [kind, ids]) : [];
+    return { team: staff, total: result.total, items };
   });
   app.get(prefix + "attachment/:id", async (req, res) => {
     const actor = await guard(req, "admin"),

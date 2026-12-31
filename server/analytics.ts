@@ -75,21 +75,22 @@ export async function analytics(query: unknown) {
     `select path label,count(*) views from (select path,row_number() over(partition by session order by created,id) rn from events where kind in ('view','article') and created>=$1 and created<$2) l where rn=1 group by path order by views desc limit 12`,
     [first, last],
   );
+  // Build local midnight boundaries with Temporal so DST and non-hour offsets
+  // work without relying on MySQL time-zone tables. Return at most one row/day.
+  const boundaries = Array.from({ length: span.days - 1 }, (_, i) => at(a.add({ days: i + 1 })));
+  const bucket = boundaries.length
+    ? "interval(to_seconds(created)," + boundaries.map((_, i) => "to_seconds($" + (i + 4) + ")").join(",") + ")"
+    : "cast(0 as signed)";
   const dailyRows = await rows(
-    "select created from events where created>=$1 and created<$2 and kind in ('view','article') and ($3='' or path=$3)",
-    [first, last, path],
+    "select " + bucket + " day_index,count(*) views from events " +
+    "where created>=$1 and created<$2 and kind in ('view','article') and ($3='' or path=$3) group by day_index",
+    [first, last, path, ...boundaries],
   );
-  const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: zone });
-  const counts = new Map<string, number>();
-  for (const row of dailyRows) {
-    const key = fmt.format(row.created);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
+  const counts = new Map(dailyRows.map(r => [Number(r.day_index), Number(r.views)]));
   const daily = dailyRows.length
-    ? Array.from({ length: span.days }, (_, i) => {
-        const label = a.add({ days: i }).toString();
-        return { label, views: counts.get(label) ?? 0 };
-      })
+    ? Array.from({ length: span.days }, (_, i) => ({
+        label: a.add({ days: i }).toString(), views: counts.get(i) ?? 0,
+      }))
     : [];
   return {
     zone,

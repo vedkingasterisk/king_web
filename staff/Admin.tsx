@@ -46,27 +46,42 @@ function useFilter(k: string, initial = "") {
     },
   ] as const;
 }
+function useLedger(path: string) {
+  const [q, search] = useFilter("q"), [index, change] = useFilter("pg", "1");
+  const pg = String(Math.min(10000000, Math.max(1, parseInt(index) || 1)));
+  const query = new URLSearchParams({q, pg, zone: Intl.DateTimeFormat().resolvedOptions().timeZone});
+  const state = useData(path + (path.includes("?") ? "&" : "?") + query);
+  return { ...state, q, search, index: pg, change };
+}
 function Ledger({
   headers,
   rows,
   name,
   allow = false,
+  remote,
+  exportRows,
 }: {
   headers: string[];
   rows: any[][];
   name: string;
   allow?: boolean;
+  remote?: ReturnType<typeof useLedger>;
+  exportRows?: () => Promise<any[][]>;
 }) {
-  const [q, search] = useFilter("q"),
-    [index, change] = useFilter("pg", "1");
-  const matches = rows.filter((row) =>
+  const [localQ, localSearch] = useFilter("q"),
+    [localIndex, localChange] = useFilter("pg", "1");
+  const { q, search, index, change } = remote ?? {
+    q: localQ, search: localSearch, index: localIndex, change: localChange,
+  };
+  const matches = remote ? rows : rows.filter((row) =>
     row
       .filter((v) => typeof v !== "object")
       .join(" ")
       .toLowerCase()
       .includes(q.toLowerCase()),
   );
-  const max = Math.max(1, Math.ceil(matches.length / 20)),
+  const total = remote?.data?.total ?? matches.length;
+  const max = Math.max(1, Math.ceil(total / 20)),
     i = Math.min(max, Math.max(1, parseInt(index) || 1));
   return (
     <>
@@ -79,25 +94,23 @@ function Ledger({
             change("1");
           }}
         />
-        <span className="grow">{matches.length} records</span>
+        <span className="grow">{total} records</span>
         {allow && (
           <button
             disabled={!matches.length}
-            onClick={() => {
-              if (confirm("Download the filtered records?"))
-                csv(name, [
-                  headers,
-                  ...matches.map((row) =>
-                    row.map((v) => (typeof v === "object" ? "" : v)),
-                  ),
-                ]);
-            }}
+            onClick={() => run(async () => {
+              if (!confirm("Download the filtered records?")) return;
+              const values = exportRows ? await exportRows() : matches;
+              csv(name, [headers, ...values.map(row =>
+                row.map(v => typeof v === "object" ? "" : v))]);
+            })}
           >
             Export CSV
           </button>
         )}
       </div>
-      <Table headers={headers} rows={matches.slice((i - 1) * 20, i * 20)} />
+      {remote?.error && <p role="alert">{remote.error}</p>}
+      <Table headers={headers} rows={remote ? matches : matches.slice((i - 1) * 20, i * 20)} />
       <div className="row">
         <button disabled={i === 1} onClick={() => change(String(i - 1))}>
           Previous
@@ -292,16 +305,34 @@ function Traffic() {
   );
 }
 function Inbox({ owner }: { owner: boolean }) {
-  const { data, error, reload } = useData(
-    "admin/inbox?kind=" + (page === "inquiries" ? "inquiry" : "application"),
-  );
   const [record, select] = useState<any>(),
     [status, filter] = useFilter("status"),
     [day, setDay] = useFilter("day");
+  const path = "admin/inbox?kind=" + (page === "inquiries" ? "inquiry" : "application");
+  const ledger = useLedger(path + "&" + new URLSearchParams({status, day}));
+  const { data, error, reload } = ledger;
   if (!data) return <Loading error={error} />;
   const managers = data.team.filter(
     (s: any) => s.active && ["owner", "admin"].includes(s.role),
   );
+  const row = (r: any) => [
+    date(r.created),
+    r.details.name,
+    r.details.email,
+    r.source,
+    r.details.role || "—",
+    r.status,
+    managers.find((m: any) => m.id === r.assigned)?.email || "—",
+    r.delivery,
+    <button
+      onClick={() => {
+        select(r);
+        scrollTo(0, 0);
+      }}
+    >
+      Review
+    </button>,
+  ];
   const save = (remove = false) =>
     run(async () => {
       if (
@@ -414,30 +445,16 @@ function Inbox({ owner }: { owner: boolean }) {
           "Mail",
           "Open",
         ]}
-        rows={data.items
-          .filter(
-            (r: any) =>
-              (!status || r.status === status) &&
-              (!day || r.created.startsWith(day)),
-          )
-          .map((r: any) => [
-            date(r.created),
-            r.details.name,
-            r.details.email,
-            r.source,
-            r.details.role || "—",
-            r.status,
-            managers.find((m: any) => m.id === r.assigned)?.email || "—",
-            r.delivery,
-            <button
-              onClick={() => {
-                select(r);
-                scrollTo(0, 0);
-              }}
-            >
-              Review
-            </button>,
-          ])}
+        remote={ledger}
+        rows={data.items.map(row)}
+        exportRows={async () => {
+          // Only request all records for an explicit, owner-confirmed CSV export.
+          const all = await api(path);
+          return all.items.filter((r: any) =>
+            (!status || r.status === status) && (!day || r.created.startsWith(day)))
+            .map(row).filter((values: any[]) => values.filter(v => typeof v !== "object")
+              .join(" ").toLowerCase().includes(ledger.q.toLowerCase()));
+        }}
       />
     </>
   );
@@ -640,12 +657,14 @@ function Operations() {
   );
 }
 function Audit() {
-  const { data, error } = useData("admin/audit");
+  const ledger = useLedger("admin/audit");
+  const { data, error } = ledger;
   return data ? (
     <Ledger
       name="activity"
+      remote={ledger}
       headers={["Time", "Actor", "Action", "Target"]}
-      rows={data.map((r: any) => [
+      rows={data.items.map((r: any) => [
         date(r.created),
         r.email,
         r.action,

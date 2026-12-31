@@ -14,6 +14,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   env,
+  hosted,
   check,
   pool,
   rows,
@@ -34,7 +35,6 @@ import sharp from "sharp";
 import { fileTypeFromBuffer } from "file-type";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
-import { hosted } from "./runtime";
 import {saveObject,loadObject,publishObject,deleteObject,dbStorageRoutes,uploadedParts} from "./db-storage";
 import { guard } from "./security";
 const Bucket = env.PRIVATE_BUCKET!,
@@ -232,9 +232,35 @@ export function mediaRoutes(app: FastifyInstance) {
   if(hosted) dbStorageRoutes(app);
   app.get("/api/v1/media", async (req) => {
     await guard(req);
-    return rows(
-      `select m.*, (select count(distinct post) from media_refs r where r.media=m.id) uses,(select group_concat(distinct collection separator ', ') from source_refs where source=m.source) collections,(select substring_index(substring_index(variants.key,'/',2),'/',-1) from variants where media=m.id and version=m.version and mime='image/webp' order by width limit 1) thumb from media m order by created desc`,
-    );
+    const fields = `(select count(distinct post) from media_refs r where r.media=m.id) uses,
+      (select group_concat(distinct collection separator ', ') from source_refs where source=m.source) collections,
+      (select substring_index(substring_index(variants.key,'/',2),'/',-1) from variants
+        where media=m.id and version=m.version and mime='image/webp' order by width limit 1) thumb`;
+    const order = " order by m.created desc,m.id desc";
+    if ((req.query as any).view !== "library")
+      return rows("select m.*, " + fields + " from media m" + order);
+    const { q, state, cursor } = z.object({
+      q: z.string().max(1000).default(""),
+      state: z.string().max(48).default(""),
+      cursor: z.string().regex(/^(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{6})?\|[a-f0-9-]{36}$/i).optional(),
+    }).parse(req.query);
+    const [created, id] = cursor?.split("|") ?? [];
+    const args = [q.toLowerCase(), state, created, id];
+    const where = " from media m where 1=1" +
+      (state === "unused" ? " and m.state='ready' and not exists(select 1 from media_refs where media=m.id) and not exists(select 1 from source_refs where source=m.source)"
+        : state ? " and m.state=$2" : "") +
+      (q ? " and locate($1,lower(concat(m.name,' ',coalesce(m.alt,'null'))) collate utf8mb4_bin)>0" : "");
+    const after = !cursor ? "" : created
+      ? " and (m.created<$3 or (m.created=$3 and m.id<$4) or m.created is null)"
+      : " and m.created is null and m.id<$4";
+    const totals = await one("select count(*) total,coalesce(sum(m.bytes),0) bytes," +
+      "exists(select 1 from media where state='processing') processing" + where, args);
+    const items = await rows(
+      "select m.id,m.source,m.name,m.mime,m.width,m.height,m.alt,m.caption,m.focus,m.state,m.failure,m.version," +
+      "concat(coalesce(date_format(m.created,'%Y-%m-%d %H:%i:%s.%f'),''),'|',m.id) cursorKey," +
+      fields + where + after + order + " limit 25", args);
+    const next = items.length > 24 ? items[23].cursorKey : null;
+    return { ...totals, items: items.slice(0, 24), next };
   });
   app.post("/api/v1/media", async (req) => {
     const u = await guard(req),

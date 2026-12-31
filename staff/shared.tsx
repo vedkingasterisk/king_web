@@ -12,8 +12,9 @@ export function setParam(key: string, value: string) {
     location.pathname + (params.size ? "?" + params : ""),
   );
 }
-export async function api(path: string, body?: any) {
+export async function api(path: string, body?: any, signal?: AbortSignal) {
   const response = await fetch("/api/v1/" + path, {
+    signal,
     method: body ? "POST" : "GET",
     headers: body ? { "content-type": "application/json", "x-king": "1" } : {},
     body: body ? JSON.stringify(body) : undefined,
@@ -29,7 +30,8 @@ export function useData(path: string) {
   useEffect(() => {
     let active = true;
     fail("");
-    api(path).then(
+    const request = new AbortController();
+    api(path, undefined, request.signal).then(
       (v) => {
         if (active) set(v);
       },
@@ -39,6 +41,7 @@ export function useData(path: string) {
     );
     return () => {
       active = false;
+      request.abort();
     };
   }, [path, revision]);
   return { data, reload: () => refresh((n) => n + 1), error };

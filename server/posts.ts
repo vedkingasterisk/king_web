@@ -20,8 +20,9 @@ import { article, move, preflight, term, type Article } from "./contract";
 import { render, mediaIds } from "./render";
 import { assetsFor, release } from "./media";
 import { z } from "zod";
-const select =
-  "select p.*,r.data,a.path as public_path from posts p join revisions r on r.post=p.id and r.version=p.version left join paths a on a.post=p.id and a.kind='article'";
+const postJoin =
+  " from posts p join revisions r on r.post=p.id and r.version=p.version left join paths a on a.post=p.id and a.kind='article'";
+const select = "select p.*,r.data,a.path as public_path" + postJoin;
 async function lock(c: Client, id: string, version: number) {
   const p = await one(select + " where p.id=$1 for update of p", [id], c);
   check(p, "Unknown post", 404);
@@ -198,7 +199,21 @@ const routeId = (req: any) => z.uuid().parse(req.params.id);
 export function postRoutes(app: FastifyInstance) {
   app.get("/api/v1/posts", async (req) => {
     await guard(req);
-    const posts = await rows(select + " order by p.updated desc");
+    const {view, id} = req.query as Record<string, string>;
+    if (view === "detail") {
+      const post = await one(select + " where p.id=$1", [z.uuid().parse(id)]);
+      check(post, "Article no longer exists", 404);
+      return post;
+    }
+    // Only the selected editor needs a full body. Keep the original API for
+    // validation, which reads the complete document, and for older clients.
+    const projection = view === "write"
+      ? "case when p.id=$1 then r.data else json_object('title',json_unquote(json_extract(r.data,'$.title')),'seoTitle',json_unquote(json_extract(r.data,'$.seoTitle'))) end"
+      : "json_remove(r.data,'$.importedHtml','$.blocks','$.doc','$.theme')";
+    const query = view === "summary" || view === "write"
+      ? "select p.*,a.path public_path," + projection + " data" + postJoin
+      : select;
+    const posts = await rows(query + " order by p.updated desc,p.id", [id || ""]);
     const links = await rows(
       "select a.path,a.post,a.kind,r.destination from paths a left join redirects r on r.path=a.path where a.kind in ('article','redirect','static','legacy')",
     );

@@ -10,6 +10,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { client, createDatabase } from "../../server/mysql";
 export const env = process.env,
   origin = "http://127.0.0.1:5196",
+  hosted = false,
   prod = false;
 if (
   env.ORIGIN !== origin ||
