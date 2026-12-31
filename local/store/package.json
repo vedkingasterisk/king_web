@@ -1,5 +1,5 @@
 {
-  "dependencies": {
-    "s3rver": "^3.7.1"
-  }
+  "name": "king-local-store",
+  "private": true,
+  "type": "module"
 }

@@ -8,7 +8,15 @@ For a staging preview before connecting MySQL, set just NODE_ENV=production, HOS
 
 For the full backend, replace the preview settings with the completed private environment below and explicitly set KING_PUBLIC_PREVIEW=0. There is no automatic fallback on a database failure.
 
-## Private environment
+## Existing Hostinger staging database
+
+For the managed staging site with an already provisioned MariaDB database, preserve its existing private hPanel settings across GitHub deployments. Use `KING_PUBLIC_PREVIEW=0`, `KING_HOSTINGER_DB=1`, the exact HTTPS staging `ORIGIN`, the existing `AUTH_SECRET` and the existing local staging `DATABASE_URL`. The staging guard accepts only a temporary Hostinger domain and the dedicated staging database and user. Do not supply the separate `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, socket or lab variables in this mode.
+
+The staging server reads media from `site_objects` and starts its own worker. Avoid starting a second worker. Verify that `/api/v1/health` returns `ok: true`, `mode: staging` and `database: true`. This confirms database connectivity only. Check the blog and a public media response separately. Confirm scanner and mail availability in Admin Operations before relying on uploads or notifications. Video processing also requires FFmpeg. Configure secrets only in hPanel.
+
+Use a protected backup and verify a restore separately before any schema changes. Switching to the main domain requires a separate reviewed cutover. Keep the domain and data integrity checks enabled.
+
+## Private environment for external MySQL and S3
 
 Use [.env.example](../.env.example) to identify the keys. Import a completed private file using hPanel's Environment variables section. Never commit that file. Delete stale PostgreSQL MIGRATION_URL and DATABASE_URL fields from the old setup when using MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER and MYSQL_PASSWORD. Do not set the old local rehearsal settings. Leave PORT unset unless your provider assigns one explicitly.
 

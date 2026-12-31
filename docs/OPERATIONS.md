@@ -43,7 +43,7 @@ Version 1 uses the matching bundled data. For subsequent versions, the published
 
 ## Delivery and isolation
 
-Keep the S3rver emulator in `local/store` on trusted loopback only. The December 2026 local audit flagged its dependencies. Replace the emulator before shared use and exclude it from deployment.
+The local MySQL rehearsal uses a loopback-only Fastify fixture in `local/store`. Give it a dedicated private object directory and a fresh local gate secret. It supports the rehearsal's signed staging uploads and public variants. Never expose it on a network or use it for production storage.
 
 The downloader accepts only HTTPS KingAsterisk upload paths. It pins public IPv4 lookups, checks redirects, bounds elapsed time and size, and processes two sources at a time. Private staging uses short-lived signed PUTs. Staff files are limited to 256 MiB, with 8 MiB upload parts. Browser URLs must target the reachable object endpoint. The local emulator uses a separate signed gate and local part assembly. Production uses S3 multipart APIs. The local store cannot verify cloud IAM or multipart interoperability.
 
