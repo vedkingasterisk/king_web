@@ -14,7 +14,8 @@ const HomePage = lazy(() => import("./components/HomePage"));
 const ServicesPage = lazy(() => import("./components/ServicesPage"));
 const SolutionsPage = lazy(() => import("./components/SolutionsPage"));
 const PublicPage = lazy(() => import("./components/PublicPage"));
-const BlogPage = lazy(() => import("./components/BlogPage"));
+const BlogPage = lazy(() => snapshot.databaseBlog
+  ? import("./components/BlogListing") : import("./components/BlogPage"));
 const ArticleReader = lazy(() => import("./components/ArticleReader"));
 const PageMotion = lazy(() => import("./motion/PageMotion"));
 

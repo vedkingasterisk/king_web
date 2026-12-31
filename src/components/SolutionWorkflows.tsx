@@ -131,7 +131,10 @@ export function VoiceDevelopment() {
       ]}/>
       <details open>
         <summary>View the VoIP support overview</summary>
-        <img src={media.photos[0]} alt="VoIP agent, SIP connection and call analytics" loading="lazy"/>
+        <img src={media.photos[0]}
+          srcSet={import.meta.env.PROD ? `/images/thumbs${media.photos[0]}.576.webp 576w, /images/thumbs${media.photos[0]}.1152.webp 1152w` : undefined}
+          sizes="(min-width: 1024px) 48vw, 100vw" width={4800} height={3369}
+          decoding="async" alt="VoIP agent, SIP connection and call analytics" loading="lazy"/>
       </details>
     </Chapter>
     <DeliveryProcess diagram={media.photos[1]}/>

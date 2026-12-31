@@ -218,7 +218,11 @@ function parts(page: ServicePageInfo) {
   const content = serviceContent[slug];
   const vicidial = slug === "custom-vicidial";
   const { scenario } = guides[slug];
-  const art = <img className="service-art" src={media.illustration ?? media.hero} loading="lazy" alt="" />;
+  const image = media.illustration ?? media.hero;
+  const art = <img className="service-art" src={image}
+    srcSet={import.meta.env.PROD && image.endsWith("-section.png")
+      ? `/images/thumbs${image}.576.webp 576w, /images/thumbs${image}.1152.webp 1152w` : undefined}
+    sizes="(min-width: 1024px) 48vw, 100vw" loading="lazy" decoding="async" alt="" />;
   const stage = <section id="workflow" aria-label={scenario}><ServiceDemo slug={slug} /></section>;
   const video = <ServiceVideo page={page} />;
   const gallery = <section id="screens" aria-label="Product screens">

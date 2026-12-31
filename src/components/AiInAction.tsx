@@ -156,6 +156,7 @@ function ReadResponse({ text }: { text: string }) {
   );
 }
 
+const agentImage = "/images/solutions/ai-integration-section.png";
 function CallDashboard() {
   const panel = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(objectionPreview);
@@ -266,7 +267,9 @@ function CallDashboard() {
                   <i>
                     <img
                       fetchPriority="high"
-                      src="/images/solutions/ai-integration-section.png"
+                      src={agentImage}
+                      srcSet={import.meta.env.PROD ? [384, 576].map(width => `/images/thumbs${agentImage}.${width}.webp ${width}w`).join(", ") : undefined}
+                      sizes="186px" width={3600} height={3600}
                       alt="Agent with a headset"
                     />
                   </i>

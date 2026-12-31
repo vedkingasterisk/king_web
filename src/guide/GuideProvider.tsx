@@ -1,15 +1,16 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence } from "framer-motion";
+
 import { Character } from "./Character";
-import { Chat } from "./Chat";
-import { useConversation, type Source } from "./conversation";
+import type { Source } from "./conversation";
 import { snapshot } from "../snapshot";
 import { defaults, languages, ui, type Language, type Family, type GuideConfig } from "./registry";
 import { hiddenPreference, rememberHidden } from "./policy";
 import { connect, type Controls, type View } from "./connect";
 import "./guide.css";
 
+const loadChat = () => import("./Chat");
+const ChatSession = lazy(loadChat);
 const config: GuideConfig = snapshot.sections.websiteGuide ?? defaults;
 const destination = "ka.sora.destination";
 type Route = { path: string; family: Family; slug: string };
@@ -21,12 +22,16 @@ export default function GuideProvider(route: Route) {
   const control = useRef<Controls | null>(null);
   const host = useRef<HTMLDivElement>(null);
 
-  const chat = useConversation();
+  const [started, start] = useState(false);
+  const [chat, updateChat] = useState({busy:false, draft:"", speaking:false});
   const [journey, transition] = useState<"opening" | "closing" | null>(null);
   const wasOpen = useRef(false);
   const launch = useRef<{ left: number; top: number } | null>(null);
   const { home, cue, menu, paused, reduced } = view;
   const { path, slug, family } = route;
+  useLayoutEffect(() => {
+    if (menu) start(true);
+  }, [menu]);
   useLayoutEffect(() => {
     const update = () => translate(languages.find((l) => l === document.documentElement.lang) ?? "en");
     update();
@@ -149,6 +154,7 @@ export default function GuideProvider(route: Route) {
           title={ui.move[lang]}
           aria-description={ui.move[lang]}
           aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
+          onPointerDown={() => { void loadChat().catch(() => {}); }}
           onClick={(event) => {
             if (menu) control.current?.close(true);
             else {
@@ -202,21 +208,20 @@ export default function GuideProvider(route: Route) {
           )}
         </div>
       )}
-      <AnimatePresence>
-        {menu && control.current && (
-          <Chat
-            key="chat"
+      <Suspense fallback={null}>
+        {(started || menu) && (
+          <ChatSession
             frame={frame}
             origin={origin}
             view={view}
             lang={lang}
             control={control.current}
-            chat={chat}
+            onMood={updateChat}
             hide={() => preference(true)}
             guide={guide}
           />
         )}
-      </AnimatePresence>
+      </Suspense>
     </div>,
     document.body,
   );

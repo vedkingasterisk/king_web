@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion, useIsPresent } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import {
   ArrowRight,
   ArrowUp,
@@ -18,7 +18,7 @@ import {
   BookOpenText,
 } from "lucide-react";
 import type { Controls, View } from "./connect";
-import type { Source, useConversation } from "./conversation";
+import { type Source, useConversation } from "./conversation";
 import { demoPortal } from "./links";
 import { ui, type Language } from "./registry";
 import { labels, nextTopics, start, type Topic } from "./topics";
@@ -39,6 +39,19 @@ type Props = {
   frame: { left: number; top: number; width: number; height: number };
   origin: { x: number; y: number };
 };
+// Stay mounted after first use so closing and reopening preserves the draft and active reply.
+export default function ChatSession({control,onMood,...props}: Omit<Props,"chat"|"control"> & {
+  control: Controls | null;
+  onMood: (value: Pick<Props["chat"],"busy"|"draft"|"speaking">) => void;
+}) {
+  const chat = useConversation();
+  const {busy,draft,speaking} = chat;
+  useLayoutEffect(() => onMood({busy,draft,speaking}), [busy,draft,speaking,onMood]);
+  return <AnimatePresence>
+    {props.view.menu && control && <Chat key="chat" {...props} control={control} chat={chat} />}
+  </AnimatePresence>;
+}
+
 export function Chat({ lang, view, control, chat, hide, guide, frame, origin }: Props) {
   const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
