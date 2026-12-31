@@ -29,14 +29,15 @@ const app = Fastify({
   bodyLimit: 2000000,
   routerOptions: { maxParamLength: 1024 },
 });
+// The limiter attaches at route registration, including auth endpoints.
+await app.register(rateLimit, { global: false });
 security(app);
 await app.register(files, {
   root: [resolve(".local/panel-ui"), resolve("dist")],
   serve: false,
 });
-await app.register(rateLimit, { global: false });
 await app.register(multipart, {
-  limits: { files: 1, fileSize: 5242880, fields: 10, fieldSize: 5000 },
+  limits: { files: 1, fileSize: 5242880, fields: 10, fieldSize: 12000, parts: 11 },
 });
 app.addHook("onRequest", async (req, res) => {
   check(
@@ -101,13 +102,13 @@ const login = await app.inject({
   headers,
   payload: { email, password },
 });
-assert.equal(login.statusCode, 200, login.body.slice(0, 130));
+assert.equal(login.statusCode, 200, "Synthetic owner sign-in");
 const cookie = login.cookies.map((c) => c.name + "=" + c.value).join("; ");
 const me = await app.inject({
   url: "/api/v1/me",
   headers: { ...headers, cookie },
 });
-assert.equal(me.json().id, owner, me.body);
+assert.equal(me.json().id, owner, "Synthetic owner session");
 console.log("Owner authenticated");
 import { seed } from "./seed";
 export type Request = (
@@ -140,7 +141,7 @@ const api: Request = async (path, body, expected = 200) => {
   assert.equal(
     response.statusCode,
     put || path === "events" ? 204 : expected,
-    path + " " + (body?.name ?? "") + " " + response.body.slice(0, 170),
+    "Unexpected status for " + path.split("?")[0].replace(/\/preview\/[^/]+/, "/preview/[redacted]"),
   );
   return response.headers["content-type"]?.includes("application/json")
     ? response.json()

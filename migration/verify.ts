@@ -64,6 +64,17 @@ function client() {
       body: body instanceof FormData ? body : JSON.stringify(body),
       redirect: "manual",
     });
+    if (path.startsWith("auth/")) {
+      assert.match(res.headers.get("cache-control") ?? "", /private, no-store/);
+      assert.equal(res.headers.get("x-ratelimit-limit"), "15");
+    }
+    if (path === "auth/sign-in/email" && res.ok) {
+      const session = res.headers.getSetCookie().find(value => value.includes("session_token="));
+      if (session) {
+        assert(/;\s*HttpOnly/i.test(session), "HttpOnly session required");
+        assert(/;\s*SameSite=Lax/i.test(session), "SameSite session required");
+      }
+    }
     if (res.headers.getSetCookie().length)
       cookie = res.headers
         .getSetCookie()
@@ -71,13 +82,23 @@ function client() {
         .join("; ");
     const text = await res.text();
     assert.equal(res.status, status, path + " status " + res.status);
-    return text ? JSON.parse(text) : null;
+    const result = text ? JSON.parse(text) : null;
+    if (path.startsWith("auth/") && res.ok && result)
+      assert(!Object.hasOwn(result, "token"), "Session tokens must stay in HttpOnly cookies");
+    return result;
   };
 }
 let api = start("index"),
   worker = start("worker");
 try {
   await ready();
+  const index = await fetch(origin + "/assets/sora-public.json");
+  assert.equal(index.status, 200);
+  assert.match(index.headers.get("cache-control") || "", /no-cache/);
+  await index.arrayBuffer();
+  const image = await fetch(origin + "/documents/cover.png", { method: "HEAD" });
+  assert.equal(image.status, 200);
+  assert.match(image.headers.get("cache-control") || "", /max-age=3600/);
   for (const role of ["admin", "publisher", "editor"]) {
     const email = role + name + "@example.test";
     const id = await register(email, role, role === "admin" ? existing : clients.admin.user, pass);
@@ -90,7 +111,24 @@ try {
   const ed = clients.editor.request,
     pub = clients.publisher.request,
     anon = client();
-  await anon("posts", undefined, 401);
+  for (const route of ["posts", "media", "admin/inbox?kind=inquiry", "admin/audit", "admin/staff", "admin/operations"])
+    await anon(route, undefined, 401);
+  for (const role of [ed, pub]) {
+    await role("admin/audit", undefined, 403);
+    await role("admin/staff", undefined, 403);
+    await role("admin/operations", undefined, 403);
+  }
+  const privateResponse = await fetch(origin + "/api/v1/me");
+  assert.equal(privateResponse.status, 401);
+  assert.match(privateResponse.headers.get("cache-control") ?? "", /private, no-store/);
+  assert.equal(privateResponse.headers.get("referrer-policy"), "no-referrer");
+  const noOrigin = await fetch(origin + "/api/v1/inquiries", {method: "POST"});
+  assert.equal(noOrigin.status, 403);
+  const invalid = await fetch(origin + "/api/v1/inquiries", {
+    method: "POST", headers: {origin, "x-king":"1", "content-type":"application/json"}, body:"{}",
+  });
+  assert.equal(invalid.status,400);
+  assert.deepEqual(await invalid.json(), {error:"Invalid request. Check the submitted fields."});
   await anon("auth/sign-up/email", {}, 404);
   console.log("Identity, roles, invitation-only access OK");
   const section = "admin/section",
@@ -177,7 +215,7 @@ try {
   async function upload(file: string, invalid = false) {
     const bytes = invalid ? Buffer.from("broken") : await readFile(file);
     const { id } = await ed("media", {
-      name: file,
+      name: file.split("/").at(-1),
       bytes: bytes.length,
       alt: "Isolated test image",
     });
@@ -188,6 +226,7 @@ try {
     await ed("media/" + id, { action: "complete" });
     return id;
   }
+  await ed("media", { name: "folder/test.webp", bytes: 10, alt: "Test image" }, 400);
   const bad = await upload("invalid.webp", true);
   const cover = await upload("public/images/kingasterisk/hero-architecture.webp");
   const video = await upload("public/videos/call-center-hero.mp4");
@@ -410,7 +449,11 @@ try {
     role: "VoIP Engineer",
   }))
     form.set(key, value);
+  form.set("your-file", new Blob(["Plain text sample"]), "sample.pdf");
+  await anon("applications", form, 400);
   form.set("your-file", new Blob(["Local test CV"]), "resume.txt");
+  await anon("applications", form);
+  form.set("your-file", new Blob(["Local test CV"]), "resume.TXT");
   await anon("applications", form);
   assert.equal(
     Number(
@@ -455,6 +498,10 @@ try {
     version: settings.version,
     data: settings.data,
   });
+  await admin("admin/section", { action: "publish", name: "settings", version: settings.version + 1 });
+  const page = await (await get("/")).text();
+  const publicSnapshot = JSON.parse(page.match(/id="snapshot">([^<]+)/)![1]);
+  assert.deepEqual(publicSnapshot.sections.settings, { defaultDescription: settings.data.defaultDescription });
   const term = { name: "QA " + name, kind: "category", theme: data.theme };
   const old = await ed("terms", term);
   const updated = await ed("terms", term);
@@ -480,6 +527,7 @@ try {
   await owner("auth/two-factor/verify-totp", { code: await otp.totp() });
   assert((await owner("me")).twoFactorEnabled);
   await owner("auth/sign-out", {});
+  await owner("me", undefined, 401);
   const fresh = client();
   assert(
     (
@@ -511,7 +559,10 @@ try {
     email: recipient,
     password: pass,
   });
-  assert.equal((await invited("me")).role, "editor");
+  const invitedUser = await invited("me");
+  assert.equal(invitedUser.role, "editor");
+  await pool.query("update session set expiresAt=date_sub(now(), interval 1 minute) where userId=$1", [invitedUser.id]);
+  await invited("me", undefined, 401);
   await fresh("auth/sign-out", {});
   await fresh("me", undefined, 401);
   console.log("Captured invite and verified password setup OK");

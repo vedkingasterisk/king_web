@@ -83,7 +83,15 @@ try {
       assert((await p.locator(".workspace .context-help").count()) > 0, path);
       if (path === "inquiries") {
         await field("Search inquiries").fill("Nisha");
+        const filtered = p.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return url.pathname === "/api/v1/admin/inbox" &&
+            url.searchParams.get("q") === "Nisha" &&
+            url.searchParams.get("status") === "assigned";
+        });
         await field("Status").selectOption("assigned");
+        assert.equal((await filtered).status(), 200);
+        await p.locator("tbody tr").nth(1).waitFor({ state: "detached" });
         assert.equal(await p.locator("tbody tr").count(), 1);
         await button("Review").click();
         assert.match(await field("Internal notes").inputValue(), /24-seat/);
@@ -97,6 +105,7 @@ try {
         await field("Search library").fill("ai-integration");
         await field("State").selectOption("ready");
         await p.locator("article img").first().waitFor();
+        await p.locator("article").nth(1).waitFor({ state: "detached" });
         assert.equal(await p.locator("article").count(), 1);
       }
       if (path === "pages") {

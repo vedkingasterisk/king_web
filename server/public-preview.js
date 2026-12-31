@@ -1,3 +1,4 @@
+import { browserPolicy, publicAsset } from "./browser-policy.ts";
 import Fastify from "fastify";
 import files from "@fastify/static";
 import compress from "@fastify/compress";
@@ -27,14 +28,16 @@ export async function publicPreview(origin) {
       paths.set(page, file);
       paths.set(page.replace(/\/$/, ""), file);
       paths.set(file, file);
-    } else if (/^(assets|documents|images|videos)\//.test(file)) {
+    } else if (publicAsset(file)) {
       paths.set(file, file);
     }
   }
   const index = buildIndex(JSON.parse(readFileSync(resolve(root, "assets/sora-public.json"), "utf8")));
   app.addHook("onRequest", async (req, reply) => {
     reply.header("X-Robots-Tag", "noindex, nofollow, noarchive");
-    reply.header("X-Content-Type-Options", "nosniff");
+    const path = req.url.split("?")[0];
+    browserPolicy(reply, path, true);
+    if (path.startsWith("/api/")) reply.header("Cache-Control", "private, no-store");
     if (req.hostname !== hostname)
       return reply.code(404).send({ error: "Unknown preview domain" });
     if (req.method !== "GET" && req.method !== "HEAD" &&

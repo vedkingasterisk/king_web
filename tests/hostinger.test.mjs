@@ -42,6 +42,13 @@ test("Hostinger preview is restricted to public pages and public Sora data", asy
   const app = await publicPreview(origin);
   t.after(() => app.close());
   const get = url => app.inject({ url, headers: { host } });
+  const home = (await get("/")).headers;
+  assert.equal(home["strict-transport-security"], "max-age=31536000");
+  assert.equal(home["x-frame-options"], "SAMEORIGIN");
+  assert.match(home["permissions-policy"], /camera=\(\)/);
+  assert.match(home["content-security-policy"], /form-action 'self'/);
+  assert.match(home["content-security-policy"], /demo\.kingasterisk\.com/);
+  assert.doesNotMatch((await get("/blog/")).headers["content-security-policy"], /demo\.kingasterisk\.com/);
   assert.equal((await app.inject({ url: "/", headers: { host: "kingasterisk.com" } })).statusCode, 404);
   for (const url of ["/", "/blog", "/blog/", "/assets/sora-public.json"]) {
     const res = await get(url);
@@ -58,6 +65,7 @@ test("Hostinger preview is restricted to public pages and public Sora data", asy
     payload: { path: "/", message: "How can I request a demo?" },
   });
   assert.equal(chat.statusCode, 200);
+  assert.match(chat.headers["cache-control"], /private, no-store/);
   assert.ok(JSON.parse(chat.body.trim().split("\n").at(-1)).sources.length);
 });
 
@@ -74,4 +82,19 @@ test("Hosted DB mode only accepts an isolated loopback staging database", async 
       { DATABASE_URL:env.DATABASE_URL.replace("localhost","db.example.org") },
       { DATABASE_URL:env.DATABASE_URL.replace("/u123_kastage","/u123_live") }])
     assert.throws(()=>hostingerOptions({...env,...overrides}),/Invalid Hostinger/);
+});
+
+test("Public delivery includes shipped resources and excludes implementation artifacts", async () => {
+  const { publicAsset } = await import("../server/browser-policy.ts");
+  const { readdir } = await import("node:fs/promises");
+  const {relative, join} = await import("node:path");
+  for (const path of await readdir("dist", {recursive:true, withFileTypes:true})) {
+    if (!path.isFile()) continue;
+    const name = relative("dist", join(path.parentPath, path.name));
+    assert(!name.endsWith(".map"), "Production browser source maps must be disabled");
+    if (/^(assets|documents|images|videos)\//.test(name)) assert(publicAsset(name), name);
+  }
+  for (const file of ["assets/source.ts", "assets/app.js.map", "images/.private.jpg",
+    "documents/backup.sql", "videos/raw.log", "assets/settings.json", "staff.html"])
+    assert.equal(publicAsset(file), false);
 });

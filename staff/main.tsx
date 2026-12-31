@@ -91,11 +91,16 @@ function DemoNotice({
     </div>
   );
 }
+// Remove the one-time reset token from the address bar and browser history.
+// Retain it in memory for this form, including correctable validation errors.
+const resetToken = location.hash.startsWith("#reset/") ? location.hash.slice(7) : "";
+if (resetToken) history.replaceState(history.state, "", location.pathname + location.search);
+
 function Access({ setup = false }: { setup?: boolean }) {
   const [mode, setMode] = useState(
     setup
       ? "Configure MFA"
-      : location.hash.startsWith("#reset/")
+      : resetToken
         ? "Reset password"
         : "Sign in",
   );
@@ -125,7 +130,7 @@ function Access({ setup = false }: { setup?: boolean }) {
       } else if (mode === "Reset password") {
         await api("auth/reset-password", {
           newPassword: password,
-          token: location.hash.slice(7),
+          token: resetToken,
         });
         location.replace("/seo/");
         return;
@@ -220,7 +225,7 @@ function App() {
   }, [title]);
   if (closed)
     return <p className="demo-notice">Demo closed. You can close this tab.</p>;
-  if (error === "Please sign in" || location.hash.startsWith("#reset/"))
+  if (error === "Please sign in" || resetToken)
     return <Access />;
   if (!user) return <Loading error={error} />;
   const manager = ["owner", "admin"].includes(user.role);

@@ -98,6 +98,11 @@
     "@types/sanitize-html": "^2.16.2",
     "typescript": "5.9.3"
   },
+  "overrides": {
+    "@fastify/static": {
+      "glob": "15.0.20"
+    }
+  },
   "main": "server.js",
   "engines": {
     "node": ">=22.12.0"

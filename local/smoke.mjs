@@ -297,6 +297,9 @@ try {
   });
   await page.route("http://127.0.0.1:4578/king-public/**", (r) => r.abort());
   await page.route("https://kingasterisk.com/**", (r) => r.abort());
+  // The static archive also ships same-origin WebP covers. Exercise the
+  // missing-image state regardless of which storage backend supplied them.
+  await page.route(origin + "/images/kingasterisk/{blog-*,archive-post-*}", (route) => route.abort());
   await page.goto(origin + "/blog/", {
     waitUntil: "domcontentloaded",
     timeout: 45000,

@@ -1,3 +1,4 @@
+import { publicAsset } from "./browser-policy";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
@@ -63,13 +64,16 @@ async function submit(req: FastifyRequest, application: boolean) {
   let data = req.body,
     attachment;
   if (application) {
-    const fields: Record<string, string> = {};
+    const fields: Record<string, string> = Object.create(null);
+    const allowed = new Set(["your-name", "your-email", "phone", "role", "message", "website"]);
     for await (const p of req.parts()) {
       if (p.type === "file") {
+        check(p.fieldname === "your-file" || p.fieldname === "resume", "Unexpected attachment field");
         const bytes = await p.toBuffer();
         if (!bytes.length) continue;
         check(!attachment && bytes.length <= 5 * 1024 * 1024);
         const pdf =
+          /\.pdf$/i.test(p.filename) &&
           bytes.subarray(0, 5).toString() === "%PDF-" &&
           bytes.subarray(-1024).includes("%%EOF") &&
           !/\/(?:JavaScript|Launch|OpenAction|EmbeddedFile|JS)\b/i.test(
@@ -78,7 +82,7 @@ async function submit(req: FastifyRequest, application: boolean) {
         const txt = !bytes.includes(0) && !bytes.toString().includes("\uFFFD");
         check(
           pdf ||
-            (txt && p.filename.endsWith(".txt") && !bytes.includes("%PDF-")),
+            (txt && /\.txt$/i.test(p.filename) && !bytes.includes("%PDF-")),
           "Use a valid PDF or text file",
         );
         if (prod || env.SCANNER) {
@@ -94,7 +98,11 @@ async function submit(req: FastifyRequest, application: boolean) {
           }
         }
         attachment = { bytes, mime: pdf ? "application/pdf" : "text/plain" };
-      } else fields[p.fieldname] = String(p.value);
+      } else {
+        check(allowed.has(p.fieldname) && !(p.fieldname in fields) && !p.valueTruncated,
+          "Invalid application field");
+        fields[p.fieldname] = String(p.value);
+      }
     }
     const openings =
       (
@@ -198,7 +206,7 @@ export function publicRoutes(app: FastifyInstance) {
   for (const kind of ["inquiries", "applications"])
     app.post(
       "/api/v1/" + kind,
-      { config: { rateLimit: { max: 8, timeWindow: 60000 } } },
+      { bodyLimit: kind === "inquiries" ? 32768 : 6 * 1024 * 1024, config: { rateLimit: { max: 8, timeWindow: 60000 } } },
       (req) => submit(req, kind === "applications"),
     );
   app.post(
@@ -260,12 +268,14 @@ export function publicRoutes(app: FastifyInstance) {
     if (/^\/api(\/|$)/.test(path))
       return res.code(404).send({ error: "Unknown endpoint" });
     if (/^\/(assets|videos|images|documents)\//.test(path)) {
-      if (path.includes("..") || /%2e|%2f/i.test(path))
+      if (!publicAsset(path.slice(1)))
         return res.code(404).send();
       return res
         .header(
           "Cache-Control",
-          path.startsWith("/assets/")
+          path === "/assets/sora-public.json"
+            ? "public,no-cache"
+            : path.startsWith("/assets/")
             ? "public,max-age=31536000,immutable"
             : "public,max-age=3600",
         )
@@ -313,6 +323,7 @@ export function publicRoutes(app: FastifyInstance) {
     const sections = await liveSections();
     const pagePreview = (req.query as any).sectionPreview;
     if (pagePreview) {
+      res.header("Referrer-Policy", "no-referrer").header("Cache-Control", "private, no-store");
       await guard(req, "admin");
       const s = await one(
         "select h.data from sections s join section_history h on h.name=s.name and h.version=s.version where s.name=$1",
@@ -537,6 +548,9 @@ export function publicRoutes(app: FastifyInstance) {
           '<meta name="robots" content="noindex,follow"></head>',
         );
     }
+    // Client-side navigation uses the default description, never the
+    // server's retention policy, notification settings or reporting zone.
+    if (sections.settings) sections.settings = { defaultDescription: sections.settings.defaultDescription };
     const blog = migrated && !post && path.startsWith("/blog/") ? await browse(pool,env.ASSET_URL!,page||1,"","",meta.n) : undefined;
     const covers =
       !migrated && path.startsWith("/blog/") && !post ? await archiveCovers() : undefined;

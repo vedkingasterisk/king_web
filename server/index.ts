@@ -41,16 +41,18 @@ const app = fastify({
   requestTimeout: 30000,
   routerOptions: { maxParamLength: 1024 },
 });
+// The limiter attaches at route registration, including auth endpoints.
+await app.register(rateLimit, { global: false });
 security(app);
 await app.register(compress, {
   threshold: 1024,
   encodings: ["gzip", "deflate"],
 });
-await app.register(rateLimit, { global: false });
 await app.register(multipart, {
-  limits: { files: 1, fileSize: 5242880, fields: 10, fieldSize: 5000 },
+  limits: { files: 1, fileSize: 5242880, fields: 10, fieldSize: 12000, parts: 11 },
 });
-await app.register(files, { root: resolve("dist"), serve: false });
+// Preserve the explicit per-asset cache policies set by publicRoutes.
+await app.register(files, { root: resolve("dist"), serve: false, cacheControl: false });
 app.get("/api/v1/health", async () => {
   await ping();
   return env.KING_HOSTINGER_DB === "1" ? {ok:true,mode:"staging",database:true} : { ok: true };

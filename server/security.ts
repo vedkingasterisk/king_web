@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
 import { auth, can, check, identify, origin, prod, env } from "./core";
 import { ZodError } from "zod";
+import { browserPolicy } from "./browser-policy";
 export async function guard(
   req: FastifyRequest,
   role: Parameters<typeof can>[1] = "editor",
@@ -27,34 +28,15 @@ const endpoints = new Set([
   "two-factor/verify-backup-code",
 ]);
 export function security(app: FastifyInstance) {
+  const assetOrigin = new URL(env.ASSET_URL!).origin;
+  const storageOrigin = new URL(env.S3_ENDPOINT!).origin;
   const application = env.VITE_APPLICATION_ENDPOINT
     ? new URL(env.VITE_APPLICATION_ENDPOINT, origin).origin
     : "";
   app.addHook("onRequest", async (req, res) => {
     if (new URL(origin).hostname.endsWith(".hostingersite.com")) res.header("X-Robots-Tag","noindex, nofollow, noarchive");
     const path = req.url.split("?")[0];
-    // Only the public homepage embeds the interactive VICIdial portal.
-    const demoFrame =
-      path === "/" || path === "/index.html"
-        ? " https://demo.kingasterisk.com"
-        : "";
-    res
-      .header("X-Content-Type-Options", "nosniff")
-      .header("Referrer-Policy", "strict-origin-when-cross-origin")
-      .header(
-        "Content-Security-Policy",
-        "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob: " +
-          new URL(env.ASSET_URL!).origin +
-          "; media-src 'self' https://kingasterisk.com " +
-          new URL(env.ASSET_URL!).origin +
-          "; connect-src 'self' " +
-          env.S3_ENDPOINT +
-          " " +
-          application +
-          "; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://maps.google.com" +
-          demoFrame +
-          "; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
-      );
+    browserPolicy(res, path, prod, assetOrigin, storageOrigin, application);
     if (/^\/(api|seo|admin|preview)(\/|$)/.test(path))
       res
         .header("Cache-Control", "private, no-store")
@@ -80,6 +62,7 @@ export function security(app: FastifyInstance) {
       : err.code === "ER_DUP_ENTRY"
         ? 409
         : err.statusCode || 500;
+    res.header("Cache-Control", "private, no-store");
     if (status >= 500)
       console.error(
         "Server error",
@@ -91,7 +74,7 @@ export function security(app: FastifyInstance) {
       error: err.safe
         ? err.message
         : validation
-          ? err.issues[0].path.join(".") + " " + err.issues[0].message
+          ? "Invalid request. Check the submitted fields."
           : status === 409
             ? "Already in use"
             : status === 429
@@ -101,7 +84,7 @@ export function security(app: FastifyInstance) {
   });
   app.post(
     "/api/v1/auth/*",
-    { config: { rateLimit: { max: 15, timeWindow: 60000 } } },
+    { bodyLimit: 16384, config: { rateLimit: { max: 15, timeWindow: 60000 } } },
     async (req, res) => {
       const path = (req.params as any)["*"];
       check(endpoints.has(path), "Unavailable", 404);
@@ -128,7 +111,24 @@ export function security(app: FastifyInstance) {
         .code(response.status)
         .header("Set-Cookie", response.headers.getSetCookie())
         .type("application/json");
-      return response.text();
+      if (response.status >= 500) {
+        return { error: "Authentication service unavailable" };
+      }
+      const body = await response.text();
+      if (!body) return body;
+      if (!response.ok) {
+        const message = response.status === 429 ? "Too many requests. Try again later."
+          : path === "sign-in/email" ? "Invalid email or password."
+          : path === "reset-password" ? "Invalid or expired reset link. Request a new one."
+          : path.startsWith("two-factor/") ? "Check your password or authentication code."
+          : "Could not complete request.";
+        return { error: message };
+      }
+      // Session credentials travel in HttpOnly cookies. Keep enrollment
+      // data and two-factor challenges available to the staff UI.
+      const result = JSON.parse(body);
+      if (result && typeof result === "object") delete result.token;
+      return result;
     },
   );
   app.get("/api/v1/me", async (req) => ({

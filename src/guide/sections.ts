@@ -1,4 +1,4 @@
-import { visible } from "./geometry";
+import { enoughVisible, visible } from "./geometry";
 import type { Family, GuideConfig, Tip } from "./registry";
 
 type Hint = { el: HTMLElement; text: string; tip?: Tip };
@@ -34,6 +34,15 @@ export function sectionVisits(family: Family, nodes: Map<HTMLElement, Hint>, ons
   const used = new WeakSet<Element>();
   function next(top: number, newScroll = false, waitForReveal = false): Hint | undefined {
     const middle = (innerHeight + top) / 2;
+    // During the contact entrance, the button can be centered but still
+    // clipped. Use the existing bounded reveal retry before picking a label.
+    if (waitForReveal && family === "contact") {
+      for (const [el, hint] of nodes) {
+        if (hint.tip?.id !== "prepare" || used.has(el)) continue;
+        if (enoughVisible(el.getBoundingClientRect(), innerWidth, innerHeight, top) &&
+            getComputedStyle(el).clipPath !== "none" && !visible(el, top)) return;
+      }
+    }
     const options: Candidate[] = [];
     const comparison = document.querySelector(".theme-comparison");
     for (const el of onscreen) {

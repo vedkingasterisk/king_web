@@ -43,6 +43,7 @@ export function soraRoutes(app: FastifyInstance, library: ReturnType<typeof crea
       }
       return res
         .type("application/x-ndjson; charset=utf-8")
+        .header("Cache-Control", "private, no-store")
         .header("X-Accel-Buffering", "no")
         .send(Readable.from(stream()));
     },

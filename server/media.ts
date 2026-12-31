@@ -266,7 +266,7 @@ export function mediaRoutes(app: FastifyInstance) {
     const u = await guard(req),
       b = meta
         .extend({
-          name: z.string().min(1).max(200),
+          name: z.string().min(1).max(200).regex(/^[^/\\\p{Cc}]+$/u, "Use a file name without directories"),
           supersedes: z.uuid().optional(),
           bytes: z.int().positive().max(max),
         })
