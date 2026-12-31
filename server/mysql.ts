@@ -91,6 +91,7 @@ export function createDatabase(options: mysql.PoolOptions, limit: number) {
   const raw = mysql.createPool({
     ...options,
     connectionLimit: limit,
+    queueLimit: 40 * limit,
     timezone: "Z",
     charset: "utf8mb4_bin",
     supportBigNumbers: true,
@@ -170,6 +171,8 @@ export function client(connection: mysql.Pool | mysql.PoolConnection): Client {
       } catch (e: any) {
         if (e.code === "ER_DUP_ENTRY" && sql.endsWith("/* deduplicate */"))
           return { rows: [], rowCount: 0 };
+        if (e.message === "Queue limit reached.")
+          throw Object.assign(new Error("Database busy"), { statusCode: 503 });
         // mysql2 errors may include SQL and parameter values.
         throw Object.assign(new Error("MySQL statement failed (" + (e.code || "unknown") + ")"), {
           code: e.code,

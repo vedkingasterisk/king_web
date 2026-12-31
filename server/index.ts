@@ -7,6 +7,7 @@ import rateLimit from "@fastify/rate-limit";
 import multipart from "@fastify/multipart";
 import files from "@fastify/static";
 import { resolve } from "node:path";
+import { workerStop } from "./runtime";
 import { ping, pool, tx, env, origin, prod, rows } from "./core";
 import { postRoutes } from "./posts";
 import { publicRoutes } from "./public";
@@ -64,10 +65,17 @@ await app.listen({
   host: env.HOST || "127.0.0.1",
 });
 console.log("KingAsterisk", origin);
-if (env.KING_HOSTINGER_DB === "1") {
-  void import("./worker").catch(() => console.error("Staging worker failed to start"));
-}
-process.on("SIGTERM", async () => {
-  await app.close();
+const worker = env.KING_HOSTINGER_DB === "1"
+  ? import("./worker").catch(() => console.error("Staging worker failed to start"))
+  : undefined;
+let closing = false;
+async function shutdown() {
+  if (closing) return;
+  closing = true;
+  workerStop.abort();
+  // The embedded worker shares the pool. Drain its current job before closing it.
+  await Promise.all([app.close(), worker]);
   await pool.end();
-});
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);

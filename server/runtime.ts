@@ -69,3 +69,6 @@ export async function tx<T>(fn: (c: Client) => Promise<T>) {
     c.release();
   }
 }
+
+// Shared by the HTTP server and the optional embedded job processor.
+export const workerStop = new AbortController();

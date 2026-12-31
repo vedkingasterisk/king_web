@@ -1,21 +1,24 @@
 import type { Query } from "./wordpress/importer";
 
-export async function browse(db: Query, cdn: string, page: number, q = "", category = "") {
+export async function browse(db: Query, cdn: string, page: number, q = "", category = "", publishedCount?: number) {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, 20);
   const current = Math.min(100000, Math.max(1, Math.floor(page) || 1));
-  const where = `from published p where ($1='' or exists(
+  const filtered = !!(words.length || category);
+  const where = !filtered ? "from published p" : `from published p where ($1='' or exists(
         select 1 from post_terms pt join terms t on t.id=pt.term
         where pt.post=p.id and pt.version=p.live and t.kind='category' and t.name=$1))
       and not exists (select 1 from json_table($2,'$[*]' columns(word text path '$')) words
       where locate(words.word collate utf8mb4_bin,lower(concat_ws(' ',json_unquote(json_extract(p.data,'$.title')),json_unquote(json_extract(p.data,'$.excerpt')),json_unquote(json_extract(p.data,'$.category')),
           json_unquote(json_extract(p.data,'$.author')),json_unquote(json_extract(p.data,'$.tags')),json_unquote(json_extract(p.data,'$.additionalCategories')),
           regexp_replace(json_unquote(json_extract(p.data,'$.importedHtml')),'<[^>]*>',' '),json_extract(p.data,'$.doc.content'))))=0)`;
-  const [data] = (
-    await db.query("select count(*) total,(select count(*) from published) available " + where, [
+  const data = !filtered && publishedCount !== undefined
+    ? {total: publishedCount, available: publishedCount} as Record<string, any>
+    : (
+    await db.query("select count(*) total," + (filtered ? "(select count(*) from published)" : "count(*)") + " available " + where, [
       category,
       words,
     ])
-  ).rows;
+  ).rows[0];
   data.categories = (
     await db.query(`select distinct t.name from terms t join post_terms pt on pt.term=t.id
         join published p on p.id=pt.post and pt.version=p.live where t.kind='category' order by t.name`)

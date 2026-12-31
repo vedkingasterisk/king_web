@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { fromNodeHeaders } from "better-auth/node";
 import {
@@ -147,10 +147,53 @@ const blogQuery=z.object({
   page:z.coerce.number().int().positive().max(100000).default(1),
   q:z.string().max(200).default(""),category:z.string().max(360).default("")
 });
+function revalidate(req: FastifyRequest, res: FastifyReply, body: string) {
+  const tag = '"' + hash(body) + '"';
+  res.header("Cache-Control", "public, no-cache").header("ETag", "W/" + tag);
+  const matches = req.headers["if-none-match"]?.split(",")
+    .some(value => value.trim() === "*" || value.trim().replace(/^W\//, "") === tag);
+  return matches ? res.code(304).send() : res.send(body);
+}
+
+// Immutable revisions identify the featured flag. Keep one catalog per app.
+// Even 200k UUID/version pairs fit the connection's 16 MiB GROUP_CONCAT limit.
+const revisionStamp = "if(count(*)<200000,sha2(group_concat(concat(p.id,':',p.live) order by p.id),256),null)";
+const featured = "json_unquote(json_extract(data,'$.featured'))='true'";
 export function publicRoutes(app: FastifyInstance) {
-  app.get("/api/v1/blog", async(req)=>{
+  let catalog: { stamp: string; ids: string[] } | undefined;
+  let sectionCache: { stamp: string; value: Record<string, any> } | undefined;
+  async function liveSections() {
+    const versions = (items: any[]) => JSON.stringify(items.map(s => [s.name, s.live]));
+    const current = await rows("select name,live from sections where live>1 order by name");
+    if (sectionCache?.stamp === versions(current)) return { ...sectionCache.value };
+    const entries = await rows(
+      "select s.name,s.live,h.data from sections s join section_history h on h.name=s.name and h.version=s.live where s.live>1 order by s.name",
+    );
+    const value = Object.fromEntries(entries.map(s => [s.name, s.data]));
+    sectionCache = { stamp: versions(entries), value };
+    return { ...value }; // A private preview may override one key.
+  }
+  async function listing(all: boolean, stamp: string | null) {
+    if (!all && stamp && stamp !== catalog?.stamp) {
+      // Derive the key and the IDs in one snapshot even during concurrent publication.
+      const result = await one("select " + revisionStamp + " stamp,group_concat(if(" +
+        featured + ",p.id,null)) ids from published p");
+      if (result.stamp) catalog = { stamp: result.stamp, ids: result.ids?.split(",") ?? [] };
+    }
+    const ids = !all && catalog?.stamp === stamp ? catalog?.ids : undefined;
+    if (ids?.length === 0) return [];
+    const filter = ids ? " and id in (select convert(item using ascii) collate ascii_bin from json_table($1,'$[*]' columns(item char(36) path '$')) j)" : "";
+    return rows(
+      "select id,path,published,modified,json_remove(data,'$.blocks','$.doc','$.theme','$.importedHtml') data," +
+      "(select variants.key from variants where media=nullif(json_unquote(json_extract(data,'$.cover')),'') and mime='image/webp' order by abs(width-768) limit 1) as cover " +
+      "from published" + (all ? "" : " where " + featured + filter) + " order by published desc,id",
+      ids ? [ids] : [],
+    );
+  }
+  app.get("/api/v1/blog", async (req, res) => {
     const {page,q,category}=blogQuery.parse(req.query);
-    return browse(pool,env.ASSET_URL!,page,q,category);
+    const result = await browse(pool,env.ASSET_URL!,page,q,category);
+    return revalidate(req, res.type("application/json; charset=utf-8"), JSON.stringify(result));
   });
   for (const kind of ["inquiries", "applications"])
     app.post(
@@ -267,13 +310,7 @@ export function publicRoutes(app: FastifyInstance) {
       );
       if (!post) return res.code(410).send("Preview expired");
     }
-    const sections = Object.fromEntries(
-      (
-        await rows(
-          "select s.name,h.data from sections s join section_history h on h.name=s.name and h.version=s.live where s.live>1",
-        )
-      ).map((s) => [s.name, s.data]),
-    );
+    const sections = await liveSections();
     const pagePreview = (req.query as any).sectionPreview;
     if (pagePreview) {
       await guard(req, "admin");
@@ -287,15 +324,19 @@ export function publicRoutes(app: FastifyInstance) {
         .header("Cache-Control", "private,no-store")
         .header("X-Robots-Tag", "noindex");
     }
-    const migrated = !!await one("select 1 from wordpress_imports where state='imported' limit 1");
-    const siteIndex = ["/sitemap.xml","/feed.xml","/rss.xml"].includes(path);
-    const list = await rows(
-      `select id,path,published,modified,json_remove(data,'$.blocks','$.doc','$.theme','$.importedHtml') data,(select variants.key from variants where media=nullif(json_unquote(json_extract(data,'$.cover')),'') and mime='image/webp' order by abs(width-768) limit 1) as cover from published where $1 or json_unquote(json_extract(data,'$.featured'))='true' order by published desc,id`, [!migrated||siteIndex],
+    const meta = await one(
+      "select exists(select 1 from wordpress_imports where state='imported') imported," +
+      "(select destination from wordpress_redirects where path=$1 and not exists(select 1 from paths where path=$1)) destination," +
+      "count(*) n," + revisionStamp + " stamp from posts p join paths a on a.post=p.id and a.kind='article' where p.live is not null",
+      [path.endsWith("/") ? path : path + "/"],
     );
+    const migrated = !!meta.imported;
+    const siteIndex = ["/sitemap.xml","/feed.xml","/rss.xml"].includes(path);
+    const list = await listing(!migrated || siteIndex, meta.stamp);
     const verified = migrated ? [] : await rows(
       "select position,l.path from legacy l join legacy_snapshots s using(path) where l.state='verified' order by position",
     );
-    const count = migrated ? Math.ceil((await one("select count(*) n from published")).n/6) : Math.ceil((blogArchive.length + list.length) / 6);
+    const count = migrated ? Math.ceil(meta.n/6) : Math.ceil((blogArchive.length + list.length) / 6);
     const indexable = list.filter(
       (p) =>
         !p.data.noindex && (!p.data.canonical || p.path === p.data.canonical),
@@ -350,10 +391,7 @@ export function publicRoutes(app: FastifyInstance) {
             .join("") +
           "</channel></rss>",
       );
-    if(migrated) {
-      const alias=await one("select destination from wordpress_redirects where path=$1 and not exists(select 1 from paths where path=$1)",[path.endsWith("/")?path:path+"/"]);
-      if(alias)return res.redirect(alias.destination,301);
-    }
+    if (migrated && meta.destination) return res.redirect(meta.destination, 301);
     if (!path.endsWith("/")) {
       if (
         !routes.includes(path + "/") &&
@@ -433,13 +471,17 @@ export function publicRoutes(app: FastifyInstance) {
           post.published,
           post.modified,
         );
-      const redirects = await rows(
-        "select a.path,p.path destination from paths a join published p on p.id=a.post where a.kind='redirect'",
-      );
+      const hrefs = [...new Set(Array.from(String(body).matchAll(/href="(?:https:\/\/kingasterisk\.com)?(\/[^"]+)"/g), m => m[1]))];
+      const links = hrefs.length ? await rows(
+        "select a.path,a.kind,p.path destination from paths a join published p on p.id=a.post " +
+        "where a.kind in ('redirect','article') and a.path in (select item collate utf8mb4_0900_bin from json_table($1,'$[*]' columns(item varchar(700) path '$')) j)",
+        [hrefs.filter(url => url.length <= 700)],
+      ) : [];
+      const redirects = new Map(links.filter(r => r.kind === "redirect").map(r => [r.path, r.destination]));
       const known = new Set([
         ...routes,
         ...verified.map((v) => v.path),
-        ...(migrated ? (await rows("select path from published")).map(v => v.path) : []),
+        ...(migrated ? links.filter(r => r.kind === "article").map(v => v.path) : []),
         ...list.map((v) => v.path),
       ]);
       const recommendations = post.id && !preview && post.data?.theme?.related !== false ? await related(pool,post.id) : [];
@@ -452,8 +494,8 @@ export function publicRoutes(app: FastifyInstance) {
             known.has(p) ? 'href="' + p + '"' : match,
         )
         .replace(/href="(\/[^"]+)"/g, (match: string, p: string) => {
-          const to = redirects.find((r) => r.path === p);
-          return to ? 'href="' + to.destination + '"' : match;
+          const to = redirects.get(p);
+          return to ? 'href="' + to + '"' : match;
         });
       html = cleanHead(html)
         .replace("</head>", () => head + "</head>")
@@ -495,7 +537,7 @@ export function publicRoutes(app: FastifyInstance) {
           '<meta name="robots" content="noindex,follow"></head>',
         );
     }
-    const blog = migrated && !post && path.startsWith("/blog/") ? await browse(pool,env.ASSET_URL!,page||1) : undefined;
+    const blog = migrated && !post && path.startsWith("/blog/") ? await browse(pool,env.ASSET_URL!,page||1,"","",meta.n) : undefined;
     const covers =
       !migrated && path.startsWith("/blog/") && !post ? await archiveCovers() : undefined;
     let gallery: Record<string,string> | undefined;
@@ -551,7 +593,7 @@ export function publicRoutes(app: FastifyInstance) {
         }) +
         "</script></head>",
     );
-    if (!preview && !pagePreview) res.header("Cache-Control", "no-cache");
+    if (!preview && !pagePreview) return revalidate(req, res.type("text/html"), html);
     return res.type("text/html").send(html);
   });
 }

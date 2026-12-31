@@ -1,3 +1,4 @@
+import { workerStop as shutdown } from "./runtime";
 import { env, one, pool, rows, tx, enqueue, prod } from "./core";
 import { processFile, remove, put, read } from "./media";
 import { scheduled } from "./posts";
@@ -111,23 +112,23 @@ async function work() {
   }
   return true;
 }
-let stop = false,
-  last = "";
-process.on("SIGTERM", () => {
-  stop = true;
-});
+if (env.KING_HOSTINGER_DB !== "1") for (const signal of ["SIGTERM", "SIGINT"])
+  process.once(signal, () => shutdown.abort());
+const pause = (ms: number) => delay(ms, undefined, { signal: shutdown.signal })
+  .catch(error => { if (error.name !== "AbortError") throw error; });
+let last = "";
 console.log("Worker ready");
-while (!stop) {
+while (!shutdown.signal.aborted) {
   try {
     const hour = new Date().toISOString().slice(0, 13);
     if (hour !== last) {
       await enqueue(pool, "summary", {}, "summary-" + hour);
       last = hour;
     }
-    if (!(await work())) await delay(env.KING_HOSTINGER_DB === "1" ? 10000 : 500);
+    if (!(await work())) await pause(env.KING_HOSTINGER_DB === "1" ? 10000 : 500);
   } catch (e: any) {
     console.error("Worker error", e.code || e.name);
-    await delay(2500);
+    await pause(2500);
   }
 }
 if(env.KING_HOSTINGER_DB !== "1") await pool.end();
